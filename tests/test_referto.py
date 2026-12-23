@@ -176,6 +176,7 @@ def test_referto_tutti_i_farmaci(fid, paziente):
     assert referti, f"nessun referto per {fid}: {[i.value for i in at.info]}"
     testo = referti[0]
     assert "Commento:" in testo and "Ricontrolla dosaggio" in testo
+    assert "- Soglia di tossicità:" in testo, fid
     if tipo == "css":
         assert "Bibliografia:" in testo and "doi:10.1186/s13054-022-04050-9" in testo
     import re
@@ -301,7 +302,8 @@ def test_cambio_farmaco_chiede_conferma():
 def test_bibliografia_per_farmaco():
     agenti = {a['id']: a for a in json.loads((RADICE / 'pigato_bayes/data/tdm_targets.json').read_text())['agents']}
     b = rules.bibliografia('meropenem', 'css', agenti['meropenem'])
-    assert len(b) == 2 and 'Crit Care. 2022;26:178' in b[0] and 'Expert Rev Clin Pharmacol' in b[1]
+    assert len(b) == 3 and 'Crit Care. 2022;26:178' in b[0] and 'Expert Rev Clin Pharmacol' in b[1]
+    assert 'Imani' in b[2]          # soglia di neurotossicità del meropenem
     assert any('Rybak' in x for x in rules.bibliografia('vancomycin', 'auc', agenti['vancomycin']))
     assert any('Bhavnani' in x for x in rules.bibliografia('daptomycin', 'auc', agenti['daptomycin']))
     assert any('ECPA' in agenti['linezolid']['tim'] for _ in [0]) and rules.bibliografia('linezolid', 'range', agenti['linezolid'])
@@ -368,3 +370,57 @@ def test_referto_massa_muscolare_ridotta():
     assert "CKiD U25 cistatina C, cistatina C 0,9 mg/L" in testo and "massa muscolare ridotta" in testo
     assert "eGFR stimata: 94 " in testo and "glucocorticoidi" in testo
     assert any("Glucocorticoidi" in w.value for w in at.warning)
+
+
+# ------------------------------------------------------------------ livelli tossici
+def test_pip_tazo_soglia_diversa_in_continua():
+    # Quinton 2017: 157,2 mg/L in infusione continua; Imani 2017: Cmin 361 mg/L in intermittente
+    v = val('piperacillin-tazobactam', {'conc': 200.0, 'tipo_livello': 'Css'}, mic=16)
+    assert v['tox'] and 'neurotossicità' in v['tox'] and v['azione'] == 'RIDUCI'
+    assert not val('piperacillin-tazobactam', {'conc': 200.0, 'tipo_livello': 'Cmin (valle)'}, mic=16)['tox']
+
+
+def test_cefepime_soglia_intermittente_e_continua():
+    assert val('cefepime', {'conc': 50.0, 'tipo_livello': 'Cmin (valle)'}, mic=8)['tox']      # > 36
+    assert not val('cefepime', {'conc': 50.0, 'tipo_livello': 'Css'}, mic=8)['tox']           # < 63
+    assert val('cefepime', {'conc': 70.0, 'tipo_livello': 'Css'}, mic=8)['tox']
+
+
+def test_ceftazidima_soglia_78():
+    assert not val('ceftazidime', {'conc': 70.0}, mic=8)['tox']
+    assert val('ceftazidime', {'conc': 80.0}, mic=8)['azione'] == 'RIDUCI'
+    assert val('ceftazidime', {'conc': 80.0}, mic=8)['tox']
+
+
+def test_vancomicina_continua_auc_oltre_600_e_tossicita():
+    # Css 35 → AUC24 840: prima il referto diceva MANTIENI senza segnalare nulla
+    lv = {'mod': 'Infusione continua (Css)', 'conc': 35.0, 'auc': 35.0 * 24}
+    v = val('vancomycin', lv, mic=2)
+    assert v['tox'] and v['azione'] == 'RIDUCI'
+    lv = {'mod': 'Infusione continua (Css)', 'conc': 22.0, 'auc': 22.0 * 24}
+    assert not val('vancomycin', lv, mic=1)['tox']
+
+
+def test_daptomicina_auc_oltre_939_e_tossicita():
+    v = val('daptomycin', {'auc': 1000.0, 'cmin_est': 5.0, 'mod': 'Due livelli (picco e valle)'}, mic=0.25)
+    assert v['tox'] and 'CPK' in v['tox']
+
+
+def test_riga_soglia_tossicita_per_ogni_farmaco():
+    for fid, r in R.items():
+        txt, _ = rules.soglia_tox(r, True)
+        assert txt, fid
+        if r.get('tox'):
+            assert 'mg/L' in txt, fid
+        if r.get('tox_nd'):
+            assert 'nessuna soglia' in txt, fid
+    # nessun farmaco resta senza una dichiarazione esplicita (soglia o assenza di soglia)
+    for fid, r in R.items():
+        assert r.get('tox') or r.get('tox_auc') or r.get('tox_valle') or r.get('valle_tox') or r.get('tmp') \
+            or r.get('tox_nd'), fid
+
+
+def test_isavuconazolo_soglia_tox_allineata_alle_fasce():
+    assert R['isavuconazole']['tox'] == 5
+    assert val('isavuconazole', {'conc': 5.05})['tox']
+    assert val('isavuconazole', {'conc': 5.05})['azione'] == 'RIDUCI'

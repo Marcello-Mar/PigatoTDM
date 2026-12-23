@@ -478,10 +478,15 @@ def _valuta(tipo, regola, lv, mic, kp, sede, dose_die, BP, gruppo, fid):
         else:
             v['azione'], v['pct'] = 'MANTIENI', 0
             v['righe'].append(regola.get('nota', ''))
-        if regola.get('tox') and c > regola['tox']:
-            v['tox'] = f"{regola['analita']} {ui.n(c, 1)} mg/L oltre la soglia di neurotossicità di {ui.n(regola['tox'], 1)} mg/L"
+        continua = lv.get('tipo_livello') == 'Css'
+        soglia = regola.get('tox_css') if (continua and regola.get('tox_css')) else regola.get('tox')
+        if soglia and c > soglia:
+            v['tox'] = (f"{regola['analita']} {ui.n(c, 1)} mg/L oltre la soglia di {regola.get('tox_txt', 'neurotossicità')} "
+                        f"di {ui.n(soglia, 1)} mg/L")
             if v['azione'] not in ('RIDUCI',):
                 v['azione'], v['pct'] = 'RIDUCI', -25
+        if regola.get('tox_nota'):
+            v['righe'].append(regola['tox_nota'])
         if regola.get('comp') and lv.get('comp') is not None:
             ct = regola['comp']['CT']
             v['comp'] = (regola['comp']['nome'], lv['comp'], ct, lv['comp'] / ct)
@@ -537,8 +542,16 @@ def _valuta(tipo, regola, lv, mic, kp, sede, dose_die, BP, gruppo, fid):
                 v['tox'] = f"Cmin {ui.n(cmin, 1)} mg/L ≥ {ui.n(regola['tox_valle'], 1)} mg/L"
                 if v['azione'] != 'RIDUCI':
                     v['azione'], v['pct'] = 'RIDUCI', -25
-            if regola.get('tox_auc') and auc > regola['tox_auc'] and fid == 'vancomycin':
-                v['righe'].append(f"AUC24 {ui.n(auc, 0)} mg·h/L > 600: rischio di danno renale acuto.")
+            if regola.get('tox_auc') and auc > regola['tox_auc']:
+                t_auc = f"AUC24 {ui.n(auc, 0)} mg·h/L > {ui.n(regola['tox_auc'], 0)} mg·h/L ({regola.get('tox_txt', '')})"
+                v['tox'] = f"{v['tox']}; {t_auc}" if v.get('tox') else t_auc
+                if v['azione'] == 'MANTIENI':
+                    v['azione'], v['pct'] = 'RIDUCI', -25
+                elif v['azione'] == 'AUMENTA':
+                    v['righe'].append("Conflitto: l'AUC/MIC è sotto target ma l'AUC24 assoluta supera la soglia di "
+                                      "tossicità; valutare caso per caso prima di aumentare la dose.")
+            if regola.get('tox_nota'):
+                v['righe'].append(regola['tox_nota'])
     elif tipo == 'amino':
         pc, vl = lv.get('picco'), lv.get('valle')
         if pc is None and vl is None:
@@ -766,6 +779,9 @@ def _componi_referto(nome, etich, sede, patogeno, azione, regola, lv, modalita, 
     if v.get('comp'):
         nm, c, ct, r = v['comp']
         righe.append(f"- Livelli di {nm}: {'al di sopra' if r >= 1 else 'al di sotto'} del target di {ui.n(ct, 0)} mg/L")
+    soglia_txt, _ = rules.soglia_tox(regola, modalita == "Infusione continua")
+    righe.append(f"- Soglia di tossicità: {soglia_txt}"
+                 + (" — SUPERATA" if v.get('tox') else (" — non superata" if 'nessuna soglia' not in soglia_txt else "")))
     if mic:
         righe.append(f"- MIC del patogeno di interesse: {'≤' if mic_le else ''}{ui.n(mic, 3)} mg/L"
                      + (f" ({patogeno})" if patogeno else "")
