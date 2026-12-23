@@ -157,6 +157,68 @@ REGOLE = {
 }
 
 
+# ------------------------------------------------------------------
+# Stabilità in soluzione a temperatura ambiente e infusione continua (PubMed ed eMC, 23/12/2026: per
+# diversi studi è stato letto solo l'abstract; criterio degli studi: ≥ 90% della concentrazione iniziale).
+#
+# INSTABILI: nessuna fonte arriva a un turno di 12 h, l'infusione continua non è selezionabile.
+# La chiave è cercata dentro l'id del farmaco, così il blocco vale anche per associazioni aggiunte
+# in seguito a tdm_targets.json (oggi nessuna di queste molecole è tra i 32 farmaci). Conta la prima
+# chiave trovata: relebactam sta prima di imipenem. 'max_h' limita anche la durata dell'infusione
+# estesa, che altrimenti permetterebbe di inserire 24 h.
+INSTABILI = {
+    'clavulan': {'max_h': 4.0, 'testo':
+                 "acido clavulanico ≥ 90% per 4,0 h a 25 °C (Kamalpersad 2024, doi:10.2147/DDDT.S474850); "
+                 "amoxicillina in associazione 5,9–8,8 h a 23–25 °C (Fawaz 2020, doi:10.2147/DDDT.S230459); "
+                 "RCP: infusione entro 60 min dalla preparazione"},
+    'relebactam': {'max_h': 2.0, 'testo':
+                   "RCP Recarbrio: non più di 2 h tra inizio della ricostituzione e fine dell'infusione; "
+                   "imipenem −10% in 3,5 h a 25 °C (Viaene 2002, doi:10.1128/AAC.46.8.2327-2332.2002)"},
+    'imipenem': {'max_h': 3.0, 'testo':
+                 "imipenem −10% in 3,5 h a 25 °C (Viaene 2002, doi:10.1128/AAC.46.8.2327-2332.2002); "
+                 "a 10 mg/mL stabile 3–6 h secondo la marca (Sornsuvit 2021, doi:10.1177/15593258211059325)"},
+}
+
+# STABILITA_LIMITATA: le fonti divergono o la stabilità dipende da concentrazione, solvente o luce.
+# L'infusione continua resta possibile, con un avviso a schermo: la scelta è dell'operatore.
+STABILITA_LIMITATA = {
+    'meropenem': "a 12 mg/mL in NaCl 0,9% stabile 30 h a 25 °C (Fernández-Rubio 2023, "
+                 "doi:10.3390/pharmaceutics15122705); a 20 mg/mL 17,5 h a 22 °C, con cambio della soluzione "
+                 "consigliato ogni 12 h (doi:10.3390/antibiotics10060715); a 41,7 mg/mL 8 h in NaCl 0,9% e "
+                 "4 h in glucosio 5% (Loeuille 2022, doi:10.3390/antibiotics11040458). Viaene 2002 sconsiglia "
+                 "l'infusione continua: −10% in 5,15 h a 25 °C (doi:10.1128/AAC.46.8.2327-2332.2002).",
+    'meropenem-vaborbactam': "RCP: 4 h a 25 °C dopo diluizione; 4–16 mg/mL stabile 12 h a 24 °C, durata massima "
+                             "dello studio (Chen 2020, doi:10.1016/j.clinthera.2020.01.021); 12 mg/mL stabile 30 h a "
+                             "25 °C (Fernández-Rubio 2023, doi:10.3390/pharmaceutics15122705).",
+    'ampicillin': "in NaCl 0,9% stabile 24–30 h a 25 °C fino a 24 mg/mL (Huskey 2021, "
+                  "doi:10.1177/0018578720925389; Herrera-Hidalgo 2020, doi:10.1128/AAC.00309-20); a 50 mg/mL, dopo "
+                  "refrigerazione, non utilizzabile a temperatura ambiente (Rodríguez-Martínez 2023, "
+                  "doi:10.3390/pharmaceutics15082099); instabile a 24 h in tutte le soluzioni provate da "
+                  "Nakamura 2018 (doi:10.1016/j.jiac.2018.04.003).",
+    'ampicillin-sulbactam': "il limite è quello dell'ampicillina, il sulbactam è più stabile (Mushinsky 1986, "
+                            "doi:10.1093/clinids/8.supplement_5.s523). Ampicillina da sola in NaCl 0,9%: 24–30 h a "
+                            "25 °C fino a 24 mg/mL (doi:10.1177/0018578720925389; doi:10.1128/AAC.00309-20), non "
+                            "utilizzabile a 50 mg/mL (doi:10.3390/pharmaceutics15082099).",
+    'ceftaroline': "RCP: 6 h a 25 °C dopo diluizione; a 6 mg/mL stabile 24 h a 25 °C e 12 h a 30 °C "
+                   "(Al Madfai 2018, doi:10.1136/ejhpharm-2017-001221).",
+    'ceftobiprole': "RCP, a 25 °C: 2 mg/mL in NaCl 0,9% 24 h al riparo dalla luce, 8 h alla luce; 4 mg/mL (sotto i "
+                    "12 anni) 8 h in NaCl 0,9%, 24 h in glucosio 5% al riparo dalla luce. A 6,25 mg/mL in NaCl 0,9% "
+                    "stabile 24 h a 25 °C (Esteban-Cartelle 2025, doi:10.1007/s40121-025-01174-7).",
+    'cefiderocol': "RCP: 6 h a 25 °C dopo diluizione; a 62,5 mg/mL 12 h (Loeuille 2023, "
+                   "doi:10.1136/ejhpharm-2021-002935) o 24 h (Loeuille 2022, doi:10.3390/antibiotics11040458); a "
+                   "12 mg/mL 72 h a 25 °C (Fernández-Rubio 2023, doi:10.3390/pharmaceutics15122705).",
+    'sulfamethoxazole-trimethoprim': "il trimetoprim dipende dalla diluizione: 1:25 stabile 48 h, 1:20 14–24 h, 1:15 "
+                                     "2–4 h, 1:10 1 h; controllare la precipitazione (PMID 2785757). Le fasce del "
+                                     "referto valgono per i picchi, non per una Css.",
+}
+
+
+def instabile(fid):
+    """Voce di INSTABILI per il farmaco (infusione continua non selezionabile), oppure None."""
+    return next((v for k, v in INSTABILI.items() if k in (fid or '')), None)
+
+
+
 def classifica_fasce(valore, fasce):
     for lo, hi, azione, pct in fasce:
         if lo <= valore < hi:

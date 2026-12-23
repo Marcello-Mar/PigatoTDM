@@ -424,3 +424,71 @@ def test_isavuconazolo_soglia_tox_allineata_alle_fasce():
     assert R['isavuconazole']['tox'] == 5
     assert val('isavuconazole', {'conc': 5.05})['tox']
     assert val('isavuconazole', {'conc': 5.05})['azione'] == 'RIDUCI'
+
+
+# ------------------------------------------------------------------ stabilità e infusione continua
+def test_instabili_per_id():
+    for fid in ('amoxicillin-clavulanic-acid', 'ticarcillin-clavulanate', 'imipenem-cilastatin',
+                'imipenem-cilastatin-relebactam'):
+        assert rules.instabile(fid), fid
+    assert rules.instabile('imipenem-cilastatin-relebactam')['max_h'] == 2
+    # nessuno dei farmaci presenti è bloccato; gli avvisi puntano a farmaci esistenti
+    assert not [f for f in AGENTI if rules.instabile(f)]
+    assert set(rules.STABILITA_LIMITATA) <= set(AGENTI)
+
+
+def _apri(fid, prepara=None):
+    from streamlit.testing.v1 import AppTest
+    at = AppTest.from_function(prepara or _harness, args=(fid, [], str(RADICE)), default_timeout=60)
+    at.run()
+    at.sidebar.text_input[0].input("STAB")
+    [x for x in at.sidebar.selectbox if x.label == "Sesso biologico"][0].set_value("Maschio")
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    return at
+
+
+def _somministrazione(at):
+    return [s for s in at.selectbox if s.label == "Somministrazione"][0]
+
+
+def _harness_instabile(fid, livelli, radice):
+    import sys
+    sys.path.insert(0, radice)
+    import streamlit as st
+    from pigato_bayes import referto_page as rp, rules
+    tdm, pen, bp = rp._dati()
+    finto = {**next(a for a in tdm['agents'] if a['id'] == 'meropenem'), 'id': fid, 'it': 'Farmaco instabile'}
+    originali = rp._dati
+    rp._dati = lambda: ({**tdm, 'agents': tdm['agents'] + [finto]}, pen, bp)
+    rules.REGOLE[fid] = rules.REGOLE['meropenem']
+    try:
+        st.session_state.setdefault('r_farmaco', fid)
+        if 'gia_caricato' not in st.session_state:      # come un JSON salvato con infusione continua
+            st.session_state['gia_caricato'] = True
+            st.session_state['r_modalita'] = 'Infusione continua'
+        rp.render()
+    finally:
+        rp._dati = originali
+        del rules.REGOLE[fid]
+
+
+@pytest.mark.parametrize("fid, max_h", [('amoxicillin-clavulanic-acid', 4), ('imipenem-cilastatin-relebactam', 2)])
+def test_infusione_continua_non_selezionabile_se_instabile(fid, max_h):
+    at = _apri(fid, _harness_instabile)
+    som = _somministrazione(at)
+    assert list(som.options) == ["Infusione estesa", "Intermittente"] and som.value in som.options
+    assert [w for w in at.number_input if w.label == "Durata infusione (h)"][0].max == max_h
+    assert any("Infusione continua non disponibile" in e.value for e in at.error)
+
+
+def test_infusione_continua_avviso_solo_se_stabilita_limitata():
+    at = _apri('meropenem')
+    assert _somministrazione(at).value == "Infusione continua"
+    assert any("Stabilità limitata" in w.value for w in at.warning)
+    _somministrazione(at).set_value("Infusione estesa")
+    at.run()
+    assert not any("Stabilità limitata" in w.value for w in at.warning)
+    at = _apri('piperacillin-tazobactam')
+    assert _somministrazione(at).value == "Infusione continua"
+    assert not any("Stabilità limitata" in w.value for w in at.warning)

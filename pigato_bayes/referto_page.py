@@ -177,10 +177,16 @@ def render():
     st.markdown("### Terapia in atto")
     tipo = regola['tipo']
     unita_dose = "MUI" if fid == 'colistin' else "mg"
+    instabile = rules.instabile(fid)
+    modi = ["Infusione estesa", "Intermittente"] if instabile else \
+        ["Infusione continua", "Infusione estesa", "Intermittente"]
+    if st.session_state.get(_k('modalita'), modi[0]) not in modi:
+        st.session_state.pop(_k('modalita'))   # es. infusione continua letta da un JSON salvato
+    tinf_max = instabile['max_h'] if instabile else 24.0
     with st.container(border=True):
         a, b, c, d = st.columns(4, vertical_alignment="bottom")
-        modalita = a.selectbox("Somministrazione", ["Infusione continua", "Infusione estesa", "Intermittente"],
-                               index=0 if tipo in ('css', 'fauc') else 2, key=_k('modalita'))
+        modalita = a.selectbox("Somministrazione", modi,
+                               index=0 if tipo in ('css', 'fauc') else len(modi) - 1, key=_k('modalita'))
         if modalita == "Infusione continua":
             dose_die = b.number_input(f"Dose giornaliera ({unita_dose}/die)", 0.0, 100000.0, value=None,
                                       step=0.5 if unita_dose == "MUI" else 50.0,
@@ -191,9 +197,14 @@ def render():
                                       step=0.5 if unita_dose == "MUI" else 10.0,
                                       key=_k('dose_som'))
             tau = c.number_input("Intervallo (h)", 1.0, 168.0, 8.0 if tipo == 'css' else 24.0, 1.0, key=_k('tau'))
-            tinf = d.number_input("Durata infusione (h)", 0.05, 24.0, 3.0 if modalita == "Infusione estesa" else 0.5,
-                                  0.05, key=_k('tinf'))
+            tinf = d.number_input("Durata infusione (h)", 0.05, tinf_max,
+                                  min(3.0, tinf_max) if modalita == "Infusione estesa" else 0.5, 0.05, key=_k('tinf'))
             dose_die = dose_som * 24.0 / tau if dose_som else None
+        if instabile:
+            st.error(f"Infusione continua non disponibile per {nome.lower()}, instabile a temperatura ambiente: "
+                     f"{instabile['testo']}. Durata massima dell'infusione: {ui.n(tinf_max, 0)} h.")
+        elif modalita == "Infusione continua" and fid in rules.STABILITA_LIMITATA:
+            st.warning(f"Stabilità limitata di {nome.lower()} in infusione continua: {rules.STABILITA_LIMITATA[fid]}")
         carico = st.checkbox("Previa dose di carico", value=(modalita == "Infusione continua"), key=_k('carico'))
         if fid == 'colistin':
             st.caption("Colistimetato: inserisci la dose in MUI al posto dei mg (le etichette del referto useranno MUI).")
