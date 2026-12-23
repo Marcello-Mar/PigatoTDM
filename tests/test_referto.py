@@ -418,3 +418,9 @@ def test_riga_soglia_tossicita_per_ogni_farmaco():
     for fid, r in R.items():
         assert r.get('tox') or r.get('tox_auc') or r.get('tox_valle') or r.get('valle_tox') or r.get('tmp') \
             or r.get('tox_nd'), fid
+
+
+def test_isavuconazolo_soglia_tox_allineata_alle_fasce():
+    assert R['isavuconazole']['tox'] == 5
+    assert val('isavuconazole', {'conc': 5.05})['tox']
+    assert val('isavuconazole', {'conc': 5.05})['azione'] == 'RIDUCI'
