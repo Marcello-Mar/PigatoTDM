@@ -31,27 +31,44 @@ FASCE_CSS = [
 
 REGOLE = {
     # ---------------- beta-lattamici tradizionali ----------------
-    'piperacillin-tazobactam': {'tipo': 'css', 'analita': 'piperacillina', 'tox': 361,
+    'piperacillin-tazobactam': {'tipo': 'css', 'analita': 'piperacillina', 'tox': 361, 'tox_css': 157.2,
+                                'tox_txt': 'neurotossicità', 'tox_fonte': ('tox_pip', 'tox_bl'),
                                 'comp': {'nome': 'tazobactam', 'CT': 4.0}},
-    'meropenem': {'tipo': 'css', 'analita': 'meropenem', 'tox': 64.2,
+    'meropenem': {'tipo': 'css', 'analita': 'meropenem', 'tox': 64.2, 'tox_css': 64.2,
+                  'tox_txt': 'neurotossicità', 'tox_fonte': ('tox_bl',),
+                  'tox_nota': 'Soglia ricavata su Cmin (Imani 2017), applicata anche alla Css in infusione '
+                              'continua; nefrotossicità più probabile oltre 44,45 mg/L.',
                   'nota': 'VAP: restringere a Css/MIC 6–8.'},
-    'ceftazidime': {'tipo': 'css', 'analita': 'ceftazidima', 'tox': None},
-    'cefepime': {'tipo': 'css', 'analita': 'cefepime', 'tox': 36},
-    'ampicillin': {'tipo': 'css', 'analita': 'ampicillina', 'tox': None},
-    'ampicillin-sulbactam': {'tipo': 'css', 'analita': 'ampicillina', 'tox': None},
+    'ceftazidime': {'tipo': 'css', 'analita': 'ceftazidima', 'tox': 78, 'tox_css': 78, 'tox_debole': True,
+                    'tox_txt': 'neurotossicità', 'tox_fonte': ('tox_caz',),
+                    'tox_nota': 'Soglia proposta da un\'analisi ROC su casi pubblicati (Vanneste 2024), '
+                                'non validata in modo prospettico.'},
+    'cefepime': {'tipo': 'css', 'analita': 'cefepime', 'tox': 36, 'tox_css': 63,
+                 'tox_txt': 'neurotossicità', 'tox_fonte': ('tox_fep_lau', 'tox_fep_hardi'),
+                 'tox_nota': 'Cmin 36 mg/L in somministrazione intermittente (Lau 2020; eventi già sopra '
+                             '20 mg/L), Css 63 mg/L in infusione continua (Hardi 2025).'},
+    'ampicillin': {'tipo': 'css', 'analita': 'ampicillina', 'tox': None, 'tox_nd': True},
+    'ampicillin-sulbactam': {'tipo': 'css', 'analita': 'ampicillina', 'tox': None, 'tox_nd': True},
     # ---------------- nuovi beta-lattamici ----------------
-    'avibactam-ceftazidime': {'tipo': 'css', 'analita': 'ceftazidima', 'tox': None,
+    'avibactam-ceftazidime': {'tipo': 'css', 'analita': 'ceftazidima', 'tox': 78, 'tox_css': 78, 'tox_debole': True,
+                              'tox_txt': 'neurotossicità', 'tox_fonte': ('tox_caz',),
+                              'tox_nota': 'Soglia della ceftazidima (Vanneste 2024) applicata alla quota di '
+                                          'ceftazidima dell\'associazione; per avibactam nessuna soglia pubblicata.',
                               'comp': {'nome': 'avibactam', 'CT': 4.0}},
-    'meropenem-vaborbactam': {'tipo': 'css', 'analita': 'meropenem', 'tox': 64.2,
+    'meropenem-vaborbactam': {'tipo': 'css', 'analita': 'meropenem', 'tox': 64.2, 'tox_css': 64.2, 'tox_debole': True,
+                              'tox_txt': 'neurotossicità', 'tox_fonte': ('tox_bl',),
+                              'tox_nota': 'Soglia del meropenem (Imani 2017); per vaborbactam nessuna soglia '
+                                          'pubblicata.',
                               'nota': 'Vaborbactam: target AUC/MIC > 24 (non valutato in automatico).'},
-    'cefiderocol': {'tipo': 'css', 'analita': 'cefiderocol', 'tox': None},
-    'ceftobiprole': {'tipo': 'css', 'analita': 'ceftobiprolo', 'tox': None},
+    'cefiderocol': {'tipo': 'css', 'analita': 'cefiderocol', 'tox': None, 'tox_nd': True},
+    'ceftobiprole': {'tipo': 'css', 'analita': 'ceftobiprolo', 'tox': None, 'tox_nd': True},
     'ceftaroline': {'tipo': 'css', 'analita': 'ceftarolina', 'tox': None,
+                    'tox_nd': True,
                     'nota': 'Indice fT>MIC: fasce ECPA applicate a Cmin/Css per analogia; '
                             'nessuna soglia di tossicità validata.'},
-    'ceftolozane-tazobactam': {'tipo': 'css', 'analita': 'ceftolozano', 'tox': None,
+    'ceftolozane-tazobactam': {'tipo': 'css', 'analita': 'ceftolozano', 'tox': None, 'tox_nd': True,
                                'comp': {'nome': 'tazobactam', 'CT': 4.0}},
-    'avibactam-aztreonam': {'tipo': 'info', 'analita': 'aztreonam',
+    'avibactam-aztreonam': {'tipo': 'info', 'analita': 'aztreonam', 'tox_nd': True,
                             'nota': 'Nessuna regola di concentrazione validata: aztreonam 60% fT>MIC '
                                     '(MIC nominale 8) + avibactam 50% fT>CT 2,5 mg/L; dosaggio guidato '
                                     'dalla funzione renale.'},
@@ -62,7 +79,8 @@ REGOLE = {
                   'tox': 8, 'tox_txt': 'trombocitopenia'},
     'fluconazole': {'tipo': 'range', 'analita': 'fluconazolo', 'livello': 'Cmin', 'target': (10, 20),
                     'fasce': [(0, 10, 'AUMENTA', +25), (10, 30, 'MANTIENI', 0),
-                              (30, 50, 'RIDUCI', -25), (50, math.inf, 'RIDUCI', -50)]},
+                              (30, 50, 'RIDUCI', -25), (50, math.inf, 'RIDUCI', -50)],
+                    'tox_nd': True},
     'voriconazole': {'tipo': 'range', 'analita': 'voriconazolo', 'livello': 'Cmin', 'target': (1, 3),
                      'fasce': [(0, 1, 'ACCORCIA INTERVALLO', 0), (1, 3.5, 'MANTIENI', 0),
                                (3.5, 8, 'RIDUCI', -25), (8, math.inf, 'SOSPENDI', -100)],
@@ -77,12 +95,14 @@ REGOLE = {
                       'tox': 5.1, 'tox_txt': 'disturbi gastrointestinali',
                       'nota': 'Gatti 2022, tab. 1: target 1–7, tossicità > 5,1; −25/−50% se > 5, +25/+50% se < 1.'},
     'ganciclovir-ganciclovir': {'tipo': 'range', 'analita': 'ganciclovir', 'livello': 'Cmin', 'target': (0.7, 2),
+                                'tox_nd': True,
                                 'fasce': [(0, 0.5, 'ACCORCIA INTERVALLO', 0), (0.5, 2, 'MANTIENI', 0),
                                           (2, 5, 'RIDUCI', -25), (5, math.inf, 'SOSPENDI', -100)],
                                 'tau_accorcia': 8,
                                 'nota': 'Gatti 2022, tab. 1: Cmin < 0,5 → ogni 6–8 h; tra 0,5 e 0,7 '
                                         'sotto target, rivalutare; Cmin 2–5 → −25/−50%; > 5 → stop.'},
     'aciclovir': {'tipo': 'range', 'analita': 'aciclovir', 'livello': 'Cmin', 'target': (1, 3),
+                  'tox_nd': True,
                   'fasce': [(0, 0.5, 'ACCORCIA INTERVALLO', 0), (0.5, 3, 'MANTIENI', 0),
                             (3, 5, 'RIDUCI', -25), (5, math.inf, 'SOSPENDI', -100)],
                   'tau_accorcia': 6,
@@ -101,28 +121,35 @@ REGOLE = {
                  'tox': 2.5, 'tox_txt': 'nefrotossicità',
                  'nota': 'Css,avg ≈ valle al giorno 3–4. Target pratico ~2 mg/L (AUCss,24 ~50 mg·h/L).'},
     'dalbavancin': {'tipo': 'range', 'analita': 'dalbavancina', 'livello': 'Cmin', 'target': (8.04, None),
+                    'tox_nd': True,
                     'fasce': [(0, 8.04, 'AUMENTA', 0), (8.04, math.inf, 'MANTIENI', 0)],
                     'nota': 'Farmaco a lunga emivita: per la data della prossima dose usare il modulo '
                             'bayesiano (forecast). Sotto target: dose aggiuntiva da 1500 mg (adulto).'},
     # ---------------- AUC ----------------
     'vancomycin': {'tipo': 'auc', 'analita': 'vancomicina', 'auc_mic': (400, 600), 'tox_auc': 600,
-                   'tox_valle': 20},
+                   'tox_valle': 20, 'tox_txt': 'danno renale acuto', 'tox_fonte': ('vanco', 'tox_vanco_ci'),
+                   'tox_nota': 'AUC24 > 600 mg·h/L (Rybak 2020) e valle ≥ 20 mg/L; in infusione continua '
+                               'corrisponde a una Css oltre 25 mg/L (nefrotossicità osservata con Css media '
+                               '28 mg/L, Chambers 2020).'},
     'daptomycin': {'tipo': 'auc', 'analita': 'daptomicina', 'auc_mic': (666, 939), 'tox_valle': 24.3,
+                   'tox_auc': 939, 'tox_txt': 'rialzo del CPK e miopatia', 'tox_fonte': ('dapto_cpk',),
                    'nota': 'AUC24/MIC ≥ 666 (S. aureus); E. faecium fAUC/MIC 27–143. '
                            'Per la stima bayesiana usare il modulo dedicato.'},
     # ---------------- aminoglicosidi ----------------
     'gentamicin': {'tipo': 'amino', 'analita': 'gentamicina', 'picco_mic': 8, 'valle_max': 1.0,
-                   'valle_tox': 2.0},
+                   'valle_tox': 2.0, 'tox_txt': 'nefro/ototossicità'},
     'amikacin': {'tipo': 'amino', 'analita': 'amikacina', 'picco_mic': 8, 'valle_max': 2.5,
-                 'valle_tox': 5.0},
+                 'valle_tox': 5.0, 'tox_txt': 'nefro/ototossicità'},
     'tobramycin': {'tipo': 'amino', 'analita': 'tobramicina', 'picco_mic': 10, 'valle_max': 1.0,
-                   'valle_tox': 2.0},
+                   'valle_tox': 2.0, 'tox_txt': 'nefrotossicità'},
     # ---------------- fluorochinoloni ----------------
     'levofloxacin': {'tipo': 'fq', 'analita': 'levofloxacina', 'cmax_mic': 10, 'auc_mic': 125, 'valle_max': 2,
+                     'tox_nd': True,
                      'nota': 'Valle > 2 mg/L: distanziare a ogni 36–48 h (tenere comunque < 3 mg/L).'},
-    'ciprofloxacin': {'tipo': 'fq', 'analita': 'ciprofloxacina', 'cmax_mic': 10, 'auc_mic': 125, 'valle_max': 2},
+    'ciprofloxacin': {'tipo': 'fq', 'analita': 'ciprofloxacina', 'cmax_mic': 10, 'auc_mic': 125, 'valle_max': 2,
+                      'tox_nd': True},
     # ---------------- altri ----------------
-    'fosfomycin': {'tipo': 'fauc', 'analita': 'fosfomicina', 'fu': 1.0,
+    'fosfomycin': {'tipo': 'fauc', 'analita': 'fosfomicina', 'fu': 1.0, 'tox_nd': True,
                    'target_per_gruppo': {'s_aureus': (20, 75), 'enterobacterales': (83.3, None),
                                          'p_aeruginosa': (40.8, None)}},
     'sulfamethoxazole-trimethoprim': {'tipo': 'smx', 'analita': 'cotrimossazolo',
@@ -199,6 +226,22 @@ BIB = {
     'dapto_cpk': ("Bhavnani SM, Rubino CM, Ambrose PG, Drusano GL. Daptomycin exposure and the probability of "
                   "elevations in the creatine phosphokinase level: data from a randomized trial of patients with "
                   "bacteremia and endocarditis. Clin Infect Dis. 2010;50(12):1568-74. doi:10.1086/652767"),
+    'tox_bl': ("Imani S, Buscher H, Marriott D, Gentili S, Sandaradura I. Too much of a good thing: a retrospective study "
+               "of β-lactam concentration-toxicity relationships. J Antimicrob Chemother. 2017;72(10):2891-2897. "
+               "doi:10.1093/jac/dkx209"),
+    'tox_pip': ("Quinton MC, Bodeau S, Kontar L, et al. Neurotoxic concentration of piperacillin during continuous "
+                "infusion in critically ill patients. Antimicrob Agents Chemother. 2017;61(9):e00654-17. "
+                "doi:10.1128/AAC.00654-17"),
+    'tox_caz': ("Vanneste D, et al. Ceftazidime-related neurotoxicity in a patient with renal impairment: a case "
+                "report and literature review. Infection. 2024;52(3):1113-1123. doi:10.1007/s15010-023-02167-9"),
+    'tox_fep_lau': ("Lau C, et al. A retrospective study to determine the cefepime-induced neurotoxicity threshold "
+                    "in hospitalized patients. J Antimicrob Chemother. 2020;75(3):718-725. doi:10.1093/jac/dkz476"),
+    'tox_fep_hardi': ("Hardi H, et al. Unveiling predisposing factors for cefepime-induced neurotoxicity: a "
+                      "systematic review and meta-analysis. Br J Clin Pharmacol. 2025;91(8):2192-2204. "
+                      "doi:10.1002/bcp.70120"),
+    'tox_vanco_ci': ("Chambers ST, et al. Determinants of vancomycin nephrotoxicity when administered to outpatients "
+                     "as a continuous 24-hour infusion. Int J Antimicrob Agents. 2020;55(6):105972. "
+                     "doi:10.1016/j.ijantimicag.2020.105972"),
     'eucast': ("EUCAST. Breakpoint tables for interpretation of MICs and zone diameters, version 16.1 "
                "(valida dal 24/06/2026). https://www.eucast.org"),
 }
@@ -209,10 +252,47 @@ def bibliografia(fid, tipo, ag, empirica=False):
     voci = []
     if tipo == 'css' or 'ECPA' in (ag.get('tim') or ''):
         voci += [BIB['ecpa_cc'], BIB['ecpa_rev']]
+    for k in (REGOLE.get(fid) or {}).get('tox_fonte', ()):
+        if BIB[k] not in voci:
+            voci.append(BIB[k])
     if fid == 'vancomycin':
         voci.append(BIB['vanco'])
-    if fid == 'daptomycin':
-        voci.append(BIB['dapto_cpk'])
     if empirica:
         voci.append(BIB['eucast'])
     return voci
+
+
+def soglia_tox(regola, continua):
+    """
+    Riga fissa 'Soglia di tossicità' del referto: la soglia applicata, oppure
+    l'indicazione che in letteratura non ce n'è una validata.
+    Restituisce (testo, nota); nota è None se non serve.
+    """
+    def n(x):
+        return f"{x:g}".replace('.', ',')
+    an, tipo = regola['analita'], regola['tipo']
+    txt = regola.get('tox_txt', '')
+    suf = f" ({txt})" if txt else ""
+    if tipo == 'css' and regola.get('tox'):
+        thr = regola.get('tox_css') if (continua and regola.get('tox_css')) else regola['tox']
+        debole = "; evidenza limitata, soglia da confermare" if regola.get('tox_debole') else ""
+        return f"{an} {'Css' if continua else 'Cmin'} > {n(thr)} mg/L{suf}{debole}", regola.get('tox_nota')
+    if tipo == 'range' and regola.get('tox'):
+        return f"{an} {regola.get('livello', 'Cmin')} > {n(regola['tox'])} mg/L{suf}", None
+    if tipo == 'auc':
+        parti = []
+        if regola.get('tox_auc'):
+            parti.append(f"AUC24 > {n(regola['tox_auc'])} mg·h/L")
+        if regola.get('tox_valle'):
+            parti.append(f"{'Cmin' if regola['analita'] == 'daptomicina' else 'valle'} "
+                         f"≥ {n(regola['tox_valle'])} mg/L")
+        return f"{an}: " + " o ".join(parti) + suf, regola.get('tox_nota')
+    if tipo == 'amino':
+        return (f"{an} valle > {n(regola['valle_tox'])} mg/L{suf}; obiettivo di valle < {n(regola['valle_max'])} mg/L"), None
+    if tipo == 'fq':
+        return (f"nessuna soglia di tossicità definita per {an}: si mantiene la valle < {n(regola['valle_max'])} mg/L "
+                "per limitare tossicità e resistenze"), regola.get('nota')
+    if tipo == 'smx':
+        return (f"trimetoprim > {n(regola['tmp'][1])} mg/L; sulfametossazolo > {n(regola['smx'][1])} mg/L "
+                "(delirium, iperkaliemia, acidosi, mioclono)"), None
+    return (f"nessuna soglia di tossicità validata in letteratura per {an}: sorveglianza clinica"), None
