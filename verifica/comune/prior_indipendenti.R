@@ -93,7 +93,7 @@ prior_cipro <- function(cv, modello) {
   } else {                                                          # Forrest 1993
     clcr <- nz(eg, ckd_epi_2021(eta, cv$crea, cv$sesso)); if (is.na(clcr)) clcr <- 90
     bsa <- mosteller(peso, cv$altezza); if (is.na(bsa)) bsa <- 1.73
-    par <- c(CL = (0.00145 * clcr + 0.167) * peso, V1 = 0.69 * peso, Q = 38 * bsa / 1.73, V2 = 0.51 * peso)
+    par <- c(CL = (0.00145 * clcr + 0.167) * peso, V1 = 0.69 * peso, Q = 38 * bsa / 1.73, V2 = 1.05 * peso)  # stampato 0,51: vedi models.py
     om <- c(CL = w_cv(44), V1 = w_cv(26), Q = w_cv(24), V2 = w_cv(33)); sp <- 0.15; sa <- 0
   }
   if (isTRUE(cv$crrt)) par[["CL"]] <- par[["CL"]] + cv$Sc * cv$Qef

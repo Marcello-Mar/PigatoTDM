@@ -386,6 +386,19 @@ def test_lim_errore_proporzionale_su_scala_lineare():
     assert pr['sigma_add'] == 0.0
 
 
+def test_forrest_riproduce_emivita_e_vbeta_pubblicati():
+    """Tabella 2: t1/2β 6,5 h e Vβ 2,0 L/kg; con il Vp stampato (0,51) non tornano."""
+    def terminale(vp):
+        cl, v1, q = 17.0, 0.69 * 70, 38.0
+        a, b, c = cl / v1, q / v1, q / (vp * 70)
+        lz = (a + b + c - np.sqrt((a + b + c) ** 2 - 4 * a * c)) / 2
+        return np.log(2) / lz, cl / lz / 70
+    t, vb = terminale(models.FORREST['Vp'])
+    assert t == pytest.approx(6.5, rel=0.11) and vb == pytest.approx(2.0, rel=0.05)
+    t, vb = terminale(models.FORREST['Vp_stampato'])
+    assert t < 4 and vb < 1.4
+
+
 def test_soraluce_residuo_e_una_varianza():
     """Lo 0,123 della tabella 3 è una varianza: la SD su scala log è la sua radice."""
     assert models.SORALUCE['sigma_var'] == pytest.approx(0.123)

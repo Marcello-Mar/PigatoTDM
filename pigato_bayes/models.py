@@ -212,13 +212,20 @@ def prior_dapto(sesso, gg, peso, crea, crrt, Sc, Qef, dialisi, egfr=None, altezz
 # ============================================================
 # Adulto: Forrest A, et al. Antimicrob Agents Chemother 1993;37:1065-1072,
 #   Tabella 2 (74 adulti acutamente malati, IT2S): V1 0,69 L/kg (CV 26%),
-#   Vp 0,51 L/kg (33%), CLd 38 L/h/1,73 m² (24%), CLT 17 L/h/1,73 m² (44%);
+#   Vp stampato 0,51 L/kg (33%), CLd 38 L/h/1,73 m² (24%), CLT 17 L/h/1,73 m² (44%);
 #   CLT (L/h) = (0,00145·CLCR + 0,167)·peso, CLCR in mL/min/1,73 m² (metodo di Jelliffe).
 #   Errore residuo: il paper (p. 1066) dice solo che "the SD of the observations were
 #   linearly related (with a positive slope) to the true value", cioè un errore combinato
 #   su scala naturale, e non ne pubblica né intercetta né pendenza. Il valore 0,15 usato
 #   qui come errore proporzionale è quindi ASSUNTO; l'ordine di grandezza è compatibile
 #   con il ME ± SD −0,01 ± 0,3 µg/mL della Figura 6 (verifica del 28/12/2026 sul PDF).
+#   La scala è quella naturale, quindi errore='lineare'.
+#   Vp: si usa 1,05 L/kg al posto dello 0,51 stampato (scelta di Marcello, 28/12/2026).
+#   È una correzione dedotta, non un'errata corrige degli autori. Con 0,51 i parametri medi
+#   a 70 kg danno t1/2β 3,7 h e Vβ 1,31 L/kg contro 6,5 h e 2,0 L/kg della stessa tabella;
+#   con 1,05 danno 5,9 h e 2,05 L/kg. La Tabella 3 (V1 46 L, Vss 121 L, 29 pazienti) porta
+#   a 1,07 L/kg. Anche il campo pubblicato di Vp (0,2–2,0 L/kg) con CV 33% è compatibile
+#   con una media di 1,05 (massimo a 2,7 SD) e non di 0,51 (massimo a 8,9 SD).
 # Pediatria: Rajagopalan P, Gastonguay MR. J Clin Pharmacol 2003;43:698-710
 #   (150 pazienti 0,27–16,9 anni): CL = 30,3·(WT/70)^0,75·(1+0,045·(età−2,5)),
 #   Vc = 56,7·(WT/70), Vp = 89,8·(WT/70), Q = 37,5·(WT/70)^0,75.
@@ -239,9 +246,9 @@ CIPRO_MODELLI = ['Hirt 2021 — pediatrico 0–18 anni (eGFR, età)', 'Rajagopal
 RAJAGOPALAN = {'CL': 30.3, 'Vc': 56.7, 'Vp': 89.8, 'Q': 37.5, 'age_eff': 0.045,
                'omega': {'CL': 0.40, 'V1': 0.40, 'Q': 0.30, 'V2': 0.30},
                'sigma_prop': 0.27, 'sigma_add': 0.04}
-FORREST = {'V1': 0.69, 'Vp': 0.51, 'CLd_173': 38.0,
+FORREST = {'V1': 0.69, 'Vp': 1.05, 'Vp_stampato': 0.51, 'CLd_173': 38.0,
            'omega': {'CL': omega_da_cv(44), 'V1': omega_da_cv(26), 'Q': omega_da_cv(24), 'V2': omega_da_cv(33)},
-           'sigma_prop': 0.15}
+           'sigma_prop': 0.15, 'errore': 'lineare'}
 PD_CIPRO = {'AUC_MIC_target': 125}
 CIPRO_FRAZ_RENALE_100 = 0.145 / (0.145 + 0.167)   # quota renale di CLT a CLCR 100 (Forrest)
 
@@ -282,6 +289,10 @@ def prior_cipro(sesso, gg, peso, crea, crrt, Sc, Qef, altezza=None, egfr=None, m
                'V2': FORREST['Vp'] * peso}
         om = dict(FORREST['omega'])
         sp, sa = FORREST['sigma_prop'], 0.0
+        errore = FORREST['errore']
+        note.append("Volume periferico 1,05 L/kg al posto dello 0,51 stampato nella Tabella 2 di Forrest: "
+                    "correzione dedotta da emivita, Vβ e Vss dello stesso articolo. Errore residuo del 15% "
+                    "assunto: l'articolo non ne pubblica il valore.")
         nome = (f"Forrest A, et al. Antimicrob Agents Chemother 1993;37:1065-1072 "
                 f"[adulto acutamente malato; CLCR {clcr:.0f} mL/min/1,73 m²]")
         if eta < 18:
@@ -536,9 +547,9 @@ Revisione completa dei modelli sulle fonti (28/12/2026)
   (quindi combinato su scala naturale) senza pubblicarne i coefficienti: 0,15 resta assunto.
   Nella Tabella 2 il Vp di 0,51 L/kg non si concilia con il t1/2β di 6,5 h e il Vβ di
   2,0 L/kg della stessa tabella: con i parametri medi a 70 kg danno 3,7 h e 1,31 L/kg,
-  mentre con Vp 1,05 L/kg tornano (5,9 h e 2,08 L/kg) e coincidono con la Tabella 3
-  (V1 46 L, Vss 121 L, cioè Vp 1,07 L/kg). La valle prevista passa da 0,54 a 0,80 mg/L
-  con 400 mg q12h a 70 kg. Il valore in uso resta quello stampato, in attesa di decisione.
+  mentre con Vp 1,05 L/kg si avvicinano (5,9 h e 2,05 L/kg), in accordo con la Tabella 3
+  (V1 46 L, Vss 121 L, cioè Vp 1,07 L/kg). Per scelta di Marcello il modello usa 1,05:
+  correzione dedotta, dichiarata nel referto. Errore ora su scala lineare, come nel paper.
 - Da chiarire: IIV per parametro di Rajagopalan 2003 (assunte); V e residuo di Wei 2020 (assunti);
   residuo di Alhadab 2018 (il paper stampa 2,28% CV, probabile refuso: resta assunto
   25% + 0,5 mg/L).
