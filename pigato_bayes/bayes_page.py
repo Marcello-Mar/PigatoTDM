@@ -647,7 +647,8 @@ def _pannello_dalba(R, t0, cima=None):
     with st.container(border=True):
         st.markdown("#### Forecast — prossima dose")
         a, b, c = st.columns(3, vertical_alignment="bottom")
-        target = a.selectbox("Target", ["fAUC24/MIC ≥ 111,1 (Cojutti 2021)", "100% fT > 4×MIC (Baiardi 2025)"],
+        target = a.selectbox("Target", ["fAUC24/MIC ≥ 111,1 (target da Cojutti 2021)",
+                                        "100% fT > 4×MIC (target da Baiardi 2025)"],
                              key=f"{P}_fc_target")
         mic_lab = b.selectbox("MIC", list(models.DALBA_MIC_OPZIONI) + ["MIC del paziente"], key=f"{P}_fc_mic")
         mic_fc = R['mic'] if mic_lab == "MIC del paziente" else models.DALBA_MIC_OPZIONI[mic_lab]
@@ -655,7 +656,7 @@ def _pannello_dalba(R, t0, cima=None):
         if target.startswith("100%"):
             soglia = models.dalba_soglia_4xmic(mic_fc, fu)
         else:
-            soglia = models.dalba_soglia_auc(111.1, mic_fc, fu)
+            soglia = models.dalba_soglia_auc(models.DALBA_TARGET_FAUC_MIC, mic_fc, fu)
         st.info(f"Soglia di concentrazione totale: {ui.n(soglia, 2)} mg/L (MIC {ui.n(mic_fc, 4)}, fu {ui.n(fu, 2)}).")
         t_val = max(livelli[-1]['ore'], storia[-1]['ore'])
         c_att = float(conc(par, storia, t_val, pr['t_inf'])[0])
@@ -690,7 +691,7 @@ def _pannello_dalba(R, t0, cima=None):
             tg = np.linspace(0, (tx2 or t_new + 500) + 48, 1000)
             st.plotly_chart(charts.forecast("Dalbavancina", tg, conc(par, s2, tg, pr['t_inf']), soglia, s2, [t_new]),
                             width="stretch", theme=None)
-    return f"Forecast ({target}, MIC {ui.n(mic_fc, 4)}): soglia {ui.n(soglia, 2)} mg/L, {esito}\n"
+    return f"Forecast con il modello {R['modello'].split(' — ')[0]} ({target}, MIC {ui.n(mic_fc, 4)}): soglia {ui.n(soglia, 2)} mg/L, {esito}\n"
 
 
 def _simula_regime(par, storia, dose, tau, tinf, t_start, n_dosi=5):

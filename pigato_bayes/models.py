@@ -255,8 +255,10 @@ DALBA_MODELLI = {
     },
 }
 DALBA_FU = 0.07
+DALBA_TARGET_FAUC_MIC = 111.1      # fAUC24/MIC, Cojutti 2021
+DALBA_MIC_DEFAULT = 0.25           # breakpoint EUCAST, stafilococchi: forecast e referto di consulenza
 DALBA_MIC_OPZIONI = {
-    'EUCAST v16.1 · 0,25 mg/L': 0.25,
+    'EUCAST v16.1 · 0,25 mg/L': DALBA_MIC_DEFAULT,
     'Cojutti 2021 · 0,125 mg/L': 0.125,
 }
 
@@ -283,6 +285,10 @@ def dalba_soglia_auc(target_auc_mic, mic, fu):
 def dalba_soglia_4xmic(mic, fu):
     """100% fT > 4×MIC (Baiardi 2025): soglia totale = 4·MIC/fu."""
     return 4.0 * mic / fu
+
+
+# Soglia unica di forecast (valori predefiniti) e referto di consulenza: 16,53 mg/L
+DALBA_SOGLIA_DEFAULT = round(dalba_soglia_auc(DALBA_TARGET_FAUC_MIC, DALBA_MIC_DEFAULT, DALBA_FU), 2)
 
 
 # ============================================================

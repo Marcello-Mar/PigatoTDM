@@ -44,7 +44,17 @@ def test_range_linezolid_e_teicoplanina():
 
 def test_dalbavancina_sotto_target():
     assert val('dalbavancin', {'conc': 6.0})['azione'] == 'DOSE AGGIUNTIVA'
-    assert val('dalbavancin', {'conc': 12.0})['azione'] == 'MANTIENI'
+    assert val('dalbavancin', {'conc': 12.0})['azione'] == 'DOSE AGGIUNTIVA'
+    assert val('dalbavancin', {'conc': 18.0})['azione'] == 'MANTIENI'
+
+
+def test_dalbavancina_stessa_soglia_del_forecast():
+    from pigato_bayes import models
+    predefinita = next(iter(models.DALBA_MIC_OPZIONI.values()))      # prima voce del menu del forecast
+    soglia = models.dalba_soglia_auc(models.DALBA_TARGET_FAUC_MIC, predefinita, models.DALBA_FU)
+    assert predefinita == 0.25
+    assert R['dalbavancin']['target'][0] == pytest.approx(soglia, abs=0.005)
+    assert val('dalbavancin', {'conc': 16.0}, mic=0.06)['azione'] == 'DOSE AGGIUNTIVA'
 
 
 def test_vancomicina_auc():
