@@ -12,7 +12,8 @@ Riferimenti
     termine, 0-28 giorni: da 1 mese a 1 anno è un'estrapolazione)
   Wilhelm-Bals A, et al. Pediatr Nephrol 2020 (doi:10.1007/s00467-019-04257-z), pretermine:
     2,32 x peso(g)^0,64 / creatinina(µmol/L)^0,62; 44 neonati, mediana 3 giorni di vita, 36 fra
-    28 e 32 settimane (oltre i primi giorni è un'estrapolazione)
+    28 e 32 settimane e 3 soli nati a termine (oltre i primi giorni, e nel nato a termine, è
+    un'estrapolazione; R² 0,52, che scende a 0,38 corretto per l'ottimismo)
   Cockcroft DW, Gault MH. Nephron 1976;16:31-41
   Inker LA, et al. N Engl J Med 2021;385:1737-1749 (CKD-EPI 2021)
   Pierce CB, et al. Kidney Int 2021;99:948-956, tab. 2 (CKiD U25 cistatina C)
@@ -63,7 +64,11 @@ def schwartz_neonatale(altezza_cm, scr_mgdl, eta_anni):
 
 
 def pretermine_peso_creatinina(peso_kg, scr_mgdl, eg_sett):
-    """Wilhelm-Bals: peso in grammi, creatinina in µmol/L, entrambi con esponente."""
+    """Wilhelm-Bals: peso in grammi, creatinina in µmol/L, entrambi con esponente.
+
+    Equazione verificata sul PDF il 28/12/2026. Nei nati a termine poggia su tre sole misure
+    di clearance dell'inulina.
+    """
     if not (peso_kg and scr_mgdl and eg_sett) or eg_sett >= 37:
         return None
     return 2.32 * (peso_kg * 1000.0) ** 0.64 / (scr_mgdl * MGDL_TO_UMOL) ** 0.62
