@@ -1239,9 +1239,9 @@
    "index": "AUC₂₄/MIC",
    "lo": 400,
    "hi": 600,
-   "ratio": true,
+   "ratio": false,
    "tox": 20,
-   "note": "serious MRSA (MIC 1)"
+   "note": "serious MRSA; AUC24 400-600 mg*h/L indipendente dalla MIC (Rybak 2020 rec. 5; Matsumoto 2022)"
   },
   {
    "d": "Teicoplanin",
@@ -1257,9 +1257,9 @@
    "index": "AUC₂₄/MIC",
    "lo": 666,
    "hi": 939,
-   "ratio": true,
+   "ratio": false,
    "tox": 24.3,
-   "note": "S. aureus (Cmin <24.3 for safety)"
+   "note": "S. aureus: AUC24/MIC >=666; intervallo di AUC24 666-939 mg*h/L (Garreau 2023), Cmin <24.3 per la sicurezza"
   }
  ]
 }
