@@ -27,6 +27,16 @@ from . import renal
 SORALUCE = {'CLNR': 0.160, 'CLR_theta': 0.367, 'Clcr_ref': 49.0, 'V': 12.30,
             'omega_CL': omega_da_cv(36.7), 'omega_V': omega_da_cv(27.8), 'sigma': 0.123}
 
+# Lattanti sotto i 4 mesi — Cohen-Wolkowiez M, et al. Pediatr Infect Dis J 2012;31(9):935-937
+# (PMC3421038): 20 lattanti sotto i 120 giorni, età gestazionale 23–40 settimane, peso 0,60–3,98 kg,
+# dose singola 6 mg/kg in 60 min, 85 concentrazioni, analisi non compartimentale (WinNonlin).
+# Mediana (intervallo): CL 0,021 L/h/kg (0,016–0,034), V 0,21 L/kg (0,11–0,34), t1/2 6,2 h.
+# Gli autori non trovano alcuna relazione fra CL o V ed età gestazionale, postnatale,
+# postmestruale o creatinina; erano esclusi i lattanti con creatinina sopra 1,0 mg/dL.
+# Gli omega sono ricavati dall'intervallo: SD su scala log = ln(max/min)/d_20, con d_20 = 3,735
+# (ampiezza media del campo di variazione per n = 20), cioè CV 20% su CL e 30% su V.
+NEONATI = {'CL': 21.0, 'V': 0.21, 'omega_CL': 0.203, 'omega_V': 0.302, 'gg_max': 120}
+
 # CL in mL/h/kg, SD in mL/h/kg, V in L/kg. Bande 3–24 mesi: Wei 2020, valori
 # coerenti con Bradley JS, et al. Pediatr Infect Dis J 2014;33:936-939
 # (CL = dose/AUC: 18,6 / 18,3 / 21,3 mL/h/kg a 3–6 / 7–12 / 13–24 mesi).
@@ -44,16 +54,20 @@ WEI = {
 # dialisi. Estrapolata a CrCl 0 dà 0,338 L/h, cioè una quota non renale del 42% (escrezione
 # urinaria immodificata 50–55%). Si applica come fattore moltiplicativo alla CL pediatrica
 # di Wei, come già si fa per la ciprofloxacina con la quota renale di Forrest:
-#   f(eGFR) = CL(eGFR)/CL(100), limitato a 1 (riferimento: funzione renale normale, 100
-#   mL/min/1,73 m²); vale 0,40 a eGFR 0, cioè quota renale del 60% al riferimento
-#   dialisi: f = 0,269/CL(100) = 0,32
+#   f(eGFR) = CL(eGFR)/CL(atteso per l'età), limitato a 1
+#   dialisi: f = 0,269/CL(atteso)
+# Il riferimento è l'eGFR fisiologico dell'età (Rhodin 2009, renal.egfr_atteso_eta), non un
+# valore fisso: i modelli pediatrici sono costruiti su bambini con funzione renale normale per
+# la loro età, e nel lattante quella è fisiologicamente bassa (28 mL/min/1,73 m² a termine,
+# 71 a 6 mesi, 93 a 1 anno). Con un riferimento fisso di 100 la correzione taglierebbe la
+# clearance dei lattanti anche con creatinina normale.
 # Prima si usavano i rapporti di AUC della Tabella 4 di Ye L, et al. Front Pharmacol
 # 2022;13:838599, che nelle fasce moderata, grave ed ESRD vengono da simulazioni a q48h:
 # a parità di clearance l'AUC24 a q48h è più bassa, quindi quei rapporti sottostimavano la
 # riduzione di clearance dal 10 al 24%. Di Ye resta valida la Tabella 6 (regimi consigliati:
 # stessi mg/kg a q48h, dose ridotta solo in ESRD sotto i 7 anni).
 DVORCHIK = {'CL_mediana': 0.807, 'crcl_mediana': 91.2, 'pendenza_10': 0.0514,
-            'CL_dialisi': 0.269, 'egfr_rif': 100.0}
+            'CL_dialisi': 0.269}
 # Tetto di eGFR oltre il quale la fascia dichiarata a mano prevale sul valore calcolato
 IRC_TETTO = {'Lieve (GFR 60-90)': 90.0, 'Moderata (GFR 30-60)': 60.0,
              'Grave (GFR 15-30)': 30.0, 'ESRD (GFR <15)': 15.0}
@@ -86,19 +100,21 @@ def _cl_dvorchik(crcl):
     return max(d['CL_mediana'] + d['pendenza_10'] * (crcl - d['crcl_mediana']) / 10.0, 0.0)
 
 
-def fattore_renale_dapto(egfr, dialisi=False):
+def fattore_renale_dapto(egfr, egfr_atteso=100.0, dialisi=False):
     """Fattore moltiplicativo sulla CL della daptomicina (Dvorchik 2004), <= 1.
 
-    È il rapporto fra la CL dell'adulto all'eGFR del paziente e quella al riferimento
-    (100 mL/min/1,73 m²): la quota non renale, il 40%, resta anche a funzione nulla.
+    Rapporto fra la CL dell'adulto all'eGFR del paziente e quella all'eGFR fisiologico della
+    sua età: una funzione renale normale per l'età non riduce nulla, e la quota non renale
+    resta anche a filtrato nullo.
     """
-    rif = _cl_dvorchik(DVORCHIK['egfr_rif'])
+    rif = _cl_dvorchik(egfr_atteso)
     if dialisi:
-        return DVORCHIK['CL_dialisi'] / rif
+        return min(1.0, DVORCHIK['CL_dialisi'] / rif)
     return min(1.0, _cl_dvorchik(max(egfr, 0.0)) / rif)
 
 
-def prior_dapto(sesso, gg, peso, crea, crrt, Sc, Qef, dialisi, egfr=None, altezza=None, **_):
+def prior_dapto(sesso, gg, peso, crea, crrt, Sc, Qef, dialisi, egfr=None, altezza=None,
+                eg_sett=None, **_):
     eta = gg / 365.25
     note = []
     fuori = False
@@ -117,38 +133,48 @@ def prior_dapto(sesso, gg, peso, crea, crrt, Sc, Qef, dialisi, egfr=None, altezz
                     sigma_add=0.0, t_inf=0.5, nome=nome, note=note, fuori_range=False)
 
     if gg < 6570:
-        if gg < 91:
-            fuori = True
-            note.append("Età < 3 mesi: nessun dato PK pubblicato; applicati i valori 3–6 mesi "
-                        "(Bradley 2014 / Wei 2020) come estrapolazione.")
-        b = _banda_wei(max(gg, 91))
-        p = WEI[b]
-        CL = p['CL'] * peso / 1000.0
-        V = p['V'] * peso
-        om = {'CL': omega_da_cv(100 * p['SD'] / p['CL']), 'V1': 0.25}
-        nome = f"Wei XC, et al. J Clin Pharmacol 2020;60(6):768-774 [{b}]"
-        if gg < 730:
-            nome += " (dati originali: Bradley JS, et al. Pediatr Infect Dis J 2014;33:936-939)"
+        if gg < NEONATI['gg_max']:
+            CL = NEONATI['CL'] * peso / 1000.0
+            V = NEONATI['V'] * peso
+            om = {'CL': NEONATI['omega_CL'], 'V1': NEONATI['omega_V']}
+            nome = ("Cohen-Wolkowiez M, et al. Pediatr Infect Dis J 2012;31:935-937 "
+                    "[20 lattanti < 120 giorni, EG 23–40 settimane, dose singola 6 mg/kg]")
+            t_inf = 1.0
+            note.append("Dati di dose singola in lattanti pretermine e a termine: nello studio CL e V "
+                        "non dipendono da età gestazionale, postnatale o creatinina. Variabilità "
+                        "ricavata dall'intervallo pubblicato (CV 20% su CL, 30% su V).")
+        else:
+            b = _banda_wei(gg)
+            p = WEI[b]
+            CL = p['CL'] * peso / 1000.0
+            V = p['V'] * peso
+            om = {'CL': omega_da_cv(100 * p['SD'] / p['CL']), 'V1': 0.25}
+            nome = f"Wei XC, et al. J Clin Pharmacol 2020;60(6):768-774 [{b}]"
+            if gg < 730:
+                nome += " (dati originali: Bradley JS, et al. Pediatr Infect Dis J 2014;33:936-939)"
         t_inf = 1.0 if gg < 2190 else 0.5
         in_dialisi = dialisi in ("Emodialisi (HD)", "Dialisi Peritoneale (CCPD)")
         eg = egfr
         if eg is None and crea:
-            eg = renal.schwartz_bedside(altezza, crea, eta) if altezza else None
+            # stessa formula che l'app sceglie per l'età (neonatale, bedside, CKiD-U25...)
+            chiave = renal.formula_raccomandata(eta, eg_sett, gg)[0]
+            eg = renal._egfr_creatinina(chiave, eta, sesso, peso, altezza, crea, eg_sett)
         tetto = IRC_TETTO.get(dialisi)
         if tetto is not None:
             eg = tetto if eg is None else min(eg, tetto)
+        eg_att = renal.egfr_atteso_eta(gg, eg_sett)
         if in_dialisi:
             # sotto i 12 anni il modello di Lim non si applica: resta il fattore della dialisi
-            f = fattore_renale_dapto(0, dialisi=True)
+            f = fattore_renale_dapto(0, eg_att, dialisi=True)
             CL *= f
             note.append(f"Dialisi fuori dalla fascia di Lim 2021 (12–17 anni): CL × {f:.2f} "
                         f"(Dvorchik 2004, CL in dialisi 0,269 L/h). "
                         f"Somministrare dopo la seduta di emodialisi.")
-        elif eg is not None and eg < DVORCHIK['egfr_rif']:
-            f = fattore_renale_dapto(eg)
+        elif eg is not None and eg < eg_att:
+            f = fattore_renale_dapto(eg, eg_att)
             CL *= f
-            note.append(f"Funzione renale: CL × {f:.2f} (eGFR {eg:.0f} mL/min/1,73 m², quota renale "
-                        f"60% da Dvorchik 2004, popPK adulto applicato per analogia)."
+            note.append(f"Funzione renale: CL × {f:.2f} (eGFR {eg:.0f} contro {eg_att:.0f} "
+                        f"mL/min/1,73 m² attesi all'età; Dvorchik 2004, popPK adulto per analogia)."
                         + (f" Fascia dichiarata \"{dialisi}\": usato il tetto di {tetto:.0f}."
                            if tetto is not None and eg == tetto else ""))
     else:
@@ -479,6 +505,15 @@ Revisione completa dei modelli sulle fonti (28/12/2026)
   IIV per parametro di Rajagopalan 2003 (assunte); V e residuo di Wei 2020 (assunti);
   residuo di Alhadab 2018 (il paper stampa 2,28% CV, probabile refuso: resta assunto
   25% + 0,5 mg/L).
+- Daptomicina sotto i 4 mesi (28/12/2026): dati osservati di Cohen-Wolkowiez 2012 (20 lattanti
+  sotto i 120 giorni, EG 23–40 settimane, dose singola 6 mg/kg, analisi non compartimentale:
+  CL 21 mL/h/kg, V 0,21 L/kg, t1/2 6,2 h) al posto dell'estrapolazione dalla banda 3–6 mesi di
+  Bradley/Wei. Non è più un uso fuori popolazione. Omega ricavati dall'intervallo pubblicato.
+- Daptomicina, riferimento della correzione renale: è l'eGFR atteso per l'età postmestruale
+  (Rhodin 2009, la stessa funzione di maturazione del modello Llanos-Paez), non un valore fisso:
+  28 mL/min/1,73 m² a termine, 71 a 6 mesi, 93 a 1 anno, 112 nel bambino grande. Con un
+  riferimento fisso di 100 la correzione avrebbe tagliato fino al 40% la clearance dei lattanti
+  con creatinina normale per la loro età.
 - Daptomicina, correzione renale rifatta (scelta di Marcello del 28/12/2026): relazione
   continua di Dvorchik 2004 sull'eGFR al posto dei rapporti di AUC della Tabella 4 di Ye 2022,
   che venivano da simulazioni a q48h e sottostimavano la riduzione di clearance. Nel prior la

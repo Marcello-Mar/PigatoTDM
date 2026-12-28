@@ -25,32 +25,45 @@ WEI <- list(`3-6m` = c(19.7, 5.5, 0.17), `7-12m` = c(19.6, 5.8, 0.17), `13-24m` 
             `2-6y` = c(20.0, 6.1, 0.11), `7-11y` = c(17.0, 5.7, 0.11), `12-17y` = c(11.0, 2.1, 0.11))
 # Dvorchik 2004 (Tab. 3): CL = 0,807 + 0,0514*(CrCl - 91,2)/10 L/h; dialisi 0,269 L/h
 cl_dvorchik <- function(crcl) max(0.807 + 0.0514 * (crcl - 91.2) / 10, 0)
-f_renale <- function(egfr, dialisi = FALSE) {
-  rif <- cl_dvorchik(100)
-  if (dialisi) return(0.269 / rif)
+f_renale <- function(egfr, rif_egfr, dialisi = FALSE) {
+  rif <- cl_dvorchik(rif_egfr)
+  if (dialisi) return(min(1, 0.269 / rif))
   min(1, cl_dvorchik(max(egfr, 0)) / rif) }
+# Rhodin 2009: eGFR fisiologico atteso per l'età postmestruale
+egfr_atteso <- function(gg, eg_sett) {
+  pma <- nz(eg_sett, 40) + gg / 7
+  112 * pma^3.33 / (55.4^3.33 + pma^3.33) }
+# Cohen-Wolkowiez 2012: lattanti sotto i 120 giorni
+NEO <- c(CL = 21.0, V = 0.21, wCL = 0.203, wV = 0.302)
 TETTO <- c("Lieve" = 90, "Moderata" = 60, "Grave" = 30, "ESRD" = 15)
-schwartz <- function(h, scr, eta) if (is.null(h) || is.null(scr)) NA else 0.413 * h / scr
+# bedside sopra l'anno, Schwartz neonatale sotto (k = 0,31), come in renal.py
+schwartz <- function(h, scr, eta) if (is.null(h) || is.null(scr)) NA else
+  (if (eta < 1) 0.31 else 0.413) * h / scr
 prior_dapto <- function(cv) {
   gg <- cv$gg; peso <- cv$peso; eta <- gg / 365.25; dia <- nz(cv$dialisi, "Nessuna")
   if (gg >= 4380 && gg < 6570 && grepl("HD|CCPD", dia)) {          # Lim 2021, scalato a 40 kg
     s <- peso / 40
     r <- list(CL = (0.0226 + 0.158) * s, V1 = 5.90 * s, wCL = 0.0878, wV = 0.112, sig = 0.085, tinf = 0.5)
-  } else if (gg < 6570) {                                           # Wei 2020 (+ Ye 2022)
-    g <- max(gg, 91)
-    b <- if (g < 213) "3-6m" else if (g < 365) "7-12m" else if (g < 730) "13-24m" else
-         if (g < 2190) "2-6y" else if (g < 4380) "7-11y" else "12-17y"
-    p <- WEI[[b]]
-    cl <- p[1] * peso / 1000
+  } else if (gg < 6570) {                        # Cohen-Wolkowiez 2012 / Wei 2020 + Dvorchik 2004
+    if (gg < 120) {
+      cl <- NEO[["CL"]] * peso / 1000
+      v1 <- NEO[["V"]] * peso; wcl <- NEO[["wCL"]]; wv <- NEO[["wV"]]
+    } else {
+      b <- if (gg < 213) "3-6m" else if (gg < 365) "7-12m" else if (gg < 730) "13-24m" else
+           if (gg < 2190) "2-6y" else if (gg < 4380) "7-11y" else "12-17y"
+      p <- WEI[[b]]
+      cl <- p[1] * peso / 1000; v1 <- p[3] * peso; wcl <- w_cv(100 * p[2] / p[1]); wv <- 0.25
+    }
     cat <- sub(" .*", "", dia)
+    att <- egfr_atteso(gg, cv$eg_sett)
     if (grepl("HD|CCPD", dia)) {
-      cl <- cl * f_renale(0, dialisi = TRUE)      # dialisi sotto i 12 anni: Lim non si applica
+      cl <- cl * f_renale(0, att, dialisi = TRUE)   # dialisi sotto i 12 anni: Lim non si applica
     } else {
       eg <- if (!is.null(cv$egfr)) cv$egfr else schwartz(cv$altezza, cv$crea, eta)
       if (cat %in% names(TETTO)) eg <- if (is.na(eg)) TETTO[[cat]] else min(eg, TETTO[[cat]])
-      if (!is.na(eg) && eg < 100) cl <- cl * f_renale(eg)
+      if (!is.na(eg) && eg < att) cl <- cl * f_renale(eg, att)
     }
-    r <- list(CL = cl, V1 = p[3] * peso, wCL = w_cv(100 * p[2] / p[1]), wV = 0.25, sig = 0.12,
+    r <- list(CL = cl, V1 = v1, wCL = wcl, wV = wv, sig = 0.12,
               tinf = if (gg < 2190) 1 else 0.5)
   } else {                                                          # Soraluce 2018
     clcr <- cockcroft_gault(eta, peso, cv$crea, cv$sesso); if (is.na(clcr)) clcr <- 60
