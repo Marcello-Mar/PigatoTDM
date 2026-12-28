@@ -510,7 +510,8 @@ def _valuta(tipo, regola, lv, mic, kp, sede, dose_die, BP, gruppo, fid, eta=None
         c = lv.get('conc')
         if c is None:
             return {'errore': "Inserisci il livello."}
-        v['azione'], v['pct'] = rules.classifica_fasce(c, regola['fasce'])
+        v['azione'], v['pct'] = rules.classifica_fasce(
+            c, regola['fasce'], target_incluso=regola.get('target_incluso', True))
         v['c'] = c
         if mic:
             v['r_plasma'] = c / mic

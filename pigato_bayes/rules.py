@@ -134,12 +134,13 @@ REGOLE = {
                             'Cmin > 30: sospendere, ridosare (a dose più bassa) quando 10–30 mg/L; target 20–40 '
                             'nelle infezioni complicate: in quel caso valutare se mantenere. Nell\'insufficienza '
                             'renale preferire l\'allungamento dell\'intervallo.'},
-    'colistin': {'tipo': 'range', 'analita': 'colistina', 'livello': 'Css', 'target': (2, 2.5),
-                 'fasce': [(0, 2, 'AUMENTA', +25), (2, 2.5, 'MANTIENI', 0), (2.5, math.inf, 'RIDUCI', -25)],
-                 'tox': 2.5, 'tox_txt': 'nefrotossicità', 'tox_fonte': ('colistina', 'tox_colistina'),
-                 'assunto': 'soglia 2,5 mg/L: Horcajada 2016 valida 2,42 mg/L come cut-off di nefrotossicità e le '
-                            'linee guida sulle polimixine considerano 2 mg/L la massima esposizione tollerabile; '
-                            'il 2,5 è un arrotondamento.',
+    'colistin': {'tipo': 'range', 'analita': 'colistina', 'livello': 'Css', 'target': (2, 2.42),
+                 'fasce': [(0, 2, 'AUMENTA', +25), (2, 2.42, 'MANTIENI', 0), (2.42, math.inf, 'RIDUCI', -25)],
+                 'tox': 2.42, 'tox_txt': 'nefrotossicità', 'tox_fonte': ('colistina', 'tox_colistina'),
+                 'target_incluso': False,
+                 'tox_nota': 'Cut-off di Css media validato come predittore di nefrotossicità (Horcajada 2016); '
+                             'le linee guida sulle polimixine considerano 2 mg/L la massima esposizione '
+                             'tollerabile.',
                  'nota': 'Css,avg ≈ valle al giorno 3–4. Target pratico ~2 mg/L (AUCss,24 ~50 mg·h/L).'},
     'dalbavancin': {'tipo': 'range', 'analita': 'dalbavancina', 'livello': 'Cmin', 'target': (DALBA_SOGLIA_DEFAULT, None),
                     'tox_nd': True, 'tox_fonte': ('dalba',),
@@ -200,17 +201,21 @@ REGOLE = {
 }
 
 
-def classifica_fasce(valore, fasce):
+def classifica_fasce(valore, fasce, target_incluso=True):
     """
     Azione e percentuale della fascia che contiene il valore. Le fonti scrivono
     le soglie basse con '<' e quelle alte con '>': fino al target compreso il
     limite superiore è escluso, dal target in su è incluso (Cmin 30 di
     teicoplanina è nel target 15–30, Css 10 × MIC è nella fascia −25%).
+    Con target_incluso False il limite alto del target è escluso: serve alla
+    colistina, dove la fonte scrive la soglia tossica con '≥' (Horcajada 2016,
+    Css media ≥ 2,42 mg/L).
     """
     sopra = False
     for lo, hi, azione, pct in fasce:
         sopra = sopra or azione == 'MANTIENI'
-        if valore < hi or (sopra and valore == hi):
+        incluso = sopra and (target_incluso or azione != 'MANTIENI')
+        if valore < hi or (incluso and valore == hi):
             return azione, pct
     return fasce[-1][2], fasce[-1][3]
 

@@ -395,6 +395,11 @@ def test_limiti_delle_fasce_inclusi_come_nelle_fonti():
     assert c(30.1, R['teicoplanin']['fasce'])[0] == 'SOSPENDI'
     assert c(8, R['linezolid']['fasce']) == ('MANTIENI', 0)      # target "Cmin 2-8 mg/L"
     assert c(2, R['linezolid']['fasce']) == ('MANTIENI', 0)
+    # Colistina: Horcajada 2016 scrive la soglia con ">=", quindi 2,42 e' gia' fuori target.
+    col = R['colistin']
+    assert col['target_incluso'] is False
+    assert c(2.41, col['fasce'], target_incluso=False) == ('MANTIENI', 0)
+    assert c(2.42, col['fasce'], target_incluso=False) == ('RIDUCI', -25)
 
 
 def test_regole_identiche_a_gatti_2022_tabella1():
@@ -561,6 +566,10 @@ def test_riproduce_i_casi_di_gatti_2022(caso):
 
 def test_valori_assunti_dichiarati_nel_referto():
     """Istruzioni del progetto: ogni valore assunto perché la fonte non lo dà va dichiarato."""
-    for fid in ('isavuconazole', 'tobramycin', 'amikacin', 'gentamicin', 'colistin', 'fosfomycin', 'ceftaroline'):
+    for fid in ('isavuconazole', 'tobramycin', 'amikacin', 'gentamicin', 'fosfomycin', 'ceftaroline'):
         assert rules.valori_assunti(R[fid]), fid
     assert rules.valori_assunti(R['meropenem']) is None
+    # Colistina: dal 28/12/2026 la soglia è il cut-off validato, non più un arrotondamento
+    # (scelta di Marcello), quindi non è più un valore assunto.
+    assert rules.valori_assunti(R['colistin']) is None
+    assert R['colistin']['tox'] == 2.42

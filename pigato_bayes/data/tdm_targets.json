@@ -1038,7 +1038,7 @@
     "Practical: plasma Css,avg ~2 mg/L (AUCss,24h ~50 mg·h/L)",
     "Lung infections need higher / often inadequate by IV"
    ],
-   "tox": "Css,avg >2.5 mg/L (nephrotoxicity); 3–4 mg/L exceeds safety limit",
+   "tox": "Css,avg >2.42 mg/L (nephrotoxicity, validated cut-off Horcajada 2016); 3–4 mg/L exceeds safety limit",
    "dec": [
     "Reduce to keep Css,avg ≤2.5 mg/L, especially on CRRT (high exposure)"
    ],
@@ -1054,7 +1054,7 @@
    "pen": "Colistin",
    "g_it": "Polimixina",
    "ind_it": "Gram-negativi MDR (A. baumannii, P. aeruginosa, CRE)",
-   "tox_it": "Css,media >2,5 mg/L (nefrotossicità); 3–4 mg/L supera il limite di sicurezza",
+   "tox_it": "Css,media >2,42 mg/L (nefrotossicità, cut-off validato Horcajada 2016); 3–4 mg/L supera il limite di sicurezza",
    "tim_it": "Valle subito prima della dose successiva in giornata 3–4 ≈ Css,media (profilo piatto); steady state solo dopo >72–96 h; ripetere precocemente il TDM (alta variabilità)",
    "drv_it": "Funzione renale — un CrCl più alto riduce l'esposizione; CRRT/HD modificano marcatamente la clearance; l'ipoalbuminemia è una covariata",
    "tgt_it": [
