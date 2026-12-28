@@ -44,15 +44,25 @@ SORALUCE = {'CLNR': 0.160, 'CLR_theta': 0.367, 'Clcr_ref': 49.0, 'V': 12.30,
 # (ampiezza media del campo di variazione per n = 20), cioè CV 20% su CL e 30% su V.
 NEONATI = {'CL': 21.0, 'V': 0.21, 'omega_CL': 0.203, 'omega_V': 0.302, 'gg_max': 120}
 
-# CL in mL/h/kg, SD in mL/h/kg, V in L/kg. Bande 3–24 mesi: Wei 2020, valori
-# coerenti con Bradley JS, et al. Pediatr Infect Dis J 2014;33:936-939
-# (CL = dose/AUC: 18,6 / 18,3 / 21,3 mL/h/kg a 3–6 / 7–12 / 13–24 mesi).
+# CL in mL/h/kg, SD in mL/h/kg, V in L/kg. Wei 2020 non è un modello di popolazione: ne
+# riprende i dati, e le sue CL coincidono riga per riga con le due fonti primarie, lette sui
+# PDF il 28/12/2026. Il volume è il Vss di quelle fonti (prima 0,17 e 0,11 L/kg, assunti):
+#   3–24 mesi  Bradley JS, et al. Pediatr Infect Dis J 2014;33:936-939, Tabella 1,
+#              media (CV%): Vss 127,7 (9,2) / 134,9 (21,2) / 121,7 (25,2) mL/kg;
+#   2–17 anni  Abdel-Rahman SM, et al. Pediatr Infect Dis J 2008;27:330-334, Tabella 2,
+#              media ± SD: Vss 0,13 ± 0,02 / 0,12 ± 0,02 / 0,11 ± 0,02 L/kg.
+# Nessuna delle due pubblica il volume centrale, quindi il Vss viene usato in un solo
+# compartimento: l'AUC non cambia (dipende solo dalla CL) ma l'emivita risulta più corta
+# della pubblicata sotto i 12 anni (4,5 contro 5,1 h a 3–6 mesi, 4,9 contro 5,6 a 7–11
+# anni), e la valle può essere sottostimata. L'omega del volume resta 0,25 assunto: le
+# dispersioni qui sopra vengono da gruppi di 5–8 bambini con dose singola e includono
+# l'errore di stima, quindi sottostimano la variabilità di popolazione.
 WEI = {
-    '3-6m':   {'CL': 19.7, 'SD': 5.5, 'V': 0.17},
-    '7-12m':  {'CL': 19.6, 'SD': 5.8, 'V': 0.17},
-    '13-24m': {'CL': 21.8, 'SD': 3.0, 'V': 0.11},
-    '2-6y':   {'CL': 20.0, 'SD': 6.1, 'V': 0.11},
-    '7-11y':  {'CL': 17.0, 'SD': 5.7, 'V': 0.11},
+    '3-6m':   {'CL': 19.7, 'SD': 5.5, 'V': 0.1277},
+    '7-12m':  {'CL': 19.6, 'SD': 5.8, 'V': 0.1349},
+    '13-24m': {'CL': 21.8, 'SD': 3.0, 'V': 0.1217},
+    '2-6y':   {'CL': 20.0, 'SD': 6.1, 'V': 0.13},
+    '7-11y':  {'CL': 17.0, 'SD': 5.7, 'V': 0.12},
     '12-17y': {'CL': 11.0, 'SD': 2.1, 'V': 0.11},
 }
 # Correzione per la funzione renale (28/12/2026, scelta di Marcello): relazione continua di
@@ -166,8 +176,13 @@ def prior_dapto(sesso, gg, peso, crea, crrt, Sc, Qef, dialisi, egfr=None, altezz
             V = p['V'] * peso
             om = {'CL': omega_da_cv(100 * p['SD'] / p['CL']), 'V1': 0.25}
             nome = f"Wei XC, et al. J Clin Pharmacol 2020;60(6):768-774 [{b}]"
-            if gg < 730:
-                nome += " (dati originali: Bradley JS, et al. Pediatr Infect Dis J 2014;33:936-939)"
+            fonte = ("Bradley JS, et al. Pediatr Infect Dis J 2014;33:936-939" if gg < 730
+                     else "Abdel-Rahman SM, et al. Pediatr Infect Dis J 2008;27:330-334")
+            nome += f" (dati originali: {fonte})"
+            note.append(f"Volume = Vss pubblicato ({p['V']*1000:.0f} mL/kg, {fonte}), usato in un "
+                        "solo compartimento perché il volume centrale non è pubblicato: l'emivita "
+                        "risulta più corta di quella dello studio e la valle può essere "
+                        "sottostimata. Variabilità del volume assunta (CV 25%).")
         t_inf = 1.0 if gg < 2190 else 0.5
         in_dialisi = dialisi in ("Emodialisi (HD)", "Dialisi Peritoneale (CCPD)")
         eg = egfr
@@ -576,11 +591,15 @@ Revisione completa dei modelli sulle fonti (28/12/2026)
 - Wei 2020 (28/12/2026, PDF): non è un modello di popolazione. "All the pharmacokinetic data
   were obtained from 2 previously published studies" (Bradley 2014 e Abdel-Rahman 2008) e
   l'analisi usa solo la CL con AUC = dose/CL. La Tabella 1 dà la CL media e la sua SD per
-  fascia, che coincidono con l'app; volumi ed errore residuo non ci sono e restano assunti.
-  Dalle emivite dell'abstract di Abdel-Rahman 2008 (6,7 / 5,6 / 5,3 h a 12-17 / 7-11 / 2-6
-  anni) e dalle CL di Wei si ricava Vz = CL·t1/2/ln2 = 0,106 / 0,137 / 0,153 L/kg: lo 0,11
-  in uso è sostenuto per gli adolescenti e sottostima forse del 25% fra 7 e 11 anni. Stima
-  da medie di gruppo, non da una tabella: i volumi non si toccano finché mancano i PDF.
+  fascia, che coincidono con le fonti primarie; volumi ed errore residuo non sono nel paper.
+- Volumi della daptomicina pediatrica (28/12/2026, PDF delle due fonti primarie): il Vss
+  pubblicato sostituisce i valori assunti. Bradley 2014 Tab. 1: 127,7 / 134,9 / 121,7 mL/kg
+  a 3-6 / 7-12 / 13-24 mesi (prima 170/170/110). Abdel-Rahman 2008 Tab. 2: 0,13 / 0,12 /
+  0,11 L/kg a 2-6 / 7-11 / 12-17 anni (prima 0,11 per tutte e tre). Nessuno dei due pubblica
+  il volume centrale né l'errore residuo, che resta assunto (0,12). L'omega del volume resta
+  0,25 assunto: le dispersioni pubblicate (CV 9-25%) vengono da gruppi di 5-8 bambini con
+  dose singola. Le due fonti non concordano sull'effetto dell'età: Bradley lo vede fra i più
+  piccoli, Abdel-Rahman non lo trova fra 2 e 17 anni.
 - Lim 2021: gli autori osservano l'assenza di correlazione fra volume e peso in un paziente
   obeso, quindi la scalatura lineare su 40 kg può sottostimare il Cmax: dichiarato nel referto.
 - Da chiarire: le fonti primarie dei volumi pediatrici della daptomicina, cioè Bradley JS,

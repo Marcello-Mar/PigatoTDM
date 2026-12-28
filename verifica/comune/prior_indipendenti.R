@@ -21,8 +21,9 @@ ckd_epi_2021 <- function(eta, scr, sesso) {   # Inker LA, et al. N Engl J Med 20
 mosteller <- function(peso, h) if (is.null(h)) NA else sqrt(peso * h / 3600)
 
 # ---- daptomicina
-WEI <- list(`3-6m` = c(19.7, 5.5, 0.17), `7-12m` = c(19.6, 5.8, 0.17), `13-24m` = c(21.8, 3.0, 0.11),
-            `2-6y` = c(20.0, 6.1, 0.11), `7-11y` = c(17.0, 5.7, 0.11), `12-17y` = c(11.0, 2.1, 0.11))
+# CL da Wei 2020; V = Vss di Bradley 2014 (3-24 mesi) e Abdel-Rahman 2008 (2-17 anni)
+WEI <- list(`3-6m` = c(19.7, 5.5, 0.1277), `7-12m` = c(19.6, 5.8, 0.1349), `13-24m` = c(21.8, 3.0, 0.1217),
+            `2-6y` = c(20.0, 6.1, 0.13), `7-11y` = c(17.0, 5.7, 0.12), `12-17y` = c(11.0, 2.1, 0.11))
 # Dvorchik 2004 (Tab. 3): CL = 0,807 + 0,0514*(CrCl - 91,2)/10 L/h; dialisi 0,269 L/h
 cl_dvorchik <- function(crcl) max(0.807 + 0.0514 * (crcl - 91.2) / 10, 0)
 f_renale <- function(egfr, rif_egfr, dialisi = FALSE) {

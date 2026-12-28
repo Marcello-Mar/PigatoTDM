@@ -386,6 +386,17 @@ def test_lim_errore_proporzionale_su_scala_lineare():
     assert pr['sigma_add'] == 0.0
 
 
+def test_volumi_daptomicina_pediatrica_sono_i_vss_pubblicati():
+    """Vss di Bradley 2014 (3-24 mesi) e Abdel-Rahman 2008 (2-17 anni), non più assunti."""
+    attesi = {'3-6m': 0.1277, '7-12m': 0.1349, '13-24m': 0.1217,
+              '2-6y': 0.13, '7-11y': 0.12, '12-17y': 0.11}
+    for banda, v in attesi.items():
+        assert models.WEI[banda]['V'] == pytest.approx(v)
+    pr = models.prior_dapto('Maschio', 300, 8.5, 0.3, False, 0, 0, 'Nessuna', egfr=90)
+    assert pr['par']['V1'] == pytest.approx(0.1349 * 8.5)
+    assert any('Vss pubblicato' in n for n in pr['note'])
+
+
 def test_rajagopalan_riproduce_la_tabella_v():
     """Tabella V: dose EV per AUC 13 mg·h/L per intervallo, calcolata come CL x AUC."""
     tabella = [(0.5, 7.5, 67.1), (2, 12.3, 104.5), (6, 20.5, 181.5),
