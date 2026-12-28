@@ -213,7 +213,12 @@ def prior_dapto(sesso, gg, peso, crea, crrt, Sc, Qef, dialisi, egfr=None, altezz
 # Adulto: Forrest A, et al. Antimicrob Agents Chemother 1993;37:1065-1072,
 #   Tabella 2 (74 adulti acutamente malati, IT2S): V1 0,69 L/kg (CV 26%),
 #   Vp 0,51 L/kg (33%), CLd 38 L/h/1,73 m² (24%), CLT 17 L/h/1,73 m² (44%);
-#   CLT (L/h) = (0,00145·CLCR + 0,167)·peso, CLCR in mL/min/1,73 m².
+#   CLT (L/h) = (0,00145·CLCR + 0,167)·peso, CLCR in mL/min/1,73 m² (metodo di Jelliffe).
+#   Errore residuo: il paper (p. 1066) dice solo che "the SD of the observations were
+#   linearly related (with a positive slope) to the true value", cioè un errore combinato
+#   su scala naturale, e non ne pubblica né intercetta né pendenza. Il valore 0,15 usato
+#   qui come errore proporzionale è quindi ASSUNTO; l'ordine di grandezza è compatibile
+#   con il ME ± SD −0,01 ± 0,3 µg/mL della Figura 6 (verifica del 28/12/2026 sul PDF).
 # Pediatria: Rajagopalan P, Gastonguay MR. J Clin Pharmacol 2003;43:698-710
 #   (150 pazienti 0,27–16,9 anni): CL = 30,3·(WT/70)^0,75·(1+0,045·(età−2,5)),
 #   Vc = 56,7·(WT/70), Vp = 89,8·(WT/70), Q = 37,5·(WT/70)^0,75.
@@ -526,9 +531,15 @@ Revisione completa dei modelli sulle fonti (28/12/2026)
 - Hirt 2021 (28/12/2026, Tabella 2 riletta sul PDF): residuo proporzionale 0,423 (dataset di
   costruzione più validazione), omega CL 0,347, allometria riferita a 20 kg, covariate
   incluse peso, eGFR ed età: tutto coincide con l'app.
-- Da chiarire sui PDF: tipo di errore di Forrest 1993 (0,15), che non è nell'articolo
-  gemello di farmacodinamica ma in AAC 1993;37:1065-1072;
-  IIV per parametro di Rajagopalan 2003 (assunte); V e residuo di Wei 2020 (assunti);
+- Forrest 1993 (28/12/2026, PDF dell'articolo PK, AAC 1993;37:1065-1072): lo 0,15 non è nel
+  paper. Gli autori descrivono l'errore residuo come SD linearmente legata al valore vero
+  (quindi combinato su scala naturale) senza pubblicarne i coefficienti: 0,15 resta assunto.
+  Nella Tabella 2 il Vp di 0,51 L/kg non si concilia con il t1/2β di 6,5 h e il Vβ di
+  2,0 L/kg della stessa tabella: con i parametri medi a 70 kg danno 3,7 h e 1,31 L/kg,
+  mentre con Vp 1,05 L/kg tornano (5,9 h e 2,08 L/kg) e coincidono con la Tabella 3
+  (V1 46 L, Vss 121 L, cioè Vp 1,07 L/kg). La valle prevista passa da 0,54 a 0,80 mg/L
+  con 400 mg q12h a 70 kg. Il valore in uso resta quello stampato, in attesa di decisione.
+- Da chiarire: IIV per parametro di Rajagopalan 2003 (assunte); V e residuo di Wei 2020 (assunti);
   residuo di Alhadab 2018 (il paper stampa 2,28% CV, probabile refuso: resta assunto
   25% + 0,5 mg/L).
 - Daptomicina sotto i 4 mesi (28/12/2026): dati osservati di Cohen-Wolkowiez 2012 (20 lattanti
