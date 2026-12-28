@@ -148,7 +148,8 @@ def prior_dapto(sesso, gg, peso, crea, crrt, Sc, Qef, dialisi, **_):
 #   V2 (centrale) = 26,5·BW/20; Q = 3,9·(BW/20)^0,75; V3 = 17,4·BW/20
 #   IIV solo su CL (ω 0,347); errore proporzionale 0,423. eGFR con Schwartz.
 HIRT = {'CL': 9.07, 'Vc': 26.5, 'Q': 3.9, 'Vp': 17.4, 'egfr_ref': 199.0, 'egfr_exp': 0.337,
-        'age_ref': 7.3, 'age_exp': 0.0828, 'omega': {'CL': 0.347}, 'sigma_prop': 0.423}
+        'age_ref': 7.3, 'age_exp': 0.0828, 'omega': {'CL': 0.347}, 'sigma_prop': 0.423,
+        'errore': 'lineare'}
 CIPRO_MODELLI = ['Hirt 2021 — pediatrico 0–18 anni (eGFR, età)', 'Rajagopalan 2003 — pediatrico 3 mesi–17 anni',
                  'Forrest 1993 — adulto acutamente malato']
 
@@ -168,8 +169,10 @@ def prior_cipro(sesso, gg, peso, crea, crrt, Sc, Qef, altezza=None, egfr=None, m
     fuori = False
     if modello is None:
         modello = CIPRO_MODELLI[2] if eta >= 18 else CIPRO_MODELLI[0]
+    errore = 'log'
     if modello.startswith('Hirt'):
         h = HIRT
+        errore = h.get('errore', 'log')
         fw = peso / 20.0
         eg = egfr if egfr else h['egfr_ref']
         CL = h['CL'] * fw ** 0.75 * (eg / h['egfr_ref']) ** h['egfr_exp'] * (max(eta, 0.01) / h['age_ref']) ** h['age_exp']
@@ -223,8 +226,8 @@ def prior_cipro(sesso, gg, peso, crea, crrt, Sc, Qef, altezza=None, egfr=None, m
         CLEC = Sc * Qef
         par['CL'] += CLEC
         note.append(f"CRRT: CL extracorporea = Sc × Qef = {CLEC:.3f} L/h aggiunta.")
-    return dict(par=par, omega=om, sigma_prop=sp, sigma_add=sa, t_inf=1.0, nome=nome,
-                note=note, fuori_range=fuori)
+    return dict(par=par, omega=om, sigma_prop=sp, sigma_add=sa, errore=errore, t_inf=1.0,
+                nome=nome, note=note, fuori_range=fuori)
 
 
 def _it(x, dec=1):
@@ -253,7 +256,8 @@ DALBA_MODELLI = {
         # Tabella 3 del paper: IIV CV% 36,21 / 44,27 / 130,46 / 62,34. Q resta fisso
         # (CV 130%, RSE 37%: non identificabile con campionamento sparso).
         'omega': {'CL': omega_da_cv(36.21), 'V1': omega_da_cv(44.27), 'V2': omega_da_cv(62.34)},
-        'sigma': 0.18,
+        # Tabella 3: b (proportional) = 0,18 (Monolix) -> errore proporzionale su scala lineare
+        'sigma': 0.18, 'errore': 'lineare',
         'nome': ("Cojutti PG, et al. Antimicrob Agents Chemother 2021;65(5):e02260-20 "
                  "(adulti, osteoarticolare, n=15; nessuna covariata nel modello finale)"),
     },
@@ -261,7 +265,8 @@ DALBA_MODELLI = {
         'CL': 0.0273, 'V1': 3.6, 'Q': 0.0225, 'V2': 6.4, 'allometria': True,
         'omega': {'CL': omega_da_cv(22.0), 'V1': omega_da_cv(17.3), 'Q': omega_da_cv(55.9),
                   'V2': omega_da_cv(30.1)},
-        'sigma': 0.144,
+        # Tabella 2: b, "Residual error (proportional)" = 0,144 -> scala lineare
+        'sigma': 0.144, 'errore': 'lineare',
         'nome': ("Baiardi G, et al. Antibiotics 2025;14:190 (adulti, n=30, ClCr>30 mL/min; "
                  "allometria, riferimento 70 kg assunto, mediana coorte 72 kg)"),
     },
@@ -408,6 +413,9 @@ def prior_amino(farmaco, modello, sesso, gg, peso, altezza, crea, crrt, Sc, Qef,
                 "[fibrosi cistica 0,5–17,9 anni]")
         note.append("Variabilità del modello molto bassa (pazienti FC stabili): il prior pesa molto; "
                     "fuori dalla FC usare il modello per analogia di classe.")
+        note.append("Q e Vper non sono scalati sul peso: il paper standardizza a 70 kg solo CL e Vc "
+                    "(Tabella 2 e Risultati). Sotto i 10 kg il compartimento periferico resta quello "
+                    "dell'adulto e la coda a 24 h è più alta.")
         if eta < 0.5 or eta > 18.5:
             fuori = True
             note.append("Età fuori dalla popolazione del modello (0,5–17,9 anni).")

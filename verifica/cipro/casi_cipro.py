@@ -113,9 +113,11 @@ for c in C:
     t_inf = pr['t_inf']
     storia = [{**s, 'tinf': s['tinf'] if s['tinf'] > 0 else t_inf} for s in c['storia']]
     om = omega_app(pr['omega'], len(c['livelli']))
-    par, descr = mappa_bayesiana(pr['par'], om, storia, c['livelli'], pr['sigma_prop'], pr['sigma_add'], t_inf)
+    err = pr.get('errore', 'log')
+    par, descr = mappa_bayesiana(pr['par'], om, storia, c['livelli'], pr['sigma_prop'], pr['sigma_add'], t_inf,
+                                 errore=err)
     par_lib, _ = mappa_bayesiana(pr['par'], om, storia, c['livelli'], pr['sigma_prop'], pr['sigma_add'], t_inf,
-                                 limiti=(1e-6, 1e6))
+                                 limiti=(1e-6, 1e6), errore=err)
     stimati = [k for k in PAR if om.get(k, 0) > 0]
     lim = [k for k in stimati if not (0.0501 < par[k] / pr['par'][k] < 9.99)]
     usa = par_lib if lim else par
@@ -124,7 +126,7 @@ for c in C:
     cov = {k: c.get(k) for k in ('sesso', 'gg', 'peso', 'crea', 'egfr', 'altezza', 'dialisi', 'crrt', 'Sc', 'Qef')}
     out.append(dict(id=c['id'], cov=cov, descr=c['descr'], modello=pr['nome'], fuori_range=pr['fuori_range'], note=pr['note'],
                     prior=pr['par'], omega_pubblicati=pr['omega'], omega=om, stimati=stimati,
-                    sigma_prop=pr['sigma_prop'], sigma_add=pr['sigma_add'], t_inf=t_inf,
+                    sigma_prop=pr['sigma_prop'], sigma_add=pr['sigma_add'], errore=err, t_inf=t_inf,
                     storia=storia, livelli=c['livelli'], map=par, map_senza_limiti=par_lib, limiti_attivi=lim,
                     auc24=m['auc24'], cmin=m['cmin'],
                     finestra=dict(start=m['w_start'], len=m['w_len'], fattore=m['fattore'], dosi=m['dosi']),
