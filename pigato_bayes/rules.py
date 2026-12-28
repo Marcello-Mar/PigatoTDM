@@ -53,8 +53,15 @@ REGOLE = {
                                 'ceftazidima e cefepime, ma nel testo i 36 mg/L valgono solo per il cefepime.'},
     'cefepime': {'tipo': 'css', 'analita': 'cefepime', 'tox': 36, 'tox_css': 63,
                  'tox_txt': 'neurotossicità', 'tox_fonte': ('tox_fep_lau', 'tox_fep_hardi'),
-                 'tox_nota': 'Cmin 36 mg/L in somministrazione intermittente (Lau 2020; eventi già sopra '
-                             '20 mg/L), Css 63 mg/L in infusione continua (Hardi 2025).'},
+                 'tox_nota': 'Cmin 36 mg/L in somministrazione intermittente (Lau 2020; i singoli studi danno '
+                             'soglie fra 16 e 49,5 mg/L e le linee guida francesi ne usano 20). In infusione '
+                             'continua il referto segue i 63 mg/L delle regressioni di due studi riuniti da '
+                             'Hardi 2025: è una concentrazione associata alla neurotossicità (sensibilità e '
+                             'specificità 60–82%), non un limite di sicurezza; le linee guida francesi '
+                             'indicano 35 mg/L, su quattro soli casi.',
+                 'assunto': 'quale soglia seguire in infusione continua: Hardi 2025 non la ricava dalla propria '
+                            'meta-analisi e in letteratura circolano 35, 36 e 63 mg/L. Il referto usa 63 '
+                            '(scelta del servizio).'},
     'ampicillin': {'tipo': 'css', 'analita': 'ampicillina', 'tox': None, 'tox_nd': True},
     'ampicillin-sulbactam': {'tipo': 'css', 'analita': 'ampicillina', 'tox': None, 'tox_nd': True},
     # ---------------- nuovi beta-lattamici ----------------
@@ -164,6 +171,9 @@ REGOLE = {
     'daptomycin': {'tipo': 'auc', 'analita': 'daptomicina', 'auc': (666, 939), 'auc_mic_min': 666, 'tox_valle': 24.3,
                    'tox_auc': 939, 'tox_txt': 'rialzo del CPK e miopatia, polmonite eosinofila',
                    'tox_fonte': ('dapto_cpk', 'dapto_auc'),
+                   'tox_nota': 'La valle 24,3 mg/L è di Bhavnani 2010 (3 eventi di rialzo del CPK su 6 sopra '
+                               'la soglia e 3 su 102 sotto: odds ratio 33, IC 4,6–237, stima molto incerta); '
+                               'l\'AUC24 939 mg·h/L è di Garreau 2023 e non compare in Bhavnani.',
                    'assunto': 'limite superiore 939 mg·h/L: proposto da Garreau 2023, che non ne pubblica la '
                               'derivazione; non compare in Bhavnani 2010, dove la soglia è una Cmin (24,3 mg/L). '
                               'Il limite inferiore 666 corrisponde ad AUC24/MIC 666 alla MIC 1 mg/L.',
