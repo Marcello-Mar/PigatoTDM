@@ -301,6 +301,9 @@ def prior_cipro(sesso, gg, peso, crea, crrt, Sc, Qef, altezza=None, egfr=None, m
                 f"eGFR {eg:.0f} mL/min/1,73 m²]")
         if not egfr:
             note.append("eGFR non disponibile: usato il valore di riferimento del modello (199).")
+        else:
+            note.append("Assunzione: al modello si passa l'eGFR scelta dall'app per l'età; non è verificato "
+                        "che sia la stessa stima usata da Hirt.")
         note.append("Variabilità individuale stimata solo su CL, come nel modello pubblicato.")
         if eta > 18:
             fuori = True
