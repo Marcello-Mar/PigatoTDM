@@ -39,8 +39,8 @@ caso('D05', 'Wei 7-11y, 9 anni 28 kg, 9 mg/kg, 2 livelli', 'Maschio', 3287, 28.0
      regime(4, 24, 252, 0.5), [{'ore': 73.0, 'conc': 85.0}, {'ore': 95.5, 'conc': 9.5}])
 caso('D06', 'Wei 12-17y, 15 anni 55 kg, 7 mg/kg, 2 livelli', 'Femmina', 5479, 55.0, 0.70,
      regime(4, 24, 385, 0.5), [{'ore': 72.75, 'conc': 92.0}, {'ore': 95.9, 'conc': 11.0}])
-caso('D07', 'Età < 91 gg (2 mesi, 4,5 kg): estrapolazione 3-6m, fuori range', 'Maschio', 60, 4.5, 0.30,
-     regime(2, 24, 54, 1.0), [{'ore': 47.5, 'conc': 3.0}])
+caso('D07', 'Lattante di 2 mesi 4,5 kg (Cohen-Wolkowiez 2012)', 'Maschio', 60, 4.5, 0.30,
+     regime(2, 24, 54, 1.0), [{'ore': 47.5, 'conc': 3.0}], altezza=56.0, egfr=50.0)
 caso('D08', 'Bordo di banda: 2190 gg esatti (t_inf passa a 0,5 h)', 'Maschio', 2190, 19.0, 0.40,
      regime(3, 24, 228, 0.0), [{'ore': 49.0, 'conc': 80.0}])
 # --- Correzione renale continua (Dvorchik 2004)
@@ -61,6 +61,12 @@ caso('D26', 'eGFR 22 calcolato sotto il tetto della fascia grave: prevale il val
 caso('D27', 'Emodialisi a 8 anni, fuori dalla fascia di Lim', 'Maschio', 2922, 24.0, 4.5,
      regime(3, 48, 240, 0.5), [{'ore': 97.0, 'conc': 60.0}, {'ore': 143.0, 'conc': 22.0}],
      dialisi="Emodialisi (HD)", altezza=120.0, egfr=10.0)
+caso('D28', 'Pretermine 10 giorni 1,2 kg, EG 28 settimane, 6 mg/kg (Cohen-Wolkowiez)', 'Femmina', 10, 1.2, 0.8,
+     regime(2, 24, 7.2, 1.0), [{'ore': 25.0, 'conc': 20.0}, {'ore': 47.0, 'conc': 4.0}],
+     altezza=37.0, egfr=18.0)
+caso('D29', 'Nato a termine 3 mesi 5,5 kg, creatinina alta per l\'età (eGFR 20 contro 51 attesi)',
+     'Maschio', 92, 5.5, 0.9, regime(3, 24, 55, 1.0), [{'ore': 71.0, 'conc': 12.0}],
+     altezza=60.0, egfr=20.0)
 # --- Lim 2021 (adolescenti HD/CCPD)
 caso('D13', 'Lim HD, 14 anni 45 kg, q48h, 2 livelli', 'Maschio', 5113, 45.0, 6.0,
      regime(3, 48, 315, 0.5), [{'ore': 96.75, 'conc': 95.0}, {'ore': 143.0, 'conc': 30.0}],

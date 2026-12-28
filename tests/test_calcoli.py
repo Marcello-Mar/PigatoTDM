@@ -331,21 +331,49 @@ def test_massa_muscolare_ridotta_usa_la_cistatina():
 def test_fattore_renale_daptomicina_dvorchik():
     """Dvorchik 2004: CL = 0,807 + 0,0514·(CrCl − 91,2)/10 L/h; dialisi 0,269 L/h."""
     cl = lambda crcl: 0.807 + 0.0514 * (crcl - 91.2) / 10
-    # la quota non renale è il rapporto fra la CL estrapolata a CrCl 0 e quella del riferimento
-    assert models.fattore_renale_dapto(0) == pytest.approx(cl(0) / cl(100), rel=2e-3)
-    assert models.fattore_renale_dapto(100) == 1.0
-    assert models.fattore_renale_dapto(150) == 1.0          # mai sopra 1
-    assert models.fattore_renale_dapto(50, dialisi=True) == pytest.approx(0.269 / cl(100), rel=2e-3)
-    # il fattore è il rapporto fra la retta di Dvorchik all'eGFR del paziente e al riferimento
+    assert models.fattore_renale_dapto(0, 100.0) == pytest.approx(cl(0) / cl(100), rel=2e-3)
+    assert models.fattore_renale_dapto(100, 100.0) == 1.0
+    assert models.fattore_renale_dapto(150, 100.0) == 1.0          # mai sopra 1
+    assert models.fattore_renale_dapto(50, 100.0, dialisi=True) == pytest.approx(0.269 / cl(100), rel=2e-3)
+    # il fattore è il rapporto fra la retta di Dvorchik all'eGFR del paziente e a quello atteso
     for eg in (15, 30, 45, 60, 90):
-        assert models.fattore_renale_dapto(eg) == pytest.approx(cl(eg) / cl(100), rel=1e-12)
+        assert models.fattore_renale_dapto(eg, 100.0) == pytest.approx(cl(eg) / cl(100), rel=1e-12)
+
+
+def test_daptomicina_lattanti_cohen_wolkowiez():
+    """Sotto i 120 giorni valgono i dati osservati di Cohen-Wolkowiez 2012, non Wei."""
+    pr = models.prior_dapto('Maschio', 30, 3.2, 0.5, False, 0, 0, 'Nessuna', egfr=40)
+    assert 'Cohen-Wolkowiez' in pr['nome']
+    assert pr['par']['CL'] == pytest.approx(0.021 * 3.2, rel=1e-9)   # 21 mL/h/kg
+    assert pr['par']['V1'] == pytest.approx(0.21 * 3.2, rel=1e-9)
+    assert pr['t_inf'] == 1.0                                        # infusione di 60 min
+    # a 120 giorni esatti si passa a Wei
+    assert 'Wei' in models.prior_dapto('Maschio', 120, 5.0, 0.3, False, 0, 0, 'Nessuna', egfr=60)['nome']
+
+
+def test_daptomicina_riferimento_renale_per_eta():
+    """Una funzione renale normale per l'età non riduce la clearance del lattante."""
+    # eGFR atteso: circa 29 a termine, 54 a 100 giorni, 112 nel bambino grande
+    assert renal.egfr_atteso_eta(0) == pytest.approx(28.6, abs=1.0)
+    assert renal.egfr_atteso_eta(183) == pytest.approx(71, abs=2.0)
+    assert renal.egfr_atteso_eta(365) == pytest.approx(93, abs=2.0)
+    assert renal.egfr_atteso_eta(3652) == pytest.approx(112, abs=1.0)
+    # un lattante di un mese con l'eGFR atteso per la sua età non viene corretto
+    a = models.prior_dapto('Maschio', 30, 3.2, None, False, 0, 0, 'Nessuna',
+                           egfr=renal.egfr_atteso_eta(30))
+    b = models.prior_dapto('Maschio', 30, 3.2, None, False, 0, 0, 'Nessuna', egfr=200)
+    assert a['par']['CL'] == pytest.approx(b['par']['CL'], rel=1e-9)
+    # con un riferimento fisso di 100 sarebbe stato tagliato di quasi il 40%
+    assert models.fattore_renale_dapto(36, 100.0) < 0.65
+    att = renal.egfr_atteso_eta(30)
+    assert models.fattore_renale_dapto(att, att) == 1.0
 
 
 def test_daptomicina_dialisi_sotto_i_dodici_anni():
     """Sotto i 12 anni il modello di Lim non si applica: resta il fattore della dialisi."""
-    base = models.prior_dapto('Maschio', 2922, 24.0, 0.4, False, 0, 0, 'Nessuna', egfr=110)
+    base = models.prior_dapto('Maschio', 2922, 24.0, 0.4, False, 0, 0, 'Nessuna', egfr=120)
     hd = models.prior_dapto('Maschio', 2922, 24.0, 4.5, False, 0, 0, 'Emodialisi (HD)', egfr=10)
-    f = 0.269 / (0.807 + 0.0514 * (100 - 91.2) / 10)
+    f = 0.269 / (0.807 + 0.0514 * (112 - 91.2) / 10)
     assert hd['par']['CL'] == pytest.approx(base['par']['CL'] * f, rel=2e-3)
     assert any('dialisi' in n.lower() for n in hd['note'])
 

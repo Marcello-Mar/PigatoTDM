@@ -279,3 +279,23 @@ def creatinina_attesa_umol(eta_anni, sesso):
 def pma_settimane(eta_giorni, eg_sett=None):
     """Età postmestruale in settimane (EG alla nascita, default 40)."""
     return (eg_sett or 40.0) + eta_giorni / 7.0
+
+
+# Rhodin MM, et al. Pediatr Nephrol 2009;24:67-76: maturazione del filtrato glomerulare in
+# funzione dell'età postmestruale, metà maturazione a 55,4 settimane, coefficiente di Hill 3,33,
+# asintoto adulto 112 mL/min per 70 kg (≈ 1,73 m²). La stessa funzione è usata nel modello
+# Llanos-Paez per la gentamicina.
+GFR_MATURO = 112.0
+GFR_PMA50 = 55.4
+GFR_HILL = 3.33
+
+
+def maturazione_gfr(eta_giorni, eg_sett=None):
+    """Frazione di maturazione del GFR (0–1) all'età postmestruale del paziente."""
+    pma = pma_settimane(eta_giorni, eg_sett)
+    return pma ** GFR_HILL / (GFR_PMA50 ** GFR_HILL + pma ** GFR_HILL)
+
+
+def egfr_atteso_eta(eta_giorni, eg_sett=None):
+    """eGFR fisiologico atteso per l'età (mL/min/1,73 m²): 28 a termine, 71 a 6 mesi, 93 a 1 anno."""
+    return GFR_MATURO * maturazione_gfr(eta_giorni, eg_sett)
