@@ -577,6 +577,10 @@ Revisione completa dei modelli sulle fonti (28/12/2026)
   were obtained from 2 previously published studies" (Bradley 2014 e Abdel-Rahman 2008) e
   l'analisi usa solo la CL con AUC = dose/CL. La Tabella 1 dà la CL media e la sua SD per
   fascia, che coincidono con l'app; volumi ed errore residuo non ci sono e restano assunti.
+  Dalle emivite dell'abstract di Abdel-Rahman 2008 (6,7 / 5,6 / 5,3 h a 12-17 / 7-11 / 2-6
+  anni) e dalle CL di Wei si ricava Vz = CL·t1/2/ln2 = 0,106 / 0,137 / 0,153 L/kg: lo 0,11
+  in uso è sostenuto per gli adolescenti e sottostima forse del 25% fra 7 e 11 anni. Stima
+  da medie di gruppo, non da una tabella: i volumi non si toccano finché mancano i PDF.
 - Lim 2021: gli autori osservano l'assenza di correlazione fra volume e peso in un paziente
   obeso, quindi la scalatura lineare su 40 kg può sottostimare il Cmax: dichiarato nel referto.
 - Da chiarire: le fonti primarie dei volumi pediatrici della daptomicina, cioè Bradley JS,

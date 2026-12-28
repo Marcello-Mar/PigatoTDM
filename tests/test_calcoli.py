@@ -386,6 +386,17 @@ def test_lim_errore_proporzionale_su_scala_lineare():
     assert pr['sigma_add'] == 0.0
 
 
+def test_rajagopalan_riproduce_la_tabella_v():
+    """Tabella V: dose EV per AUC 13 mg·h/L per intervallo, calcolata come CL x AUC."""
+    tabella = [(0.5, 7.5, 67.1), (2, 12.3, 104.5), (6, 20.5, 181.5),
+               (10, 32.3, 294.6), (14, 50.0, 464.3)]
+    modello = 'Rajagopalan 2003 — pediatrico 3 mesi–17 anni'
+    for eta, peso, dose in tabella:
+        pr = models.prior_cipro('Maschio', round(eta * 365.25), peso, 0.4, False, 0, 0,
+                                modello=modello)
+        assert pr['par']['CL'] * 13.0 == pytest.approx(dose, rel=2e-3)
+
+
 def test_rajagopalan_iiv_dalle_varianze_pubblicate():
     """Tabella II: il paper dà varianze; gli omega sono le loro radici, non valori assunti."""
     r = models.RAJAGOPALAN
