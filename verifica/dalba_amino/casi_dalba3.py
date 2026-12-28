@@ -21,9 +21,10 @@ for id, descr, mod, peso, storia, livelli in DALBA:
     pr = models.prior_dalba(peso, MA)
     t_inf = pr['t_inf']
     om = dict(pr['omega'])
-    par, _ = mappa_bayesiana(pr['par'], om, storia, livelli, pr['sigma_prop'], 0.0, t_inf)
+    par, _ = mappa_bayesiana(pr['par'], om, storia, livelli, pr['sigma_prop'], 0.0, t_inf,
+                             errore=pr['errore'])
     par_lib, _ = mappa_bayesiana(pr['par'], om, storia, livelli, pr['sigma_prop'], 0.0, t_inf,
-                                 limiti=(1e-6, 1e6))
+                                 limiti=(1e-6, 1e6), errore=pr['errore'])
     stimati = [k for k in PAR if om.get(k, 0) > 0]
     lim = [k for k in stimati if not (0.0501 < par[k] / pr['par'][k] < 9.99)]
     usa = par_lib if lim else par
@@ -32,7 +33,7 @@ for id, descr, mod, peso, storia, livelli in DALBA:
     tgrid = np.round(np.linspace(0, storia[-1]['ore'] + 40 * G, 97), 4).tolist()
     out.append(dict(id=id.replace('B', 'M3_'), descr=descr.replace('Mariani', 'Mariani 3 cmt'),
                     cov=dict(peso=peso), modello=pr['nome'], prior=pr['par'], omega=om,
-                    stimati=stimati, sigma_prop=pr['sigma_prop'], sigma_add=0.0, t_inf=t_inf,
+                    stimati=stimati, sigma_prop=pr['sigma_prop'], sigma_add=0.0, errore=pr['errore'], t_inf=t_inf,
                     storia=storia, livelli=livelli, map=par, map_senza_limiti=par_lib,
                     limiti_attivi=lim, auc24=m['auc24'], cmin=m['cmin'],
                     finestra=dict(start=m['w_start'], len=m['w_len'], fattore=m['fattore'], dosi=m['dosi']),

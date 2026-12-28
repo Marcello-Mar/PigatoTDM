@@ -391,7 +391,8 @@ def _calcola(farmaco, codice, sesso, gg, eta, peso, altezza, crea, eg_sett, eg, 
     with st.spinner("Stima MAP in corso…"):
         try:
             par, descr, avvisi_map = mappa_bayesiana(pr['par'], om, storia, livelli, pr['sigma_prop'],
-                                                     pr['sigma_add'], pr['t_inf'], con_avvisi=True)
+                                                     pr['sigma_add'], pr['t_inf'], con_avvisi=True,
+                                                     errore=pr.get('errore', 'log'))
         except ValueError as exc:
             st.error(str(exc))
             return

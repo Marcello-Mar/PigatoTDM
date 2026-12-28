@@ -3,7 +3,8 @@
 # (autovalori della matrice di trasferimento). Per caso legge dal JSON: prior (CL, V1, Q, V2,
 # Q3, V3), omega (SD log; 0 = fisso), sigma_prop, storia delle dosi, livelli, finestra AUC24,
 # soglia e t_val per il tempo sotto soglia del forecast.
-# Errore residuo additivo su scala log (sigma_add = 0, come la dalbavancina in PIGATO).
+# Errore residuo: proporzionale su scala lineare, DV = CP*(1 + EPS(1)) (Monolix "proportional"),
+# quando il caso ha errore = "lineare"; altrimenti additivo su scala log (log_transformation).
 # OMEGA e SIGMA come varianze. AUC per integrazione (compartimento AUC).
 #
 # Uso: Rscript mapbayr_3cmt.R casi.json risultati.csv
@@ -52,11 +53,12 @@ dxdt_PER3 =  Q3 / V1 * CENT - Q3 / V3 * PER3;
 dxdt_AUC  = CENT / V1;
 $TABLE
 double CP = CENT / V1;
-double DV = CP * exp(EPS(2));
+ERRORE
 $CAPTURE DV CP
 $SET rtol = 1e-12, atol = 1e-14, maxsteps = 1e8
 '
-mod0 <- mcode("pk3_log", code, quiet = TRUE)
+mod_log <- mcode("pk3_log", sub("ERRORE", "double DV = CP * exp(EPS(2));", code), quiet = TRUE)
+mod_lin <- mcode("pk3_lin", sub("ERRORE", "double DV = CP * (1 + EPS(1));", code), quiet = TRUE)
 
 ev_df <- function(dosi) do.call(rbind, lapply(dosi, function(s)
   data.frame(ID = 1, time = s$ore, evid = 1, cmt = 1, amt = s$dose, rate = s$dose / s$tinf,
@@ -71,7 +73,12 @@ for (cs in casi) {
   om <- sapply(PK, function(k) {
     v <- cs$omega[[if (k == "Q2") "Q" else k]]
     if (is.null(v)) 0 else v })
-  mod <- mod0 %>% smat(dmat(0, cs$sigma_prop^2)) %>% omat(dmat(om^2))
+  if (identical(cs$errore, "lineare")) {
+    mod <- mod_lin %>% smat(dmat(cs$sigma_prop^2, 0))
+  } else {
+    mod <- mod_log %>% smat(dmat(0, cs$sigma_prop^2))
+  }
+  mod <- mod %>% omat(dmat(om^2))
 
   d <- ev_df(cs$storia)
   o <- do.call(rbind, lapply(cs$livelli, function(l)

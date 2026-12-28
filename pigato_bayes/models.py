@@ -242,7 +242,9 @@ DALBA_MODELLI = {
     'Mariani — pediatrico, allometrico (Gaslini)': {
         'CL': 0.0352, 'V1': 2.68, 'Q': 1.02, 'V2': 5.13, 'Q3': 0.00786, 'V3': 7.45,
         'allometria': True,
-        'omega': {'CL': 0.277, 'V1': 0.480}, 'sigma': 0.327,
+        # errore residuo proporzionale su scala lineare (Monolix "proportional", b = 0,327);
+        # nel modello finale l'errore esponenziale non convergeva
+        'omega': {'CL': 0.277, 'V1': 0.480}, 'sigma': 0.327, 'errore': 'lineare',
         'nome': ("Modello Mariani (IRCCS Gaslini, non pubblicato; 3 cmt, allometria, "
                  "IIV su CL e V1, priori su V3)"),
     },
@@ -300,7 +302,7 @@ def prior_dalba(peso, modello, ritirato=False, **_):
                     f"{_it(t[2] / 24)} giorni; Vss {_it(volume_stazionario(par))} L. "
                     "Dai livelli del paziente si stimano solo CL e V1.")
     return dict(par=par, omega=dict(p['omega']), sigma_prop=p['sigma'], sigma_add=0.0,
-                t_inf=0.5, nome=p['nome'], note=note, fuori_range=False)
+                errore=p.get('errore', 'log'), t_inf=0.5, nome=p['nome'], note=note, fuori_range=False)
 
 
 def dalba_soglia_auc(target_auc_mic, mic, fu):

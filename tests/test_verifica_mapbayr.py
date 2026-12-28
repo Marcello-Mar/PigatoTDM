@@ -33,7 +33,7 @@ def _prior(c):
 def _map(c, pr):
     lim = (1e-6, 1e6) if c['limiti_attivi_pigato'] else (0.05, 10.0)
     p, _ = pk.mappa_bayesiana(pr['par'], c['omega'], c['storia'], c['livelli'], pr['sigma_prop'],
-                              pr['sigma_add'], pr['t_inf'], limiti=lim)
+                              pr['sigma_add'], pr['t_inf'], limiti=lim, errore=pr.get('errore', 'log'))
     return p
 
 

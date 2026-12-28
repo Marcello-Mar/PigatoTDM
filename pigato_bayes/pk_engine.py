@@ -155,15 +155,17 @@ def tempo_sotto_soglia(par, storia, soglia, t_partenza, t_max, passo=0.25, t_inf
 
 
 def mappa_bayesiana(prior, omega, storia, livelli, sigma_prop, sigma_add=0.0, t_inf=0.5,
-                    limiti=(0.05, 10.0), con_avvisi=False):
+                    limiti=(0.05, 10.0), con_avvisi=False, errore='log'):
     """
     MAP con prior log-normali.
 
     prior: dict tipici {'CL','V1','Q','V2'} (Q/V2 assenti o 0 per 1 cmt; 'Q3','V3' per 3 cmt)
     omega: dict SD su scala log per ciascun parametro; omega 0 = parametro fisso
     sigma_prop: errore residuo proporzionale (SD); sigma_add: additivo (mg/L)
-    Con sigma_add = 0 il residuo è log-normale (come nelle versioni precedenti);
+    errore='log' (predefinito): con sigma_add = 0 il residuo è log-normale (esponenziale);
     con sigma_add > 0 si usa l'errore combinato su scala lineare.
+    errore='lineare': errore proporzionale (più additivo, se sigma_add > 0) su scala lineare,
+    y = f·(1 + ε): è l'errore "proportional" di Monolix e NONMEM.
 
     Un livello ≤ 0 mg/L solleva ValueError: il valore sotto il limite di
     quantificazione non è gestito (con il residuo log-normale diventerebbe 1e-6 mg/L
@@ -197,7 +199,7 @@ def mappa_bayesiana(prior, omega, storia, livelli, sigma_prop, sigma_add=0.0, t_
         p = unpack(x)
         pred = np.maximum(conc(p, storia, t_obs, t_inf), 1e-6)
         pen = np.sum(((x - lp0) / om) ** 2)
-        if sigma_add > 0:
+        if sigma_add > 0 or errore == 'lineare':
             var = (sigma_prop * pred) ** 2 + sigma_add ** 2
             lik = np.sum((y - pred) ** 2 / var + np.log(var))
         else:
