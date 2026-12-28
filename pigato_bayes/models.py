@@ -22,10 +22,17 @@ from . import renal
 # ============================================================
 
 # Soraluce 2018, Tabella 3 (modello finale): CL = CLNR + θ·(Clcr/49) [+ CLEC],
-# CLNR 0,160 L/h, θ 0,367 L/h, V 12,30 L, IIV CL 36,7% e V 27,8%,
-# errore additivo su scala log 0,123. Clcr con Cockcroft-Gault.
+# CLNR 0,160 L/h, θ 0,367 L/h, V 12,30 L, IIV CL 36,7% e V 27,8%. Clcr con Cockcroft-Gault.
+# Errore residuo: "RE additive (log-scale)" 0,123, cioè additivo su ln(C), equivalente al
+# log-normale in scala naturale. Il valore è una varianza, non una SD: gli autori non lo
+# dichiarano, ma si ricava dalla Figura 1 del paper (verifica del 28/12/2026), dove il
+# rapporto fra il residuo di ln(C) nel pannello b e l'IWRES nel pannello d vale 0,351
+# (mediana su 11 punti isolati, campo 0,336-0,362); sui 35 punti misurabili la SD 0,351 ne
+# riconcilia 30, la SD 0,123 nessuno, perché servirebbero IWRES fino a 9, fuori dall'asse.
+# Con 0,123 usato come SD le concentrazioni misurate pesavano circa 8 volte il dovuto.
 SORALUCE = {'CLNR': 0.160, 'CLR_theta': 0.367, 'Clcr_ref': 49.0, 'V': 12.30,
-            'omega_CL': omega_da_cv(36.7), 'omega_V': omega_da_cv(27.8), 'sigma': 0.123}
+            'omega_CL': omega_da_cv(36.7), 'omega_V': omega_da_cv(27.8),
+            'sigma_var': 0.123, 'sigma': 0.123 ** 0.5}
 
 # Lattanti sotto i 4 mesi — Cohen-Wolkowiez M, et al. Pediatr Infect Dis J 2012;31(9):935-937
 # (PMC3421038): 20 lattanti sotto i 120 giorni, età gestazionale 23–40 settimane, peso 0,60–3,98 kg,
@@ -71,6 +78,12 @@ DVORCHIK = {'CL_mediana': 0.807, 'crcl_mediana': 91.2, 'pendenza_10': 0.0514,
 # Tetto di eGFR oltre il quale la fascia dichiarata a mano prevale sul valore calcolato
 IRC_TETTO = {'Lieve (GFR 60-90)': 90.0, 'Moderata (GFR 30-60)': 60.0,
              'Grave (GFR 15-30)': 30.0, 'ESRD (GFR <15)': 15.0}
+# Lim 2021, Tabella 3: l'errore residuo del plasma è dichiarato "Proportional error,
+# plasma, %" 8,5% (RSE 28,92%), quindi proporzionale su scala lineare; sul dializzato/urine
+# 11% e, in dialisi peritoneale, additivo 0,78 mg. L'IIV è esponenziale. Il paper dichiara
+# "No covariates were tested in the pharmacokinetics model": i 40 kg sono il peso secco medio
+# delle simulazioni Monte Carlo, non un peso di riferimento del modello, e la scalatura
+# lineare sul peso resta un'assunzione di PIGATO.
 LIM = {'Vss': 5.90, 'CLren': 0.0226, 'CLnr': 0.158, 'CL_HD': 0.619,
        'omega_V1': 0.112, 'omega_knr': 0.0878, 'sigma': 0.085, 'peso_ref': 40.0}
 PD_DAPTO = {'AUC_MIC_staph': 666, 'AUC_MIC_entero': 143, 'Cmin_tox': 24.3}
@@ -125,12 +138,13 @@ def prior_dapto(sesso, gg, peso, crea, crrt, Sc, Qef, dialisi, egfr=None, altezz
         om = {'CL': LIM['omega_knr'], 'V1': LIM['omega_V1']}
         nome = 'Lim SY, et al. J Pediatr Pharmacol Ther 2021;26(2):123-132 [adolescente HD/CCPD]'
         note.append("Valori assoluti di Lim scalati linearmente sul peso (riferimento 40 kg, "
-                    "assunto: coorte 29–64 kg).")
+                    "assunto: il paper non testa covariate; coorte 29–64 kg).")
         if dialisi == "Emodialisi (HD)":
             note.append("La clearance intradialitica (CL_HD 0,619 L/h) non è modellata: "
                         "somministrare dopo la seduta.")
         return dict(par={'CL': CL, 'V1': V, 'Q': 0, 'V2': 0}, omega=om, sigma_prop=LIM['sigma'],
-                    sigma_add=0.0, t_inf=0.5, nome=nome, note=note, fuori_range=False)
+                    sigma_add=0.0, errore='lineare', t_inf=0.5, nome=nome, note=note,
+                    fuori_range=False)
 
     if gg < 6570:
         if gg < NEONATI['gg_max']:
@@ -499,9 +513,21 @@ Revisione completa dei modelli sulle fonti (28/12/2026)
 - Confermati: Llanos-Paez 2017 (prop. 27,5% + add. 0,04; parametri, FFM Al-Sallami, PMA in
   settimane, BSV 16% e BOV 20,7% su CL, BSV V1 21,5%, V2 62,4%, Q senza IIV), Hennig 2008
   (esponenziale 19%; Q e Vper non scalati sul peso, come nel paper), Rajagopalan 2003
-  (combinato), Soraluce 2018 (additivo su scala log), Ye 2022 (Tabella 4 riga per riga),
+  (combinato), Ye 2022 (Tabella 4 riga per riga),
   Baiardi 2025 e Cojutti 2021 (parametri e IIV).
-- Da chiarire sui PDF: tipo di errore di Forrest 1993 (0,15) e di Lim 2021 (8,5%);
+- Soraluce 2018 (28/12/2026, Figura 1 del PDF): lo 0,123 della riga "RE additive (log-scale)"
+  è una varianza, quindi la SD su scala log è 0,351. Il paper non lo dichiara; la misura sta
+  nel commento sopra SORALUCE. Prima era usato come SD: la CL stimata dell'adulto si sposta
+  del 10-20% verso il prior, e con una valle bassa cala del 3%.
+- Lim 2021 (28/12/2026, Tabella 3 su PMC7887886): l'errore del plasma è "Proportional
+  error, plasma, %" 8,5%, quindi proporzionale su scala lineare (prima log-normale: la CL
+  stimata cambia dell'1-3%, fino al 16% con una valle molto alta). Il paper non testa
+  covariate: la scalatura lineare su 40 kg resta un'assunzione di PIGATO.
+- Hirt 2021 (28/12/2026, Tabella 2 riletta sul PDF): residuo proporzionale 0,423 (dataset di
+  costruzione più validazione), omega CL 0,347, allometria riferita a 20 kg, covariate
+  incluse peso, eGFR ed età: tutto coincide con l'app.
+- Da chiarire sui PDF: tipo di errore di Forrest 1993 (0,15), che non è nell'articolo
+  gemello di farmacodinamica ma in AAC 1993;37:1065-1072;
   IIV per parametro di Rajagopalan 2003 (assunte); V e residuo di Wei 2020 (assunti);
   residuo di Alhadab 2018 (il paper stampa 2,28% CV, probabile refuso: resta assunto
   25% + 0,5 mg/L).

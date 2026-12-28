@@ -29,6 +29,7 @@
   },
   "sigma_prop": 0.12,
   "sigma_add": 0.0,
+  "errore": "log",
   "t_inf": 1.0,
   "storia": [
    {
@@ -327,6 +328,7 @@
   },
   "sigma_prop": 0.12,
   "sigma_add": 0.0,
+  "errore": "log",
   "t_inf": 1.0,
   "storia": [
    {
@@ -640,6 +642,7 @@
   },
   "sigma_prop": 0.12,
   "sigma_add": 0.0,
+  "errore": "log",
   "t_inf": 1.0,
   "storia": [
    {
@@ -943,6 +946,7 @@
   },
   "sigma_prop": 0.12,
   "sigma_add": 0.0,
+  "errore": "log",
   "t_inf": 1.0,
   "storia": [
    {
@@ -1261,6 +1265,7 @@
   },
   "sigma_prop": 0.12,
   "sigma_add": 0.0,
+  "errore": "log",
   "t_inf": 0.5,
   "storia": [
    {
@@ -1574,6 +1579,7 @@
   },
   "sigma_prop": 0.12,
   "sigma_add": 0.0,
+  "errore": "log",
   "t_inf": 0.5,
   "storia": [
    {
@@ -1889,6 +1895,7 @@
   },
   "sigma_prop": 0.12,
   "sigma_add": 0.0,
+  "errore": "log",
   "t_inf": 1.0,
   "storia": [
    {
@@ -2177,6 +2184,7 @@
   },
   "sigma_prop": 0.12,
   "sigma_add": 0.0,
+  "errore": "log",
   "t_inf": 0.5,
   "storia": [
    {
@@ -2477,6 +2485,7 @@
   },
   "sigma_prop": 0.12,
   "sigma_add": 0.0,
+  "errore": "log",
   "t_inf": 1.0,
   "storia": [
    {
@@ -2777,6 +2786,7 @@
   },
   "sigma_prop": 0.12,
   "sigma_add": 0.0,
+  "errore": "log",
   "t_inf": 0.5,
   "storia": [
    {
@@ -3082,6 +3092,7 @@
   },
   "sigma_prop": 0.12,
   "sigma_add": 0.0,
+  "errore": "log",
   "t_inf": 1.0,
   "storia": [
    {
@@ -3372,6 +3383,7 @@
   },
   "sigma_prop": 0.12,
   "sigma_add": 0.0,
+  "errore": "log",
   "t_inf": 0.5,
   "storia": [
    {
@@ -3672,6 +3684,7 @@
   },
   "sigma_prop": 0.12,
   "sigma_add": 0.0,
+  "errore": "log",
   "t_inf": 0.5,
   "storia": [
    {
@@ -3972,6 +3985,7 @@
   },
   "sigma_prop": 0.12,
   "sigma_add": 0.0,
+  "errore": "log",
   "t_inf": 0.5,
   "storia": [
    {
@@ -4272,6 +4286,7 @@
   },
   "sigma_prop": 0.12,
   "sigma_add": 0.0,
+  "errore": "log",
   "t_inf": 0.5,
   "storia": [
    {
@@ -4578,6 +4593,7 @@
   },
   "sigma_prop": 0.12,
   "sigma_add": 0.0,
+  "errore": "log",
   "t_inf": 1.0,
   "storia": [
    {
@@ -4874,6 +4890,7 @@
   },
   "sigma_prop": 0.12,
   "sigma_add": 0.0,
+  "errore": "log",
   "t_inf": 1.0,
   "storia": [
    {
@@ -5160,7 +5177,7 @@
   "modello": "Lim SY, et al. J Pediatr Pharmacol Ther 2021;26(2):123-132 [adolescente HD/CCPD]",
   "fuori_range": false,
   "note": [
-   "Valori assoluti di Lim scalati linearmente sul peso (riferimento 40 kg, assunto: coorte 29–64 kg).",
+   "Valori assoluti di Lim scalati linearmente sul peso (riferimento 40 kg, assunto: il paper non testa covariate; coorte 29–64 kg).",
    "La clearance intradialitica (CL_HD 0,619 L/h) non è modellata: somministrare dopo la seduta."
   ],
   "prior": {
@@ -5175,6 +5192,7 @@
   },
   "sigma_prop": 0.085,
   "sigma_add": 0.0,
+  "errore": "lineare",
   "t_inf": 0.5,
   "storia": [
    {
@@ -5204,27 +5222,27 @@
    }
   ],
   "map": {
-   "CL": 0.1394344357408636,
-   "V1": 6.019925789603375,
+   "CL": 0.13572845699527036,
+   "V1": 5.809326495055828,
    "Q": 0.0,
    "V2": 0.0
   },
   "map_senza_limiti": {
-   "CL": 0.13943443449917342,
-   "V1": 6.019925746973649,
+   "CL": 0.13572845657920948,
+   "V1": 5.809326457237525,
    "Q": 0.0,
    "V2": 0.0
   },
   "pred_livelli": [
-   74.3374582764594,
-   25.46654034045317
+   76.74342368927404,
+   26.04661587217445
   ],
   "limiti_attivi": [],
-  "auc24": 1089.0645996976582,
-  "cmin": 23.0097051439591,
-  "cmax": 74.59358162026956,
-  "auc24_senza_limiti": 1089.0646091504614,
-  "cmin_senza_limiti": 23.0097053648612,
+  "auc24": 1119.9880808553519,
+  "cmin": 23.55893761356875,
+  "cmax": 77.01014354952079,
+  "auc24_senza_limiti": 1119.9880847553482,
+  "cmin_senza_limiti": 23.558937654040157,
   "auc24_pop": 765.6331385925977,
   "cmin_pop": 13.53525985956263,
   "finestra": {
@@ -5466,7 +5484,7 @@
   "modello": "Lim SY, et al. J Pediatr Pharmacol Ther 2021;26(2):123-132 [adolescente HD/CCPD]",
   "fuori_range": false,
   "note": [
-   "Valori assoluti di Lim scalati linearmente sul peso (riferimento 40 kg, assunto: coorte 29–64 kg)."
+   "Valori assoluti di Lim scalati linearmente sul peso (riferimento 40 kg, assunto: il paper non testa covariate; coorte 29–64 kg)."
   ],
   "prior": {
    "CL": 0.27090000000000003,
@@ -5480,6 +5498,7 @@
   },
   "sigma_prop": 0.085,
   "sigma_add": 0.0,
+  "errore": "lineare",
   "t_inf": 0.5,
   "storia": [
    {
@@ -5500,26 +5519,26 @@
    }
   ],
   "map": {
-   "CL": 0.1980296897391749,
-   "V1": 9.70619933334887,
+   "CL": 0.1920687048443764,
+   "V1": 9.685445939953231,
    "Q": 0.0,
    "V2": 0.0
   },
   "map_senza_limiti": {
-   "CL": 0.1980296893772881,
-   "V1": 9.706199197153834,
+   "CL": 0.1920687037763042,
+   "V1": 9.685445752740891,
    "Q": 0.0,
    "V2": 0.0
   },
   "pred_livelli": [
-   19.65631582669493
+   20.385741460172667
   ],
   "limiti_attivi": [],
-  "auc24": 780.0535233754557,
-  "cmin": 14.001008062763303,
-  "cmax": 50.655055619345006,
-  "auc24_senza_limiti": 780.0535278728589,
-  "cmin_senza_limiti": 14.00100809275683,
+  "auc24": 796.7877095982858,
+  "cmin": 14.419337241251757,
+  "cmax": 51.15949604390336,
+  "auc24_senza_limiti": 796.7877176975948,
+  "cmin_senza_limiti": 14.41933733197695,
   "auc24_pop": 628.9656504969839,
   "cmin_pop": 9.431552709230134,
   "finestra": {
@@ -5766,8 +5785,9 @@
    "CL": 0.3554695550613585,
    "V1": 0.27284255324828305
   },
-  "sigma_prop": 0.123,
+  "sigma_prop": 0.3507135583350036,
   "sigma_add": 0.0,
+  "errore": "log",
   "t_inf": 0.5,
   "storia": [
    {
@@ -5802,27 +5822,27 @@
    }
   ],
   "map": {
-   "CL": 0.6842211287399192,
-   "V1": 8.67343265915359,
+   "CL": 0.8372634033947709,
+   "V1": 11.519689971128395,
    "Q": 0.0,
    "V2": 0.0
   },
   "map_senza_limiti": {
-   "CL": 0.6842211279000658,
-   "V1": 8.67343281362787,
+   "CL": 0.8372633665633998,
+   "V1": 11.519688385434582,
    "Q": 0.0,
    "V2": 0.0
   },
   "pred_livelli": [
-   74.49244305088516,
-   11.85358625812729
+   57.795492945145796,
+   10.627466661356221
   ],
   "limiti_attivi": [],
-  "auc24": 817.9695350851744,
-  "cmin": 11.634180933845826,
-  "cmax": 74.2498264346134,
-  "auc24_senza_limiti": 817.9695360284436,
-  "cmin_senza_limiti": 11.634181211605615,
+  "auc24": 668.1725553881643,
+  "cmin": 10.427924141320373,
+  "cmax": 57.622043129606574,
+  "auc24_senza_limiti": 668.172585191769,
+  "cmin_senza_limiti": 10.4279235575511,
   "auc24_pop": 443.906466171459,
   "cmin_pop": 4.355645131446443,
   "finestra": {
@@ -6079,8 +6099,9 @@
    "CL": 0.3554695550613585,
    "V1": 0.27284255324828305
   },
-  "sigma_prop": 0.123,
+  "sigma_prop": 0.3507135583350036,
   "sigma_add": 0.0,
+  "errore": "log",
   "t_inf": 0.5,
   "storia": [
    {
@@ -6106,26 +6127,26 @@
    }
   ],
   "map": {
-   "CL": 0.2727366130167529,
-   "V1": 13.403254013714005,
+   "CL": 0.31368584174204855,
+   "V1": 13.318594161692795,
    "Q": 0.0,
    "V2": 0.0
   },
   "map_senza_limiti": {
-   "CL": 0.2727366137342637,
-   "V1": 13.403253985927702,
+   "CL": 0.3136858351538042,
+   "V1": 13.318593526789767,
    "Q": 0.0,
    "V2": 0.0
   },
   "pred_livelli": [
-   21.00174094795175
+   17.10212341271191
   ],
   "limiti_attivi": [],
-  "auc24": 832.7169966634074,
-  "cmin": 18.65704245411328,
-  "cmax": 53.98719364701931,
-  "auc24_senza_limiti": 832.7169951222454,
-  "cmin_senza_limiti": 18.657042384072568,
+  "auc24": 739.1597950192378,
+  "cmin": 15.483896132346112,
+  "cmax": 51.00899577708303,
+  "auc24_senza_limiti": 739.1598128813424,
+  "cmin_senza_limiti": 15.483896292158455,
   "auc24_pop": 513.7803042530119,
   "cmin_pop": 7.461005016086303,
   "finestra": {
@@ -6377,8 +6398,9 @@
    "CL": 0.3554695550613585,
    "V1": 0.27284255324828305
   },
-  "sigma_prop": 0.123,
+  "sigma_prop": 0.3507135583350036,
   "sigma_add": 0.0,
+  "errore": "log",
   "t_inf": 0.5,
   "storia": [
    {
@@ -6404,26 +6426,26 @@
    }
   ],
   "map": {
-   "CL": 0.9038379927151583,
-   "V1": 10.839265483278243,
+   "CL": 0.8572660948133801,
+   "V1": 11.07934449593963,
    "Q": 0.0,
    "V2": 0.0
   },
   "map_senza_limiti": {
-   "CL": 0.9038379743445305,
-   "V1": 10.839264527646954,
+   "CL": 0.8572661662768581,
+   "V1": 11.079345545645317,
    "Q": 0.0,
    "V2": 0.0
   },
   "pred_livelli": [
-   10.217371390981953
+   11.729622928298802
   ],
   "limiti_attivi": [],
-  "auc24": 706.2600519184566,
-  "cmin": 9.251054670409703,
-  "cmax": 66.4743193899573,
-  "auc24_senza_limiti": 706.26006699487,
-  "cmin_senza_limiti": 9.251054093699086,
+  "auc24": 743.6168729821064,
+  "cmin": 10.632065934450727,
+  "cmax": 66.67692734300206,
+  "auc24_senza_limiti": 743.6168108100836,
+  "cmin_senza_limiti": 10.632065179846563,
   "auc24_pop": 1020.1689073768493,
   "cmin_pop": 20.927395904763195,
   "finestra": {
@@ -6679,6 +6701,7 @@
   },
   "sigma_prop": 0.12,
   "sigma_add": 0.0,
+  "errore": "log",
   "t_inf": 0.5,
   "storia": [
    {
@@ -6982,8 +7005,9 @@
    "CL": 0.3554695550613585,
    "V1": 0.27284255324828305
   },
-  "sigma_prop": 0.123,
+  "sigma_prop": 0.3507135583350036,
   "sigma_add": 0.0,
+  "errore": "log",
   "t_inf": 0.5,
   "storia": [
    {
@@ -7009,26 +7033,26 @@
    }
   ],
   "map": {
-   "CL": 0.7446292412406643,
-   "V1": 12.315472416543633,
+   "CL": 0.743863750258188,
+   "V1": 12.305687269454435,
    "Q": 0.0,
    "V2": 0.0
   },
   "map_senza_limiti": {
-   "CL": 0.7446292701347084,
-   "V1": 12.315472143021942,
+   "CL": 0.7438637496039471,
+   "V1": 12.30568726740294,
    "Q": 0.0,
    "V2": 0.0
   },
   "pred_livelli": [
-   60.02702312098755
+   60.08082867031705
   ],
   "limiti_attivi": [],
-  "auc24": 795.2086266876356,
-  "cmin": 14.305292236765862,
-  "cmax": 61.71493457473938,
-  "auc24_senza_limiti": 795.2085986140563,
-  "cmin_senza_limiti": 14.30529106077377,
+  "auc24": 796.0162805001111,
+  "cmin": 14.322393685666416,
+  "cmax": 61.76985284265606,
+  "auc24_senza_limiti": 796.0162811676473,
+  "cmin_senza_limiti": 14.322393705522472,
   "auc24_pop": 796.4864776299434,
   "cmin_pop": 14.332351992694548,
   "finestra": {
@@ -7282,6 +7306,7 @@
   },
   "sigma_prop": 0.12,
   "sigma_add": 0.0,
+  "errore": "log",
   "t_inf": 0.5,
   "storia": [
    {
@@ -7603,8 +7628,9 @@
    "CL": 0.3554695550613585,
    "V1": 0.27284255324828305
   },
-  "sigma_prop": 0.123,
+  "sigma_prop": 0.3507135583350036,
   "sigma_add": 0.0,
+  "errore": "log",
   "t_inf": 0.5,
   "storia": [
    {
@@ -7656,30 +7682,30 @@
    }
   ],
   "map": {
-   "CL": 0.6481226014734222,
-   "V1": 9.690784178811302,
+   "CL": 0.6931269461461078,
+   "V1": 10.805379363283418,
    "Q": 0.0,
    "V2": 0.0
   },
   "map_senza_limiti": {
-   "CL": 0.6481225994592675,
-   "V1": 9.690784132519479,
+   "CL": 0.6931269476213654,
+   "V1": 10.805379478058141,
    "Q": 0.0,
    "V2": 0.0
   },
   "pred_livelli": [
-   67.86523425330526,
-   47.770213097557196,
-   14.820286489708572,
-   85.63986530856683,
-   18.026443887612338
+   60.94783446080642,
+   43.52125139359114,
+   14.163753442395814,
+   78.17402858575967,
+   17.537206674811465
   ],
   "limiti_attivi": [],
-  "auc24": 1048.7808255386312,
-  "cmin": 17.906284743005394,
-  "cmax": 86.08845572856261,
-  "auc24_senza_limiti": 1048.7808288024744,
-  "cmin_senza_limiti": 17.90628476932189,
+  "auc24": 980.559812593976,
+  "cmin": 17.425071721722173,
+  "cmax": 78.5993961447198,
+  "auc24_senza_limiti": 980.5598104778334,
+  "cmin_senza_limiti": 17.42507182237906,
   "auc24_pop": 769.5188719782784,
   "cmin_pop": 12.208755962705496,
   "finestra": {
@@ -7943,6 +7969,7 @@
   },
   "sigma_prop": 0.12,
   "sigma_add": 0.0,
+  "errore": "log",
   "t_inf": 0.5,
   "storia": [
    {
@@ -8241,6 +8268,7 @@
   },
   "sigma_prop": 0.12,
   "sigma_add": 0.0,
+  "errore": "log",
   "t_inf": 0.5,
   "storia": [
    {
@@ -8529,7 +8557,7 @@
   "modello": "Lim SY, et al. J Pediatr Pharmacol Ther 2021;26(2):123-132 [adolescente HD/CCPD]",
   "fuori_range": false,
   "note": [
-   "Valori assoluti di Lim scalati linearmente sul peso (riferimento 40 kg, assunto: coorte 29–64 kg).",
+   "Valori assoluti di Lim scalati linearmente sul peso (riferimento 40 kg, assunto: il paper non testa covariate; coorte 29–64 kg).",
    "La clearance intradialitica (CL_HD 0,619 L/h) non è modellata: somministrare dopo la seduta."
   ],
   "prior": {
@@ -8544,6 +8572,7 @@
   },
   "sigma_prop": 0.085,
   "sigma_add": 0.0,
+  "errore": "lineare",
   "t_inf": 0.5,
   "storia": [
    {
@@ -8564,26 +8593,26 @@
    }
   ],
   "map": {
-   "CL": 0.09435088043642277,
-   "V1": 5.896525741044157,
+   "CL": 0.07899860897972143,
+   "V1": 5.347427688571684,
    "Q": 0.0,
    "V2": 0.0
   },
   "map_senza_limiti": {
-   "CL": 0.09435088098140328,
-   "V1": 5.896525762238697,
+   "CL": 0.07899860823339823,
+   "V1": 5.3474276767383015,
    "Q": 0.0,
    "V2": 0.0
   },
   "pred_livelli": [
-   32.638477195455756
+   38.873543174652454
   ],
   "limiti_attivi": [],
-  "auc24": 1163.1517372699695,
-  "cmin": 22.11766405320879,
-  "cmax": 69.12519374642517,
-  "auc24_senza_limiti": 1163.1517316230997,
-  "cmin_senza_limiti": 22.117663936840525,
+  "auc24": 1341.4226191086943,
+  "cmin": 25.86151675624179,
+  "cmax": 77.7232681823004,
+  "auc24_senza_limiti": 1341.4226273743054,
+  "cmin_senza_limiti": 25.861516945448766,
   "auc24_pop": 733.7932589131482,
   "cmin_pop": 11.00347816076849,
   "finestra": {

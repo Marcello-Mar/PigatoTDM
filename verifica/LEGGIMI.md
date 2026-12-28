@@ -34,6 +34,13 @@ mapbayr 0.10.2):
   prior, omega e sigma ricalcolati in R identici.
   I casi B* con il modello Mariani restano calcolati con il v1 a 2 compartimenti (DALBA_MODELLI_RITIRATI).
 
+Daptomicina, revisione dell'errore residuo (28/12/2026, R 4.5.3, mrgsolve 2.0.1, mapbayr 0.10.2):
+  Soraluce 2018, SD su scala log da 0,123 (varianza del paper) a 0,351; Lim 2021, errore
+  proporzionale su scala lineare (mapbayr_dapto.R ha ora anche il modello DV = CP*(1+EPS(1))).
+  Esito su 29 casi: CL e V ≤ 0,0001%, AUC24 ≤ 0,013%, Cmin ≤ 0,0002%; prior, omega e sigma
+  ricalcolati in R identici su tutti i casi (prima D07 cadeva nel ramo della ciprofloxacina:
+  il filtro dei modelli della daptomicina non riconosceva Cohen-Wolkowiez).
+
 Riferimento per i test di regressione:
   python comune/crea_riferimento.py <repo> <repo>/tests/dati/riferimento_mapbayr.json
   (dalla cartella verifica/, dopo aver rigenerato i casi e i CSV di mapbayr)

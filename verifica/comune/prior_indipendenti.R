@@ -67,7 +67,10 @@ prior_dapto <- function(cv) {
               tinf = if (gg < 2190) 1 else 0.5)
   } else {                                                          # Soraluce 2018
     clcr <- cockcroft_gault(eta, peso, cv$crea, cv$sesso); if (is.na(clcr)) clcr <- 60
-    r <- list(CL = 0.160 + 0.367 * clcr / 49, V1 = 12.30, wCL = w_cv(36.7), wV = w_cv(27.8), sig = 0.123, tinf = 0.5)
+    # Tabella 3: "RE additive (log-scale)" 0,123 e' una varianza (ricavata dalla Figura 1),
+    # quindi la SD su scala log e' sqrt(0,123) = 0,351
+    r <- list(CL = 0.160 + 0.367 * clcr / 49, V1 = 12.30, wCL = w_cv(36.7), wV = w_cv(27.8),
+              sig = sqrt(0.123), tinf = 0.5)
   }
   if (isTRUE(cv$crrt)) r$CL <- r$CL + cv$Sc * cv$Qef
   list(par = c(CL = r$CL, V1 = r$V1), om = c(CL = r$wCL, V1 = r$wV), sp = r$sig, sa = 0, tinf = r$tinf)
@@ -154,7 +157,7 @@ prior_amino <- function(cv, modello) {
 rel <- function(a, b) ifelse(b == 0 & a == 0, 0, 100 * (a - b) / b)
 ris <- list()
 for (cs in casi) {
-  dapto <- grepl("^(Wei|Lim|Soraluce)", cs$modello)
+  dapto <- grepl("^(Wei|Lim|Soraluce|Cohen-Wolkowiez)", cs$modello)
   ind <- if (dapto) prior_dapto(cs$cov) else if (grepl("Mariani|^Cojutti|^Baiardi", cs$modello))
     prior_dalba(cs$cov, cs$modello) else if (grepl("^(Llanos|Alhadab|Hennig)", cs$modello))
     prior_amino(cs$cov, cs$modello) else prior_cipro(cs$cov, cs$modello)

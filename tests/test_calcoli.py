@@ -378,6 +378,24 @@ def test_daptomicina_dialisi_sotto_i_dodici_anni():
     assert any('dialisi' in n.lower() for n in hd['note'])
 
 
+def test_lim_errore_proporzionale_su_scala_lineare():
+    """Lim 2021 dichiara "Proportional error, plasma" 8,5%: errore su scala lineare."""
+    pr = models.prior_dapto('Maschio', 5113, 45.0, 6.0, False, 0, 0, 'Emodialisi (HD)')
+    assert pr['errore'] == 'lineare'
+    assert pr['sigma_prop'] == pytest.approx(0.085)
+    assert pr['sigma_add'] == 0.0
+
+
+def test_soraluce_residuo_e_una_varianza():
+    """Lo 0,123 della tabella 3 è una varianza: la SD su scala log è la sua radice."""
+    assert models.SORALUCE['sigma_var'] == pytest.approx(0.123)
+    assert models.SORALUCE['sigma'] == pytest.approx(0.3507, rel=1e-3)
+    pr = models.prior_dapto('Maschio', 6940, 70.0, 0.8, False, 0, 0, 'Nessuna')
+    assert pr['sigma_prop'] == pytest.approx(0.3507, rel=1e-3)
+    assert pr['sigma_add'] == 0.0
+    assert pr.get('errore', 'log') == 'log'
+
+
 def test_daptomicina_fascia_dichiarata_fa_da_tetto():
     """Con una fascia dichiarata vale il minore fra eGFR calcolato e tetto della fascia."""
     a = models.prior_dapto('Maschio', 2922, 25.0, 1.1, False, 0, 0, 'Grave (GFR 15-30)', egfr=80)
