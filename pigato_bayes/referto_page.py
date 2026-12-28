@@ -254,7 +254,7 @@ def render():
     if val.get('errore'):
         st.info(val['errore'])
         return
-    rene_txt = rules.descrivi_rene(eg['valore'] if eg else None)
+    rene_txt = rules.descrivi_rene(eg['valore'] if eg else None, eta)
     tau_n = regola.get('tau_accorcia')
     if val['azione'] == 'ACCORCIA INTERVALLO' and not (modalita == "Intermittente" and tau and tau > tau_n):
         # intervallo già breve (o infusione continua): si aumenta la dose come da fascia inferiore
@@ -418,6 +418,8 @@ def _input_livelli(tipo, regola, modalita, tau, tinf, nome):
                         st.caption(f"AUC24 {ui.n(r[0], 0)} mg·h/L; Cmax a fine infusione {ui.n(r[1], 1)}, "
                                    f"Cmin a fine intervallo {ui.n(r[2], 2)} mg/L; t½ {ui.n(math.log(2) / r[3], 1)} h "
                                    "(Sawchuk-Zaske, 1 compartimento).")
+                    elif t1 < tinf:
+                        st.warning("Il picco cade durante l'infusione: AUC non calcolabile con due livelli.")
                 for x, tl in ((picco, 'picco'), (valle, 'valle')):
                     if x is not None:
                         lv['registro'].append({'analita': regola['analita'], 'tipo': tl, 'conc': x})

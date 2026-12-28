@@ -1,0 +1,31 @@
+Scarto massimo PIGATO contro ricalcolo
+      formula max_scarto_pct casi
+1         auc       7.20e-14   96
+2         bsa       1.89e-14    6
+3          cg       0.00e+00   96
+4      ckdepi       0.00e+00   96
+5  ckdepi_cys       0.00e+00   48
+6        ckid       5.51e-02  208
+7    ckid_cys       1.20e-01  104
+8         ffm       2.50e-14   96
+9   neonatale       0.00e+00   48
+10 pretermine       7.64e-14   96
+11   schwartz       3.00e-14  176
+12 scr_attesa       1.21e-03   24
+
+Numeri pubblicati
+                                   che calcolato stampato   scarto
+1   Pierce 2021: K creatinina M 1 anno     35.73     35.7  0.02718
+2   Pierce 2021: K creatinina M 2 anni     36.01     36.0  0.01300
+3  Pierce 2021: K creatinina M 18 anni     50.79     50.8 -0.01186
+4   Pierce 2021: K creatinina F 1 anno     33.07     33.1 -0.02946
+5   Pierce 2021: K creatinina F 2 anni     33.34     33.3  0.03511
+6  Pierce 2021: K creatinina F 18 anni     41.38     41.4 -0.02281
+7    Pierce 2021: K cistatina M 1 anno     74.82     74.8  0.01700
+8   Pierce 2021: K cistatina M 18 anni     77.15     77.1  0.04898
+9    Pierce 2021: K cistatina F 1 anno     76.47     76.5 -0.03267
+10  Pierce 2021: K cistatina F 18 anni     68.22     68.3 -0.08176
+
+Pretermine 1200 g, creatinina 0,8 mg/dL: con esponenti 15.5 - senza esponenti 39.4 (inulina, pretermine: mediana 18,83, IQR 15,29-24,99)
+
+AUC, trapezio sull'infusione contro dose/CL: scarto da -14.34 a 0 %; con infusione <= 2 h da -8.52 %
