@@ -89,7 +89,9 @@ prior_cipro <- function(cv, modello) {
     cl <- 30.3 * fw^0.75 * (1 + 0.045 * (eta - 2.5))
     if (!is.null(eg) && eg < 100) { f <- 0.145 / (0.145 + 0.167); cl <- cl * ((1 - f) + f * eg / 100) }
     par <- c(CL = cl, V1 = 56.7 * fw, Q = 37.5 * fw^0.75, V2 = 89.8 * fw)
-    om <- c(CL = 0.40, V1 = 0.40, Q = 0.30, V2 = 0.30); sp <- 0.27; sa <- 0.04
+    # Tabella II: il paper pubblica varianze, qui le SD su scala log
+    om <- sqrt(c(CL = 0.0901, V1 = 0.120, Q = 0.165, V2 = 0.0963))
+    sp <- sqrt(0.0711); sa <- sqrt(0.00169)   # errore combinato, via endovenosa
   } else {                                                          # Forrest 1993
     clcr <- nz(eg, ckd_epi_2021(eta, cv$crea, cv$sesso)); if (is.na(clcr)) clcr <- 90
     bsa <- mosteller(peso, cv$altezza); if (is.na(bsa)) bsa <- 1.73

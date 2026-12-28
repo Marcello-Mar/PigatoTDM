@@ -386,6 +386,16 @@ def test_lim_errore_proporzionale_su_scala_lineare():
     assert pr['sigma_add'] == 0.0
 
 
+def test_rajagopalan_iiv_dalle_varianze_pubblicate():
+    """Tabella II: il paper dà varianze; gli omega sono le loro radici, non valori assunti."""
+    r = models.RAJAGOPALAN
+    for k, var in (('CL', 0.0901), ('V1', 0.120), ('Q', 0.165), ('V2', 0.0963)):
+        assert r['omega'][k] == pytest.approx(math.sqrt(var), rel=1e-4)
+    assert r['sigma_prop'] == pytest.approx(math.sqrt(0.0711), rel=1e-4)
+    assert r['sigma_add'] == pytest.approx(math.sqrt(0.00169), rel=1e-4)
+    assert r['sigma_prop_orale'] == pytest.approx(math.sqrt(0.166), rel=1e-4)
+
+
 def test_forrest_riproduce_emivita_e_vbeta_pubblicati():
     """Tabella 2: t1/2β 6,5 h e Vβ 2,0 L/kg; con il Vp stampato (0,51) non tornano."""
     def terminale(vp):

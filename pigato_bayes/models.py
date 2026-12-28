@@ -138,7 +138,9 @@ def prior_dapto(sesso, gg, peso, crea, crrt, Sc, Qef, dialisi, egfr=None, altezz
         om = {'CL': LIM['omega_knr'], 'V1': LIM['omega_V1']}
         nome = 'Lim SY, et al. J Pediatr Pharmacol Ther 2021;26(2):123-132 [adolescente HD/CCPD]'
         note.append("Valori assoluti di Lim scalati linearmente sul peso (riferimento 40 kg, "
-                    "assunto: il paper non testa covariate; coorte 29–64 kg).")
+                    "assunto: il paper non testa covariate; coorte 29–64 kg). Gli autori "
+                    "osservano anzi l'assenza di correlazione fra volume di distribuzione e "
+                    "peso in un paziente obeso, quindi la scalatura può sottostimare il Cmax.")
         if dialisi == "Emodialisi (HD)":
             note.append("La clearance intradialitica (CL_HD 0,619 L/h) non è modellata: "
                         "somministrare dopo la seduta.")
@@ -243,9 +245,20 @@ HIRT = {'CL': 9.07, 'Vc': 26.5, 'Q': 3.9, 'Vp': 17.4, 'egfr_ref': 199.0, 'egfr_e
 CIPRO_MODELLI = ['Hirt 2021 — pediatrico 0–18 anni (eGFR, età)', 'Rajagopalan 2003 — pediatrico 3 mesi–17 anni',
                  'Forrest 1993 — adulto acutamente malato']
 
+# Tabella II del modello finale (28/12/2026, letta sul PDF). Il paper pubblica VARIANZE:
+# ω² CL 0,0901, VC 0,120, VP 0,0963, Q 0,165, da cui le SD su scala log qui sotto
+# (IIV esponenziale); σ² proporzionale 0,0711 per la via endovenosa (0,166 per l'orale) e
+# σ² additivo 0,00169, da cui 0,2666 e 0,0411 nell'errore combinato Cij = Ĉij(1+εp) + εa.
+# Prima gli omega erano valori assunti (0,40/0,40/0,30/0,30).
+# Il modello ha anche covarianze fra gli effetti casuali (correlazioni VC-CL 0,69,
+# Q-VC 0,80, Q-VP 0,79, VP-VC 0,56): PIGATO stima i parametri con omega indipendenti e
+# non le usa. La clearance della creatinina è stata testata e non inclusa; gli autori
+# scrivono che il modello non va usato nell'insufficienza renale moderata o grave.
 RAJAGOPALAN = {'CL': 30.3, 'Vc': 56.7, 'Vp': 89.8, 'Q': 37.5, 'age_eff': 0.045,
-               'omega': {'CL': 0.40, 'V1': 0.40, 'Q': 0.30, 'V2': 0.30},
-               'sigma_prop': 0.27, 'sigma_add': 0.04}
+               'omega': {'CL': 0.0901 ** 0.5, 'V1': 0.120 ** 0.5, 'Q': 0.165 ** 0.5,
+                         'V2': 0.0963 ** 0.5},
+               'sigma_prop': 0.0711 ** 0.5, 'sigma_add': 0.00169 ** 0.5,
+               'sigma_prop_orale': 0.166 ** 0.5}
 FORREST = {'V1': 0.69, 'Vp': 1.05, 'Vp_stampato': 0.51, 'CLd_173': 38.0,
            'omega': {'CL': omega_da_cv(44), 'V1': omega_da_cv(26), 'Q': omega_da_cv(24), 'V2': omega_da_cv(33)},
            'sigma_prop': 0.15, 'errore': 'lineare'}
@@ -310,8 +323,11 @@ def prior_cipro(sesso, gg, peso, crea, crrt, Sc, Qef, altezza=None, egfr=None, m
             f = (1 - CIPRO_FRAZ_RENALE_100) + CIPRO_FRAZ_RENALE_100 * egfr / 100.0
             par['CL'] *= f
             note.append(f"eGFR {egfr:.0f} mL/min/1,73 m²: CL × {f:.2f} sulla quota renale "
-                        f"(46% a CLCR 100, da Forrest 1993). Assunzione: il modello pediatrico "
-                        f"non ha covariata renale.")
+                        f"(46% a CLCR 100, da Forrest 1993). Assunzione: Rajagopalan ha testato "
+                        f"la clearance della creatinina e non l'ha inclusa, e dichiara che il "
+                        f"modello non va usato nell'insufficienza renale moderata o grave.")
+            if egfr < 60:
+                fuori = True
         om = dict(r['omega'])
         sp, sa = r['sigma_prop'], r['sigma_add']
         nome = "Rajagopalan P, Gastonguay MR. J Clin Pharmacol 2003;43:698-710 [0,27–16,9 anni]"
@@ -550,7 +566,22 @@ Revisione completa dei modelli sulle fonti (28/12/2026)
   mentre con Vp 1,05 L/kg si avvicinano (5,9 h e 2,05 L/kg), in accordo con la Tabella 3
   (V1 46 L, Vss 121 L, cioè Vp 1,07 L/kg). Per scelta di Marcello il modello usa 1,05:
   correzione dedotta, dichiarata nel referto. Errore ora su scala lineare, come nel paper.
-- Da chiarire: IIV per parametro di Rajagopalan 2003 (assunte); V e residuo di Wei 2020 (assunti);
+- Rajagopalan 2003 (28/12/2026, Tabella II del PDF): le IIV non sono più assunte. Il paper
+  pubblica varianze (ω² CL 0,0901, VC 0,120, VP 0,0963, Q 0,165): le SD su scala log passano
+  da 0,40/0,40/0,30/0,30 a 0,300/0,346/0,406/0,310. L'errore combinato (σ² proporzionale EV
+  0,0711, additivo 0,00169) dà 0,2666 e 0,0411, che confermano lo 0,27 e lo 0,04 in uso.
+  Per la via orale il proporzionale sarebbe 0,407, non usato qui perché il TDM è endovenoso.
+  Restano fuori le covarianze fra effetti casuali (Q-VC 0,80, Q-VP 0,79, VC-CL 0,69).
+  La dose endovenosa della Tabella V per AUC 13 mg·h/L è riprodotta entro lo 0,12%.
+- Wei 2020 (28/12/2026, PDF): non è un modello di popolazione. "All the pharmacokinetic data
+  were obtained from 2 previously published studies" (Bradley 2014 e Abdel-Rahman 2008) e
+  l'analisi usa solo la CL con AUC = dose/CL. La Tabella 1 dà la CL media e la sua SD per
+  fascia, che coincidono con l'app; volumi ed errore residuo non ci sono e restano assunti.
+- Lim 2021: gli autori osservano l'assenza di correlazione fra volume e peso in un paziente
+  obeso, quindi la scalatura lineare su 40 kg può sottostimare il Cmax: dichiarato nel referto.
+- Da chiarire: le fonti primarie dei volumi pediatrici della daptomicina, cioè Bradley JS,
+  et al. Pediatr Infect Dis J 2014;33:936-939 e Abdel-Rahman SM, et al. Pediatr Infect Dis J
+  2008;27:330-334, non presenti nella raccolta; V e residuo di Wei 2020 (assunti);
   residuo di Alhadab 2018 (il paper stampa 2,28% CV, probabile refuso: resta assunto
   25% + 0,5 mg/L).
 - Daptomicina sotto i 4 mesi (28/12/2026): dati osservati di Cohen-Wolkowiez 2012 (20 lattanti
