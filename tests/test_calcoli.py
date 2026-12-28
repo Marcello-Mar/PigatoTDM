@@ -326,3 +326,34 @@ def test_massa_muscolare_ridotta_usa_la_cistatina():
     # sotto 1 anno: nessuna formula a cistatina
     eg6 = renal.egfr_scelta(0.5, "Maschio", 7, 65, 0.15, cys_mgl=1.2, muscolo_ridotto=True)
     assert eg6['chiave'] == 'neonatale' and any('1 anno' in a for a in eg6['avvisi'])
+
+
+def test_fattore_renale_daptomicina_dvorchik():
+    """Dvorchik 2004: CL = 0,807 + 0,0514·(CrCl − 91,2)/10 L/h; dialisi 0,269 L/h."""
+    cl = lambda crcl: 0.807 + 0.0514 * (crcl - 91.2) / 10
+    # la quota non renale è il rapporto fra la CL estrapolata a CrCl 0 e quella del riferimento
+    assert models.fattore_renale_dapto(0) == pytest.approx(cl(0) / cl(100), rel=2e-3)
+    assert models.fattore_renale_dapto(100) == 1.0
+    assert models.fattore_renale_dapto(150) == 1.0          # mai sopra 1
+    assert models.fattore_renale_dapto(50, dialisi=True) == pytest.approx(0.269 / cl(100), rel=2e-3)
+    # il fattore è il rapporto fra la retta di Dvorchik all'eGFR del paziente e al riferimento
+    for eg in (15, 30, 45, 60, 90):
+        assert models.fattore_renale_dapto(eg) == pytest.approx(cl(eg) / cl(100), rel=1e-12)
+
+
+def test_daptomicina_dialisi_sotto_i_dodici_anni():
+    """Sotto i 12 anni il modello di Lim non si applica: resta il fattore della dialisi."""
+    base = models.prior_dapto('Maschio', 2922, 24.0, 0.4, False, 0, 0, 'Nessuna', egfr=110)
+    hd = models.prior_dapto('Maschio', 2922, 24.0, 4.5, False, 0, 0, 'Emodialisi (HD)', egfr=10)
+    f = 0.269 / (0.807 + 0.0514 * (100 - 91.2) / 10)
+    assert hd['par']['CL'] == pytest.approx(base['par']['CL'] * f, rel=2e-3)
+    assert any('dialisi' in n.lower() for n in hd['note'])
+
+
+def test_daptomicina_fascia_dichiarata_fa_da_tetto():
+    """Con una fascia dichiarata vale il minore fra eGFR calcolato e tetto della fascia."""
+    a = models.prior_dapto('Maschio', 2922, 25.0, 1.1, False, 0, 0, 'Grave (GFR 15-30)', egfr=80)
+    b = models.prior_dapto('Maschio', 2922, 25.0, 1.1, False, 0, 0, 'Grave (GFR 15-30)', egfr=22)
+    assert a['par']['CL'] == pytest.approx(
+        models.prior_dapto('Maschio', 2922, 25.0, 1.1, False, 0, 0, 'Nessuna', egfr=30)['par']['CL'], rel=1e-9)
+    assert b['par']['CL'] < a['par']['CL']

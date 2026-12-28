@@ -38,22 +38,32 @@ WEI = {
     '7-11y':  {'CL': 17.0, 'SD': 5.7, 'V': 0.11},
     '12-17y': {'CL': 11.0, 'SD': 2.1, 'V': 0.11},
 }
-# Ye L, et al. Front Pharmacol 2022;13:838599, Tabella 4: rapporto di AUC
-# (IR/sano) per fascia d'età; la CL si divide per lo stesso fattore.
-YE2022 = {
-    '12-17y': {'mild': 0.98, 'moderate': 1.08, 'severe': 1.24, 'esrd': 1.33},
-    '7-11y':  {'mild': 1.00, 'moderate': 1.19, 'severe': 1.49, 'esrd': 1.73},
-    '2-6y':   {'mild': 1.02, 'moderate': 1.28, 'severe': 1.74, 'esrd': 2.20},
-    '1-2y':   {'mild': 1.04, 'moderate': 1.29, 'severe': 1.72, 'esrd': 2.13},
-}
+# Correzione per la funzione renale (28/12/2026, scelta di Marcello): relazione continua di
+# Dvorchik B, et al. Antimicrob Agents Chemother 2004;48:2799-2807 (popPK su 282 soggetti,
+# Tabella 3): CL = 0,807 + 0,0514·(CrCl − 91,2)/10 L/h nel maschio a 37,2 °C, 0,269 L/h in
+# dialisi. Estrapolata a CrCl 0 dà 0,338 L/h, cioè una quota non renale del 42% (escrezione
+# urinaria immodificata 50–55%). Si applica come fattore moltiplicativo alla CL pediatrica
+# di Wei, come già si fa per la ciprofloxacina con la quota renale di Forrest:
+#   f(eGFR) = CL(eGFR)/CL(100), limitato a 1 (riferimento: funzione renale normale, 100
+#   mL/min/1,73 m²); vale 0,40 a eGFR 0, cioè quota renale del 60% al riferimento
+#   dialisi: f = 0,269/CL(100) = 0,32
+# Prima si usavano i rapporti di AUC della Tabella 4 di Ye L, et al. Front Pharmacol
+# 2022;13:838599, che nelle fasce moderata, grave ed ESRD vengono da simulazioni a q48h:
+# a parità di clearance l'AUC24 a q48h è più bassa, quindi quei rapporti sottostimavano la
+# riduzione di clearance dal 10 al 24%. Di Ye resta valida la Tabella 6 (regimi consigliati:
+# stessi mg/kg a q48h, dose ridotta solo in ESRD sotto i 7 anni).
+DVORCHIK = {'CL_mediana': 0.807, 'crcl_mediana': 91.2, 'pendenza_10': 0.0514,
+            'CL_dialisi': 0.269, 'egfr_rif': 100.0}
+# Tetto di eGFR oltre il quale la fascia dichiarata a mano prevale sul valore calcolato
+IRC_TETTO = {'Lieve (GFR 60-90)': 90.0, 'Moderata (GFR 30-60)': 60.0,
+             'Grave (GFR 15-30)': 30.0, 'ESRD (GFR <15)': 15.0}
 LIM = {'Vss': 5.90, 'CLren': 0.0226, 'CLnr': 0.158, 'CL_HD': 0.619,
        'omega_V1': 0.112, 'omega_knr': 0.0878, 'sigma': 0.085, 'peso_ref': 40.0}
 PD_DAPTO = {'AUC_MIC_staph': 666, 'AUC_MIC_entero': 143, 'Cmin_tox': 24.3}
 
 IRC_OPZIONI = ["Nessuna", "Lieve (GFR 60-90)", "Moderata (GFR 30-60)",
                "Grave (GFR 15-30)", "ESRD (GFR <15)"]
-IRC_MAP = {"Lieve (GFR 60-90)": 'mild', "Moderata (GFR 30-60)": 'moderate',
-           "Grave (GFR 15-30)": 'severe', "ESRD (GFR <15)": 'esrd'}
+
 
 
 def _banda_wei(gg):
@@ -70,12 +80,25 @@ def _banda_wei(gg):
     return '12-17y'
 
 
-def _banda_ye(banda_wei):
-    # Ye 2022 non ha fasce sotto 1 anno: 3–24 mesi → 1-2y (estrapolazione sotto l'anno)
-    return {'3-6m': '1-2y', '7-12m': '1-2y', '13-24m': '1-2y'}.get(banda_wei, banda_wei)
+def _cl_dvorchik(crcl):
+    """CL della daptomicina nell'adulto (L/h) in funzione della clearance della creatinina."""
+    d = DVORCHIK
+    return max(d['CL_mediana'] + d['pendenza_10'] * (crcl - d['crcl_mediana']) / 10.0, 0.0)
 
 
-def prior_dapto(sesso, gg, peso, crea, crrt, Sc, Qef, dialisi, **_):
+def fattore_renale_dapto(egfr, dialisi=False):
+    """Fattore moltiplicativo sulla CL della daptomicina (Dvorchik 2004), <= 1.
+
+    È il rapporto fra la CL dell'adulto all'eGFR del paziente e quella al riferimento
+    (100 mL/min/1,73 m²): la quota non renale, il 40%, resta anche a funzione nulla.
+    """
+    rif = _cl_dvorchik(DVORCHIK['egfr_rif'])
+    if dialisi:
+        return DVORCHIK['CL_dialisi'] / rif
+    return min(1.0, _cl_dvorchik(max(egfr, 0.0)) / rif)
+
+
+def prior_dapto(sesso, gg, peso, crea, crrt, Sc, Qef, dialisi, egfr=None, altezza=None, **_):
     eta = gg / 365.25
     note = []
     fuori = False
@@ -107,12 +130,27 @@ def prior_dapto(sesso, gg, peso, crea, crrt, Sc, Qef, dialisi, **_):
         if gg < 730:
             nome += " (dati originali: Bradley JS, et al. Pediatr Infect Dis J 2014;33:936-939)"
         t_inf = 1.0 if gg < 2190 else 0.5
-        if dialisi in IRC_MAP:
-            by = _banda_ye(b)
-            f = YE2022[by][IRC_MAP[dialisi]]
-            CL /= f
-            note.append(f"Correzione renale Ye 2022 (fascia {by}): CL ÷ {f:.2f}."
-                        + (" Fascia 1–2 anni applicata sotto l'anno (estrapolazione)." if gg < 365 else ""))
+        in_dialisi = dialisi in ("Emodialisi (HD)", "Dialisi Peritoneale (CCPD)")
+        eg = egfr
+        if eg is None and crea:
+            eg = renal.schwartz_bedside(altezza, crea, eta) if altezza else None
+        tetto = IRC_TETTO.get(dialisi)
+        if tetto is not None:
+            eg = tetto if eg is None else min(eg, tetto)
+        if in_dialisi:
+            # sotto i 12 anni il modello di Lim non si applica: resta il fattore della dialisi
+            f = fattore_renale_dapto(0, dialisi=True)
+            CL *= f
+            note.append(f"Dialisi fuori dalla fascia di Lim 2021 (12–17 anni): CL × {f:.2f} "
+                        f"(Dvorchik 2004, CL in dialisi 0,269 L/h). "
+                        f"Somministrare dopo la seduta di emodialisi.")
+        elif eg is not None and eg < DVORCHIK['egfr_rif']:
+            f = fattore_renale_dapto(eg)
+            CL *= f
+            note.append(f"Funzione renale: CL × {f:.2f} (eGFR {eg:.0f} mL/min/1,73 m², quota renale "
+                        f"60% da Dvorchik 2004, popPK adulto applicato per analogia)."
+                        + (f" Fascia dichiarata \"{dialisi}\": usato il tetto di {tetto:.0f}."
+                           if tetto is not None and eg == tetto else ""))
     else:
         clcr = renal.cockcroft_gault(eta, peso, crea, sesso) or 60.0
         CL = SORALUCE['CLNR'] + SORALUCE['CLR_theta'] * (clcr / SORALUCE['Clcr_ref'])
@@ -148,7 +186,8 @@ def prior_dapto(sesso, gg, peso, crea, crrt, Sc, Qef, dialisi, **_):
 #   V2 (centrale) = 26,5·BW/20; Q = 3,9·(BW/20)^0,75; V3 = 17,4·BW/20
 #   IIV solo su CL (ω 0,347); errore proporzionale 0,423. eGFR con Schwartz.
 HIRT = {'CL': 9.07, 'Vc': 26.5, 'Q': 3.9, 'Vp': 17.4, 'egfr_ref': 199.0, 'egfr_exp': 0.337,
-        'age_ref': 7.3, 'age_exp': 0.0828, 'omega': {'CL': 0.347}, 'sigma_prop': 0.423}
+        'age_ref': 7.3, 'age_exp': 0.0828, 'omega': {'CL': 0.347}, 'sigma_prop': 0.423,
+        'errore': 'lineare'}
 CIPRO_MODELLI = ['Hirt 2021 — pediatrico 0–18 anni (eGFR, età)', 'Rajagopalan 2003 — pediatrico 3 mesi–17 anni',
                  'Forrest 1993 — adulto acutamente malato']
 
@@ -168,8 +207,10 @@ def prior_cipro(sesso, gg, peso, crea, crrt, Sc, Qef, altezza=None, egfr=None, m
     fuori = False
     if modello is None:
         modello = CIPRO_MODELLI[2] if eta >= 18 else CIPRO_MODELLI[0]
+    errore = 'log'
     if modello.startswith('Hirt'):
         h = HIRT
+        errore = h.get('errore', 'log')
         fw = peso / 20.0
         eg = egfr if egfr else h['egfr_ref']
         CL = h['CL'] * fw ** 0.75 * (eg / h['egfr_ref']) ** h['egfr_exp'] * (max(eta, 0.01) / h['age_ref']) ** h['age_exp']
@@ -223,8 +264,8 @@ def prior_cipro(sesso, gg, peso, crea, crrt, Sc, Qef, altezza=None, egfr=None, m
         CLEC = Sc * Qef
         par['CL'] += CLEC
         note.append(f"CRRT: CL extracorporea = Sc × Qef = {CLEC:.3f} L/h aggiunta.")
-    return dict(par=par, omega=om, sigma_prop=sp, sigma_add=sa, t_inf=1.0, nome=nome,
-                note=note, fuori_range=fuori)
+    return dict(par=par, omega=om, sigma_prop=sp, sigma_add=sa, errore=errore, t_inf=1.0,
+                nome=nome, note=note, fuori_range=fuori)
 
 
 def _it(x, dec=1):
@@ -253,7 +294,8 @@ DALBA_MODELLI = {
         # Tabella 3 del paper: IIV CV% 36,21 / 44,27 / 130,46 / 62,34. Q resta fisso
         # (CV 130%, RSE 37%: non identificabile con campionamento sparso).
         'omega': {'CL': omega_da_cv(36.21), 'V1': omega_da_cv(44.27), 'V2': omega_da_cv(62.34)},
-        'sigma': 0.18,
+        # Tabella 3: b (proportional) = 0,18 (Monolix) -> errore proporzionale su scala lineare
+        'sigma': 0.18, 'errore': 'lineare',
         'nome': ("Cojutti PG, et al. Antimicrob Agents Chemother 2021;65(5):e02260-20 "
                  "(adulti, osteoarticolare, n=15; nessuna covariata nel modello finale)"),
     },
@@ -261,7 +303,8 @@ DALBA_MODELLI = {
         'CL': 0.0273, 'V1': 3.6, 'Q': 0.0225, 'V2': 6.4, 'allometria': True,
         'omega': {'CL': omega_da_cv(22.0), 'V1': omega_da_cv(17.3), 'Q': omega_da_cv(55.9),
                   'V2': omega_da_cv(30.1)},
-        'sigma': 0.144,
+        # Tabella 2: b, "Residual error (proportional)" = 0,144 -> scala lineare
+        'sigma': 0.144, 'errore': 'lineare',
         'nome': ("Baiardi G, et al. Antibiotics 2025;14:190 (adulti, n=30, ClCr>30 mL/min; "
                  "allometria, riferimento 70 kg assunto, mediana coorte 72 kg)"),
     },
@@ -408,6 +451,9 @@ def prior_amino(farmaco, modello, sesso, gg, peso, altezza, crea, crrt, Sc, Qef,
                 "[fibrosi cistica 0,5–17,9 anni]")
         note.append("Variabilità del modello molto bassa (pazienti FC stabili): il prior pesa molto; "
                     "fuori dalla FC usare il modello per analogia di classe.")
+        note.append("Q e Vper non sono scalati sul peso: il paper standardizza a 70 kg solo CL e Vc "
+                    "(Tabella 2 e Risultati). Sotto i 10 kg il compartimento periferico resta quello "
+                    "dell'adulto e la coda a 24 h è più alta.")
         if eta < 0.5 or eta > 18.5:
             fuori = True
             note.append("Età fuori dalla popolazione del modello (0,5–17,9 anni).")
@@ -420,6 +466,26 @@ def prior_amino(farmaco, modello, sesso, gg, peso, altezza, crea, crrt, Sc, Qef,
 
 
 VERIFICA = """
+Revisione completa dei modelli sulle fonti (28/12/2026)
+- Tipo di errore residuo corretto in: Hirt 2021 (proporzionale 0,423), Cojutti 2021
+  (Tabella 3, b proporzionale 0,18), Baiardi 2025 (Tabella 2, b proporzionale 0,144).
+  Prima erano trattati come log-normali.
+- Confermati: Llanos-Paez 2017 (prop. 27,5% + add. 0,04; parametri, FFM Al-Sallami, PMA in
+  settimane, BSV 16% e BOV 20,7% su CL, BSV V1 21,5%, V2 62,4%, Q senza IIV), Hennig 2008
+  (esponenziale 19%; Q e Vper non scalati sul peso, come nel paper), Rajagopalan 2003
+  (combinato), Soraluce 2018 (additivo su scala log), Ye 2022 (Tabella 4 riga per riga),
+  Baiardi 2025 e Cojutti 2021 (parametri e IIV).
+- Da chiarire sui PDF: tipo di errore di Forrest 1993 (0,15) e di Lim 2021 (8,5%);
+  IIV per parametro di Rajagopalan 2003 (assunte); V e residuo di Wei 2020 (assunti);
+  residuo di Alhadab 2018 (il paper stampa 2,28% CV, probabile refuso: resta assunto
+  25% + 0,5 mg/L).
+- Daptomicina, correzione renale rifatta (scelta di Marcello del 28/12/2026): relazione
+  continua di Dvorchik 2004 sull'eGFR al posto dei rapporti di AUC della Tabella 4 di Ye 2022,
+  che venivano da simulazioni a q48h e sottostimavano la riduzione di clearance. Nel prior la
+  CL scende fino al 35% nei 12–17 anni con funzione renale grave o ESRD, resta pressoché
+  invariata sotto i 7 anni. Aggiunto il fattore della dialisi sotto i 12 anni, dove il modello
+  di Lim non si applica e prima non c'era alcuna correzione.
+
 Verifica dei parametri sulle fonti primarie (26/10/2026)
 - Lim 2021: CLren 22,6, CLnr 158, CL_HD 619 mL/h, Vss 5,9 L, BSV V1 11,2%, knr 8,78%,
   errore 8,5%: coincidono con la tabella del paper (PMC7887886).

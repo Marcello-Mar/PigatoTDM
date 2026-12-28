@@ -355,10 +355,10 @@ def render():
 
 
 def _prior(farmaco, sesso, gg, peso, altezza, crea, eg_sett, eg, crrt, Sc, Qef, dialisi, modello):
+    egv = eg['valore'] if eg else None
     if farmaco == 'Daptomicina':
-        return models.prior_dapto(sesso, gg, peso, crea, crrt, Sc, Qef, dialisi)
+        return models.prior_dapto(sesso, gg, peso, crea, crrt, Sc, Qef, dialisi, egfr=egv, altezza=altezza)
     if farmaco == 'Ciprofloxacina':
-        egv = eg['valore'] if eg else None
         return models.prior_cipro(sesso, gg, peso, crea, crrt, Sc, Qef, altezza=altezza, egfr=egv, modello=modello)
     if farmaco == 'Dalbavancina':
         return models.prior_dalba(peso, modello)

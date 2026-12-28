@@ -23,9 +23,14 @@ mosteller <- function(peso, h) if (is.null(h)) NA else sqrt(peso * h / 3600)
 # ---- daptomicina
 WEI <- list(`3-6m` = c(19.7, 5.5, 0.17), `7-12m` = c(19.6, 5.8, 0.17), `13-24m` = c(21.8, 3.0, 0.11),
             `2-6y` = c(20.0, 6.1, 0.11), `7-11y` = c(17.0, 5.7, 0.11), `12-17y` = c(11.0, 2.1, 0.11))
-YE <- rbind(`12-17y` = c(0.98, 1.08, 1.24, 1.33), `7-11y` = c(1.00, 1.19, 1.49, 1.73),
-            `2-6y` = c(1.02, 1.28, 1.74, 2.20), `1-2y` = c(1.04, 1.29, 1.72, 2.13))
-colnames(YE) <- c("Lieve", "Moderata", "Grave", "ESRD")
+# Dvorchik 2004 (Tab. 3): CL = 0,807 + 0,0514*(CrCl - 91,2)/10 L/h; dialisi 0,269 L/h
+cl_dvorchik <- function(crcl) max(0.807 + 0.0514 * (crcl - 91.2) / 10, 0)
+f_renale <- function(egfr, dialisi = FALSE) {
+  rif <- cl_dvorchik(100)
+  if (dialisi) return(0.269 / rif)
+  min(1, cl_dvorchik(max(egfr, 0)) / rif) }
+TETTO <- c("Lieve" = 90, "Moderata" = 60, "Grave" = 30, "ESRD" = 15)
+schwartz <- function(h, scr, eta) if (is.null(h) || is.null(scr)) NA else 0.413 * h / scr
 prior_dapto <- function(cv) {
   gg <- cv$gg; peso <- cv$peso; eta <- gg / 365.25; dia <- nz(cv$dialisi, "Nessuna")
   if (gg >= 4380 && gg < 6570 && grepl("HD|CCPD", dia)) {          # Lim 2021, scalato a 40 kg
@@ -37,10 +42,13 @@ prior_dapto <- function(cv) {
          if (g < 2190) "2-6y" else if (g < 4380) "7-11y" else "12-17y"
     p <- WEI[[b]]
     cl <- p[1] * peso / 1000
-    cat_ye <- sub(" .*", "", dia)
-    if (cat_ye %in% colnames(YE)) {
-      by <- if (b %in% c("3-6m", "7-12m", "13-24m")) "1-2y" else b
-      cl <- cl / YE[by, cat_ye]
+    cat <- sub(" .*", "", dia)
+    if (grepl("HD|CCPD", dia)) {
+      cl <- cl * f_renale(0, dialisi = TRUE)      # dialisi sotto i 12 anni: Lim non si applica
+    } else {
+      eg <- if (!is.null(cv$egfr)) cv$egfr else schwartz(cv$altezza, cv$crea, eta)
+      if (cat %in% names(TETTO)) eg <- if (is.na(eg)) TETTO[[cat]] else min(eg, TETTO[[cat]])
+      if (!is.na(eg) && eg < 100) cl <- cl * f_renale(eg)
     }
     r <- list(CL = cl, V1 = p[3] * peso, wCL = w_cv(100 * p[2] / p[1]), wV = 0.25, sig = 0.12,
               tinf = if (gg < 2190) 1 else 0.5)

@@ -3,8 +3,9 @@
 # aminoglicosidi. Per caso legge dal JSON: prior (CL, V1, Q, V2), omega (SD log; 0 = fisso),
 # sigma_prop, sigma_add, storia delle dosi, livelli, finestra per AUC24/Cmin.
 # Errore residuo:
-#   sigma_add = 0 -> additivo su scala log (DV = CP*exp(EPS(2)); log_transformation di mapbayr)
+#   errore = "lineare" -> proporzionale su scala lineare (DV = CP*(1+EPS(1)))
 #   sigma_add > 0 -> combinato su scala lineare, var = (sp*pred)^2 + sa^2 (come PIGATO)
+#   altrimenti -> additivo su scala log (DV = CP*exp(EPS(2)); log_transformation di mapbayr)
 # OMEGA e SIGMA come varianze. AUC per integrazione (compartimento AUC).
 #
 # Uso: Rscript mapbayr_2cmt.R casi.json risultati.csv
@@ -51,6 +52,7 @@ $SET rtol = 1e-10, atol = 1e-12, maxsteps = 1e7
 '
 mod_log <- mcode("pk2_log", sub("ERRORE", "double DV = CP * exp(EPS(2));", base), quiet = TRUE)
 mod_cmb <- mcode("pk2_cmb", sub("ERRORE", "double DV = CP * (1 + EPS(1)) + EPS(2);", base), quiet = TRUE)
+mod_lin <- mcode("pk2_lin", sub("ERRORE", "double DV = CP * (1 + EPS(1));", base), quiet = TRUE)
 
 ev_df <- function(dosi) do.call(rbind, lapply(dosi, function(s)
   data.frame(ID = 1, time = s$ore, evid = 1, cmt = 1, amt = s$dose, rate = s$dose / s$tinf,
@@ -63,6 +65,8 @@ for (cs in casi) {
   om <- sapply(names(tv), function(k) if (is.null(cs$omega[[k]])) 0 else cs$omega[[k]])
   if (cs$sigma_add > 0) {
     mod <- mod_cmb %>% smat(dmat(cs$sigma_prop^2, cs$sigma_add^2))
+  } else if (identical(cs$errore, "lineare")) {
+    mod <- mod_lin %>% smat(dmat(cs$sigma_prop^2, 0))
   } else {
     mod <- mod_log %>% smat(dmat(0, cs$sigma_prop^2))
   }

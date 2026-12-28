@@ -21,9 +21,10 @@ def regime(n, tau, dose, tinf, t0=0.0):
 
 # Ogni caso: covariate PIGATO, storia delle dosi, livelli (ore dalla prima dose, mg/L)
 C = []
-def caso(id, descr, sesso, gg, peso, crea, storia, livelli, dialisi="Nessuna", crrt=False, Sc=0.2, Qef=2.0):
+def caso(id, descr, sesso, gg, peso, crea, storia, livelli, dialisi="Nessuna", crrt=False, Sc=0.2, Qef=2.0,
+         altezza=None, egfr=None):
     C.append(dict(id=id, descr=descr, sesso=sesso, gg=gg, peso=peso, crea=crea, dialisi=dialisi,
-                  crrt=crrt, Sc=Sc, Qef=Qef, storia=storia, livelli=livelli))
+                  crrt=crrt, Sc=Sc, Qef=Qef, storia=storia, livelli=livelli, altezza=altezza, egfr=egfr))
 
 # --- Wei 2020, bande d'età, funzione renale normale
 caso('D01', 'Wei 3-6m, 4 mesi 6 kg, 12 mg/kg/24h, 1 valle', 'Maschio', 120, 6.0, 0.25,
@@ -42,16 +43,24 @@ caso('D07', 'Età < 91 gg (2 mesi, 4,5 kg): estrapolazione 3-6m, fuori range', '
      regime(2, 24, 54, 1.0), [{'ore': 47.5, 'conc': 3.0}])
 caso('D08', 'Bordo di banda: 2190 gg esatti (t_inf passa a 0,5 h)', 'Maschio', 2190, 19.0, 0.40,
      regime(3, 24, 228, 0.0), [{'ore': 49.0, 'conc': 80.0}])
-# --- Correzione renale Ye 2022
-caso('D09', 'Ye moderata, 5 anni 18 kg', 'Femmina', 1826, 18.0, 0.9,
+# --- Correzione renale continua (Dvorchik 2004)
+caso('D09', 'Fascia moderata, 5 anni 18 kg', 'Femmina', 1826, 18.0, 0.9,
      regime(3, 24, 216, 0.5), [{'ore': 71.5, 'conc': 14.0}], dialisi="Moderata (GFR 30-60)")
-caso('D10', 'Ye ESRD, 10 anni 30 kg, q48h, 2 livelli', 'Maschio', 3652, 30.0, 5.0,
+caso('D10', 'Fascia ESRD, 10 anni 30 kg, q48h, 2 livelli', 'Maschio', 3652, 30.0, 5.0,
      regime(3, 48, 210, 0.5), [{'ore': 97.0, 'conc': 75.0}, {'ore': 143.5, 'conc': 16.0}],
      dialisi="ESRD (GFR <15)")
-caso('D11', 'Ye grave sotto l\'anno (8 mesi 8 kg, fascia 1-2y estrapolata)', 'Maschio', 243, 8.0, 0.8,
+caso('D11', 'Fascia grave, 8 mesi 8 kg', 'Maschio', 243, 8.0, 0.8,
      regime(2, 24, 96, 1.0), [{'ore': 47.0, 'conc': 9.0}], dialisi="Grave (GFR 15-30)")
-caso('D12', 'Ye lieve, 14 anni 50 kg', 'Femmina', 5113, 50.0, 0.9,
+caso('D12', 'Fascia lieve, 14 anni 50 kg', 'Femmina', 5113, 50.0, 0.9,
      regime(3, 24, 350, 0.5), [{'ore': 50.0, 'conc': 60.0}], dialisi="Lieve (GFR 60-90)")
+caso('D25', 'eGFR 45 calcolato, nessuna fascia dichiarata (correzione continua)', 'Maschio', 2922, 25.0, 1.1,
+     regime(3, 24, 225, 0.5), [{'ore': 71.5, 'conc': 18.0}], altezza=122.0, egfr=45.0)
+caso('D26', 'eGFR 22 calcolato sotto il tetto della fascia grave: prevale il valore calcolato',
+     'Femmina', 4383, 38.0, 2.2, regime(3, 24, 266, 0.5), [{'ore': 71.0, 'conc': 30.0}],
+     dialisi="Grave (GFR 15-30)", altezza=148.0, egfr=22.0)
+caso('D27', 'Emodialisi a 8 anni, fuori dalla fascia di Lim', 'Maschio', 2922, 24.0, 4.5,
+     regime(3, 48, 240, 0.5), [{'ore': 97.0, 'conc': 60.0}, {'ore': 143.0, 'conc': 22.0}],
+     dialisi="Emodialisi (HD)", altezza=120.0, egfr=10.0)
 # --- Lim 2021 (adolescenti HD/CCPD)
 caso('D13', 'Lim HD, 14 anni 45 kg, q48h, 2 livelli', 'Maschio', 5113, 45.0, 6.0,
      regime(3, 48, 315, 0.5), [{'ore': 96.75, 'conc': 95.0}, {'ore': 143.0, 'conc': 30.0}],
@@ -110,7 +119,8 @@ def metriche_app(par, storia, t_inf):
 
 out, righe = [], []
 for c in C:
-    pr = models.prior_dapto(c['sesso'], c['gg'], c['peso'], c['crea'], c['crrt'], c['Sc'], c['Qef'], c['dialisi'])
+    pr = models.prior_dapto(c['sesso'], c['gg'], c['peso'], c['crea'], c['crrt'], c['Sc'], c['Qef'], c['dialisi'],
+                            egfr=c.get('egfr'), altezza=c.get('altezza'))
     t_inf = pr['t_inf']
     # tinf effettivo per dose (0 → predefinito del modello), esplicitato per R
     storia = [{**s, 'tinf': s['tinf'] if s['tinf'] > 0 else t_inf} for s in c['storia']]

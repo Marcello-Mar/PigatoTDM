@@ -15,7 +15,8 @@ for farm, js, cs in [('Daptomicina', 'dapto/casi_dapto.json', 'dapto/mapbayr_dap
         r = R[c['id']]; cv = c['cov']; nome = c['modello']
         if farm == 'Daptomicina':
             chiamata = dict(funzione='prior_dapto', args=dict(sesso=cv['sesso'], gg=cv['gg'], peso=cv['peso'], crea=cv['crea'],
-                            crrt=cv['crrt'], Sc=cv['Sc'], Qef=cv['Qef'], dialisi=cv['dialisi']))
+                            crrt=cv['crrt'], Sc=cv['Sc'], Qef=cv['Qef'], dialisi=cv['dialisi'],
+                            egfr=cv.get('egfr'), altezza=cv.get('altezza')))
         elif farm == 'Ciprofloxacina':
             mod = CIP[nome.split(' ')[0].replace(',', '')]
             chiamata = dict(funzione='prior_cipro', args=dict(sesso=cv['sesso'], gg=cv['gg'], peso=cv['peso'], crea=cv['crea'],
