@@ -47,3 +47,12 @@ Riferimento per i test di regressione:
   I test sono in tests/test_verifica_mapbayr.py.
 
 Requisiti R: install.packages(c("mrgsolve", "mapbayr", "jsonlite")); serve un compilatore C++ (Rtools su Windows).
+
+Riferimento renale della daptomicina ed eGFR di Hirt (28/12/2026, seconda revisione):
+  egfr_atteso_eta usa ora i parametri del modello finale di Rhodin 2009 con esponente 3/4
+  (121,2 mL/min per 70 kg, TM50 47,7 settimane, Hill 3,40) e li indicizza per 1,73 m²;
+  senza altezza la correzione renale non viene applicata. Il ramo Hirt della ciprofloxacina
+  ricalcola l'eGFR con la formula di Schwartz del 1976 (k 0,55), che è quella citata
+  dall'articolo. Casi rigenerati: dapto 29 (CL e V ≤ 0,0001%, AUC24 ≤ 0,0131%) e cipro 21
+  (CL ≤ 0,0004%, V1 ≤ 0,0007%, AUC24 ≤ 0,0261%, Cmin ≤ 0,0758%); prior, omega e sigma
+  ricalcolati in R identici in tutti i casi.

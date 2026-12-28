@@ -39,6 +39,20 @@ def schwartz_bedside(altezza_cm, scr_mgdl, eta_anni):
     return 0.413 * altezza_cm / scr_mgdl
 
 
+# Schwartz GJ, et al. Pediatrics 1976;58:259-263 (formula originale, creatinina con metodo di
+# Jaffé): eGFR = k × altezza(cm)/creatinina(mg/dL), k = 0,55. Serve al modello di ciprofloxacina
+# di Hirt 2021, che cita esplicitamente questa formula e non quella rivista del 2009. Le k per
+# fascia d'età di uso comune (0,45 nel lattante, 0,7 nel maschio adolescente) vengono da lavori
+# successivi e Hirt non dice quale abbia usato: qui si tiene 0,55 per tutte le età.
+SCHWARTZ_1976_K = 0.55
+
+
+def schwartz_1976(altezza_cm, scr_mgdl, k=SCHWARTZ_1976_K):
+    if not (altezza_cm and scr_mgdl):
+        return None
+    return k * altezza_cm / scr_mgdl
+
+
 def ckid_u25(altezza_cm, scr_mgdl, eta_anni, sesso):
     if not (altezza_cm and scr_mgdl and eta_anni is not None) or not (1 <= eta_anni <= 25):
         return None
@@ -282,12 +296,19 @@ def pma_settimane(eta_giorni, eg_sett=None):
 
 
 # Rhodin MM, et al. Pediatr Nephrol 2009;24:67-76: maturazione del filtrato glomerulare in
-# funzione dell'età postmestruale, metà maturazione a 55,4 settimane, coefficiente di Hill 3,33,
-# asintoto adulto 112 mL/min per 70 kg (≈ 1,73 m²). La stessa funzione è usata nel modello
-# Llanos-Paez per la gentamicina.
-GFR_MATURO = 112.0
-GFR_PMA50 = 55.4
-GFR_HILL = 3.33
+# funzione dell'età postmestruale. Il modello finale, con esponente allometrico fissato a 3/4,
+# dà GFR maturo 121,2 mL/min per 70 kg (IC 95% 117–125), metà maturazione a 47,7 settimane
+# (45,1–50,5) e coefficiente di Hill 3,40 (3,03–3,80). Con questi valori il GFR a un anno di età
+# postnatale è il 90,3% dell'adulto, come scrive l'articolo.
+# ATTENZIONE: la terna 112 / 55,4 / 3,33, usata nel modello Llanos-Paez per la gentamicina
+# (models._llanos_paez), appartiene a una parametrizzazione con esponente del peso 0,632 e non
+# va mescolata con l'esponente 3/4: con 3/4 sottostima il GFR del 34% nel neonato a termine.
+# Verifica del 28/12/2026: quella terna compare nella Tabella I di Wu et al. AAPS J 2022
+# (modelli di maturazione del GFR), attribuita a Rhodin, insieme all'esponente 0,632.
+GFR_MATURO = 121.2      # mL/min per 70 kg di peso, esponente allometrico 3/4
+GFR_PMA50 = 47.7        # settimane di età postmestruale
+GFR_HILL = 3.40
+GFR_ESPONENTE = 0.75
 
 
 def maturazione_gfr(eta_giorni, eg_sett=None):
@@ -296,6 +317,25 @@ def maturazione_gfr(eta_giorni, eg_sett=None):
     return pma ** GFR_HILL / (GFR_PMA50 ** GFR_HILL + pma ** GFR_HILL)
 
 
-def egfr_atteso_eta(eta_giorni, eg_sett=None):
-    """eGFR fisiologico atteso per l'età (mL/min/1,73 m²): 28 a termine, 71 a 6 mesi, 93 a 1 anno."""
+def egfr_atteso_eta(eta_giorni, eg_sett=None, peso=None, altezza=None):
+    """eGFR fisiologico atteso per l'età, in mL/min/1,73 m², oppure None.
+
+    Rhodin standardizza il GFR per 70 kg di peso con esponente 3/4, non per 1,73 m² di
+    superficie corporea: il valore va riportato alla scala indicizzata (× 1,73/BSA di
+    Mosteller) prima di confrontarlo con un eGFR stimato dalla creatinina. Senza peso e
+    altezza la conversione non è possibile e la funzione restituisce None: confrontare le
+    due scale darebbe un riferimento troppo alto nel bambino piccolo (53 invece di 42
+    mL/min/1,73 m² in un lattante di un mese da 3,2 kg) e quindi una riduzione spuria
+    della clearance. Con la conversione: 38 mL/min/1,73 m² nel neonato a termine di 3,5 kg,
+    79 a 6 mesi, 97 a 1 anno, 103 nel bambino grande.
+    """
+    bsa = bsa_mosteller(peso, altezza)
+    if not bsa:
+        return None
+    gfr = GFR_MATURO * maturazione_gfr(eta_giorni, eg_sett)
+    return gfr * (peso / 70.0) ** GFR_ESPONENTE * 1.73 / bsa
+
+
+def gfr_maturo_70kg(eta_giorni, eg_sett=None):
+    """GFR atteso per l'età in mL/min per 70 kg (scala di Rhodin, non indicizzata)."""
     return GFR_MATURO * maturazione_gfr(eta_giorni, eg_sett)

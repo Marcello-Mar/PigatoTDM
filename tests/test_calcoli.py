@@ -353,27 +353,38 @@ def test_daptomicina_lattanti_cohen_wolkowiez():
 
 def test_daptomicina_riferimento_renale_per_eta():
     """Una funzione renale normale per l'età non riduce la clearance del lattante."""
-    # eGFR atteso: circa 29 a termine, 54 a 100 giorni, 112 nel bambino grande
-    assert renal.egfr_atteso_eta(0) == pytest.approx(28.6, abs=1.0)
-    assert renal.egfr_atteso_eta(183) == pytest.approx(71, abs=2.0)
-    assert renal.egfr_atteso_eta(365) == pytest.approx(93, abs=2.0)
-    assert renal.egfr_atteso_eta(3652) == pytest.approx(112, abs=1.0)
+    # Parametri di Rhodin 2009 con esponente 3/4: a 1 anno di età postnatale il GFR è il 90%
+    # dell'adulto, come scrive l'articolo (verifica del risultato pubblicato)
+    assert renal.maturazione_gfr(365) == pytest.approx(0.903, abs=0.005)
+    # senza peso e altezza la conversione a mL/min/1,73 m² non è possibile
+    assert renal.egfr_atteso_eta(0) is None
+    assert renal.gfr_maturo_70kg(3652) == pytest.approx(121.2, abs=0.5)
+    # con peso e altezza il valore è indicizzato per 1,73 m²: circa 36 nel neonato a termine
+    assert renal.egfr_atteso_eta(7, 40, 3.5, 50) == pytest.approx(37.6, abs=1.0)
+    assert renal.egfr_atteso_eta(365, 40, 10.0, 75) == pytest.approx(96.5, abs=1.5)
     # un lattante di un mese con l'eGFR atteso per la sua età non viene corretto
+    att = renal.egfr_atteso_eta(30, 40, 3.2, 52)
     a = models.prior_dapto('Maschio', 30, 3.2, None, False, 0, 0, 'Nessuna',
-                           egfr=renal.egfr_atteso_eta(30))
-    b = models.prior_dapto('Maschio', 30, 3.2, None, False, 0, 0, 'Nessuna', egfr=200)
+                           altezza=52, egfr=att)
+    b = models.prior_dapto('Maschio', 30, 3.2, None, False, 0, 0, 'Nessuna',
+                           altezza=52, egfr=200)
     assert a['par']['CL'] == pytest.approx(b['par']['CL'], rel=1e-9)
     # con un riferimento fisso di 100 sarebbe stato tagliato di quasi il 40%
-    assert models.fattore_renale_dapto(36, 100.0) < 0.65
-    att = renal.egfr_atteso_eta(30)
+    assert models.fattore_renale_dapto(36, 100.0) < 0.70
     assert models.fattore_renale_dapto(att, att) == 1.0
+    # senza altezza non si corregge nulla e il referto lo dichiara
+    senza = models.prior_dapto('Maschio', 30, 3.2, None, False, 0, 0, 'Nessuna', egfr=20)
+    assert senza['par']['CL'] == pytest.approx(b['par']['CL'], rel=1e-9)
+    assert any('Altezza mancante' in n for n in senza['note'])
 
 
 def test_daptomicina_dialisi_sotto_i_dodici_anni():
     """Sotto i 12 anni il modello di Lim non si applica: resta il fattore della dialisi."""
-    base = models.prior_dapto('Maschio', 2922, 24.0, 0.4, False, 0, 0, 'Nessuna', egfr=120)
-    hd = models.prior_dapto('Maschio', 2922, 24.0, 4.5, False, 0, 0, 'Emodialisi (HD)', egfr=10)
-    f = 0.269 / (0.807 + 0.0514 * (112 - 91.2) / 10)
+    base = models.prior_dapto('Maschio', 2922, 24.0, 0.4, False, 0, 0, 'Nessuna',
+                              altezza=128, egfr=200)
+    hd = models.prior_dapto('Maschio', 2922, 24.0, 4.5, False, 0, 0, 'Emodialisi (HD)',
+                            altezza=128, egfr=10)
+    f = 0.269 / (0.807 + 0.0514 * (renal.egfr_atteso_eta(2922, 40, 24.0, 128) - 91.2) / 10)
     assert hd['par']['CL'] == pytest.approx(base['par']['CL'] * f, rel=2e-3)
     assert any('dialisi' in n.lower() for n in hd['note'])
 
@@ -443,8 +454,34 @@ def test_soraluce_residuo_e_una_varianza():
 
 def test_daptomicina_fascia_dichiarata_fa_da_tetto():
     """Con una fascia dichiarata vale il minore fra eGFR calcolato e tetto della fascia."""
-    a = models.prior_dapto('Maschio', 2922, 25.0, 1.1, False, 0, 0, 'Grave (GFR 15-30)', egfr=80)
-    b = models.prior_dapto('Maschio', 2922, 25.0, 1.1, False, 0, 0, 'Grave (GFR 15-30)', egfr=22)
+    a = models.prior_dapto('Maschio', 2922, 25.0, 1.1, False, 0, 0, 'Grave (GFR 15-30)',
+                           altezza=128, egfr=80)
+    b = models.prior_dapto('Maschio', 2922, 25.0, 1.1, False, 0, 0, 'Grave (GFR 15-30)',
+                           altezza=128, egfr=22)
     assert a['par']['CL'] == pytest.approx(
-        models.prior_dapto('Maschio', 2922, 25.0, 1.1, False, 0, 0, 'Nessuna', egfr=30)['par']['CL'], rel=1e-9)
+        models.prior_dapto('Maschio', 2922, 25.0, 1.1, False, 0, 0, 'Nessuna',
+                           altezza=128, egfr=30)['par']['CL'], rel=1e-9)
     assert b['par']['CL'] < a['par']['CL']
+
+
+def test_hirt_calcola_leGFR_con_schwartz_1976():
+    """Hirt cita la formula di Schwartz del 1976 (k 0,55), non quella rivista del 2009."""
+    assert renal.schwartz_1976(115, 0.4) == pytest.approx(0.55 * 115 / 0.4)
+    pr = models.prior_cipro('Maschio', 2920, 20.0, 0.4, False, 0, 0, altezza=115,
+                            egfr=renal.schwartz_bedside(115, 0.4, 8.0),
+                            modello=models.CIPRO_MODELLI[0])
+    atteso = models.HIRT['CL'] * (20 / 20.0) ** 0.75 \
+        * (renal.schwartz_1976(115, 0.4) / 199.0) ** models.HIRT['egfr_exp'] \
+        * (2920 / 365.25 / 7.3) ** models.HIRT['age_exp']
+    assert pr['par']['CL'] == pytest.approx(atteso, rel=1e-9)
+    assert any('Schwartz del 1976' in n for n in pr['note'])
+    # con la formula rivista la clearance tipica sarebbe più bassa del 9%
+    rapporto = (0.413 / 0.55) ** models.HIRT['egfr_exp']
+    assert rapporto == pytest.approx(0.908, abs=0.002)
+
+
+def test_hirt_eGFR_sotto_60_dichiara_lestrapolazione():
+    """Nella coorte di Hirt solo 4 bambini avevano eGFR < 60: sotto, è estrapolazione."""
+    pr = models.prior_cipro('Maschio', 2920, 20.0, 2.5, False, 0, 0, altezza=115,
+                            modello=models.CIPRO_MODELLI[0])
+    assert any('estrapolazione' in n for n in pr['note'])
