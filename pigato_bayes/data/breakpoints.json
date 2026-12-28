@@ -340,6 +340,11 @@
    "pkpd": {
     "S": 0.5,
     "R": 1
+   },
+   "enterococcus": {
+    "S": 4,
+    "R": 4,
+    "nota": "solo cistite non complicata: EUCAST non dà breakpoint per le infezioni sistemiche da enterococco"
    }
   },
   "ciprofloxacin": {
@@ -370,6 +375,16 @@
    "pkpd": {
     "S": 0.25,
     "R": 0.5
+   },
+   "cons": {
+    "S": null,
+    "R": 2,
+    "nota": "breakpoint tra parentesi (basato su ECOFF: evitare di riportare S o I, vedi nota 12 EUCAST)"
+   },
+   "enterococcus": {
+    "S": 4,
+    "R": 4,
+    "nota": "solo cistite non complicata: EUCAST non dà breakpoint per le infezioni sistemiche da enterococco"
    }
   },
   "fosfomycin": {
@@ -482,6 +497,11 @@
    "pkpd": {
     "S": 0.5,
     "R": 0.5
+   },
+   "cons": {
+    "S": 2,
+    "R": 2,
+    "nota": "breakpoint tra parentesi (basato su ECOFF: evitare di riportare S o I, vedi nota 12 EUCAST)"
    }
   },
   "amikacin": {
@@ -506,6 +526,11 @@
    "pkpd": {
     "S": 1,
     "R": 1
+   },
+   "cons": {
+    "S": 16,
+    "R": 16,
+    "nota": "breakpoint tra parentesi (basato su ECOFF: evitare di riportare S o I, vedi nota 12 EUCAST)"
    }
   },
   "tobramycin": {
@@ -530,6 +555,11 @@
    "pkpd": {
     "S": 0.5,
     "R": 0.5
+   },
+   "cons": {
+    "S": 2,
+    "R": 2,
+    "nota": "breakpoint tra parentesi (basato su ECOFF: evitare di riportare S o I, vedi nota 12 EUCAST)"
    }
   },
   "colistin": {
