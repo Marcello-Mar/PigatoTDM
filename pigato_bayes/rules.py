@@ -4,7 +4,9 @@ Regole di interpretazione per il modulo referti (32 farmaci di tdm_data.json).
 Le soglie numeriche vengono da tdm_data.json (Gatti et al. Crit Care
 2022;26:178; Gatti & Pea, Expert Rev Clin Pharmacol 2023;16:1035, programma
 ECPA, più le sintesi per agente citate in 'src'). Qui sono solo tradotte in
-fasce eseguibili. La proposta è sempre un suggerimento: l'operatore la
+fasce eseguibili. Le percentuali di aumento e riduzione vengono dalla tabella 1
+di Gatti 2022: Gatti & Pea 2023 pubblica solo target e soglie di tossicità, e
+non va citata per gli aggiustamenti di dose. La proposta è sempre un suggerimento: l'operatore la
 conferma o la modifica prima di generare il referto.
 
 Tipi di regola
@@ -47,7 +49,8 @@ REGOLE = {
     'ceftazidime': {'tipo': 'css', 'analita': 'ceftazidima', 'tox': 78, 'tox_css': 78, 'tox_debole': True,
                     'tox_txt': 'neurotossicità', 'tox_fonte': ('tox_caz',),
                     'tox_nota': 'Soglia proposta da un\'analisi ROC su casi pubblicati (Vanneste 2024), '
-                                'non validata in modo prospettico.'},
+                                'non validata in modo prospettico. La tabella 1 di Gatti & Pea 2023 accorpa '
+                                'ceftazidima e cefepime, ma nel testo i 36 mg/L valgono solo per il cefepime.'},
     'cefepime': {'tipo': 'css', 'analita': 'cefepime', 'tox': 36, 'tox_css': 63,
                  'tox_txt': 'neurotossicità', 'tox_fonte': ('tox_fep_lau', 'tox_fep_hardi'),
                  'tox_nota': 'Cmin 36 mg/L in somministrazione intermittente (Lau 2020; eventi già sopra '
@@ -160,6 +163,9 @@ REGOLE = {
     'daptomycin': {'tipo': 'auc', 'analita': 'daptomicina', 'auc': (666, 939), 'auc_mic_min': 666, 'tox_valle': 24.3,
                    'tox_auc': 939, 'tox_txt': 'rialzo del CPK e miopatia, polmonite eosinofila',
                    'tox_fonte': ('dapto_cpk', 'dapto_auc'),
+                   'assunto': 'limite superiore 939 mg·h/L: proposto da Garreau 2023, che non ne pubblica la '
+                              'derivazione; non compare in Bhavnani 2010, dove la soglia è una Cmin (24,3 mg/L). '
+                              'Il limite inferiore 666 corrisponde ad AUC24/MIC 666 alla MIC 1 mg/L.',
                    'nota': 'AUC24/MIC ≥ 666 (S. aureus); E. faecium fAUC/MIC 27–143. '
                            'Per la stima bayesiana usare il modulo dedicato.'},
     # ---------------- aminoglicosidi ----------------
@@ -183,8 +189,10 @@ REGOLE = {
                       'tox_nd': True},
     # ---------------- altri ----------------
     'fosfomycin': {'tipo': 'fauc', 'analita': 'fosfomicina', 'fu': 1.0, 'tox_nd': True,
-                   'assunto': 'nessun limite superiore di fAUC24/MIC pubblicato: la regola non propone riduzioni. '
-                              'I target vengono dal modello murino di Lepak 2017 (stasi e 1 log di uccisione).',
+                   'assunto': 'oltre il target di S. aureus (20–75) nessun limite superiore di fAUC24/MIC è '
+                              'pubblicato: la regola non propone riduzioni. I target sono quelli della tabella 3 '
+                              'di Gatti & Pea 2023, ricavati dal modello murino di Lepak 2017 (stasi e 1 log di '
+                              'uccisione).',
                    'target_per_gruppo': {'s_aureus': (20, 75), 'enterobacterales': (83.3, None),
                                          'p_aeruginosa': (40.8, None)}},
     'sulfamethoxazole-trimethoprim': {'tipo': 'smx', 'analita': 'cotrimossazolo',
