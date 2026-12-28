@@ -378,6 +378,69 @@ def test_daptomicina_dialisi_sotto_i_dodici_anni():
     assert any('dialisi' in n.lower() for n in hd['note'])
 
 
+def test_lim_errore_proporzionale_su_scala_lineare():
+    """Lim 2021 dichiara "Proportional error, plasma" 8,5%: errore su scala lineare."""
+    pr = models.prior_dapto('Maschio', 5113, 45.0, 6.0, False, 0, 0, 'Emodialisi (HD)')
+    assert pr['errore'] == 'lineare'
+    assert pr['sigma_prop'] == pytest.approx(0.085)
+    assert pr['sigma_add'] == 0.0
+
+
+def test_volumi_daptomicina_pediatrica_sono_i_vss_pubblicati():
+    """Vss di Bradley 2014 (3-24 mesi) e Abdel-Rahman 2008 (2-17 anni), non più assunti."""
+    attesi = {'3-6m': 0.1277, '7-12m': 0.1349, '13-24m': 0.1217,
+              '2-6y': 0.13, '7-11y': 0.12, '12-17y': 0.11}
+    for banda, v in attesi.items():
+        assert models.WEI[banda]['V'] == pytest.approx(v)
+    pr = models.prior_dapto('Maschio', 300, 8.5, 0.3, False, 0, 0, 'Nessuna', egfr=90)
+    assert pr['par']['V1'] == pytest.approx(0.1349 * 8.5)
+    assert any('Vss pubblicato' in n for n in pr['note'])
+
+
+def test_rajagopalan_riproduce_la_tabella_v():
+    """Tabella V: dose EV per AUC 13 mg·h/L per intervallo, calcolata come CL x AUC."""
+    tabella = [(0.5, 7.5, 67.1), (2, 12.3, 104.5), (6, 20.5, 181.5),
+               (10, 32.3, 294.6), (14, 50.0, 464.3)]
+    modello = 'Rajagopalan 2003 — pediatrico 3 mesi–17 anni'
+    for eta, peso, dose in tabella:
+        pr = models.prior_cipro('Maschio', round(eta * 365.25), peso, 0.4, False, 0, 0,
+                                modello=modello)
+        assert pr['par']['CL'] * 13.0 == pytest.approx(dose, rel=2e-3)
+
+
+def test_rajagopalan_iiv_dalle_varianze_pubblicate():
+    """Tabella II: il paper dà varianze; gli omega sono le loro radici, non valori assunti."""
+    r = models.RAJAGOPALAN
+    for k, var in (('CL', 0.0901), ('V1', 0.120), ('Q', 0.165), ('V2', 0.0963)):
+        assert r['omega'][k] == pytest.approx(math.sqrt(var), rel=1e-4)
+    assert r['sigma_prop'] == pytest.approx(math.sqrt(0.0711), rel=1e-4)
+    assert r['sigma_add'] == pytest.approx(math.sqrt(0.00169), rel=1e-4)
+    assert r['sigma_prop_orale'] == pytest.approx(math.sqrt(0.166), rel=1e-4)
+
+
+def test_forrest_riproduce_emivita_e_vbeta_pubblicati():
+    """Tabella 2: t1/2β 6,5 h e Vβ 2,0 L/kg; con il Vp stampato (0,51) non tornano."""
+    def terminale(vp):
+        cl, v1, q = 17.0, 0.69 * 70, 38.0
+        a, b, c = cl / v1, q / v1, q / (vp * 70)
+        lz = (a + b + c - np.sqrt((a + b + c) ** 2 - 4 * a * c)) / 2
+        return np.log(2) / lz, cl / lz / 70
+    t, vb = terminale(models.FORREST['Vp'])
+    assert t == pytest.approx(6.5, rel=0.11) and vb == pytest.approx(2.0, rel=0.05)
+    t, vb = terminale(models.FORREST['Vp_stampato'])
+    assert t < 4 and vb < 1.4
+
+
+def test_soraluce_residuo_e_una_varianza():
+    """Lo 0,123 della tabella 3 è una varianza: la SD su scala log è la sua radice."""
+    assert models.SORALUCE['sigma_var'] == pytest.approx(0.123)
+    assert models.SORALUCE['sigma'] == pytest.approx(0.3507, rel=1e-3)
+    pr = models.prior_dapto('Maschio', 6940, 70.0, 0.8, False, 0, 0, 'Nessuna')
+    assert pr['sigma_prop'] == pytest.approx(0.3507, rel=1e-3)
+    assert pr['sigma_add'] == 0.0
+    assert pr.get('errore', 'log') == 'log'
+
+
 def test_daptomicina_fascia_dichiarata_fa_da_tetto():
     """Con una fascia dichiarata vale il minore fra eGFR calcolato e tetto della fascia."""
     a = models.prior_dapto('Maschio', 2922, 25.0, 1.1, False, 0, 0, 'Grave (GFR 15-30)', egfr=80)

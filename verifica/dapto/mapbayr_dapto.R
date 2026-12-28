@@ -36,11 +36,13 @@ dxdt_CENT = -CL / V * CENT;
 dxdt_AUC  = CENT / V;
 $TABLE
 double CP = CENT / V;
-double DV = CP * exp(EPS(2));
+ERRORE
 $CAPTURE DV CP
 $SET rtol = 1e-10, atol = 1e-12, maxsteps = 1e6
 '
-mod0 <- mcode("dapto", code, quiet = TRUE)
+# errore log-additivo (predefinito) e proporzionale su scala lineare (Lim 2021)
+mod0 <- mcode("dapto", sub("ERRORE", "double DV = CP * exp(EPS(2));", code), quiet = TRUE)
+mod0_lin <- mcode("dapto_lin", sub("ERRORE", "double DV = CP * (1 + EPS(1));", code), quiet = TRUE)
 
 dati <- function(cs, tvcl, tvv) {
   d <- do.call(rbind, lapply(cs$storia, function(s)
@@ -69,7 +71,12 @@ metriche <- function(mod, cl, v, fin) {
 ris <- list()
 for (cs in casi) {
   om <- unlist(cs$omega)[c("CL", "V1")]
-  mod <- mod0 %>% omat(dmat(om[["CL"]]^2, om[["V1"]]^2)) %>% smat(dmat(0, cs$sigma_prop^2))
+  mod <- if (identical(cs$errore, "lineare")) {
+    mod0_lin %>% smat(dmat(cs$sigma_prop^2, 0))
+  } else {
+    mod0 %>% smat(dmat(0, cs$sigma_prop^2))
+  }
+  mod <- mod %>% omat(dmat(om[["CL"]]^2, om[["V1"]]^2))
   tvcl <- cs$prior$CL; tvv <- cs$prior$V1
   d <- dati(cs, tvcl, tvv)
 

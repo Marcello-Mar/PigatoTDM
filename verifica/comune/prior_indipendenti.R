@@ -21,8 +21,9 @@ ckd_epi_2021 <- function(eta, scr, sesso) {   # Inker LA, et al. N Engl J Med 20
 mosteller <- function(peso, h) if (is.null(h)) NA else sqrt(peso * h / 3600)
 
 # ---- daptomicina
-WEI <- list(`3-6m` = c(19.7, 5.5, 0.17), `7-12m` = c(19.6, 5.8, 0.17), `13-24m` = c(21.8, 3.0, 0.11),
-            `2-6y` = c(20.0, 6.1, 0.11), `7-11y` = c(17.0, 5.7, 0.11), `12-17y` = c(11.0, 2.1, 0.11))
+# CL da Wei 2020; V = Vss di Bradley 2014 (3-24 mesi) e Abdel-Rahman 2008 (2-17 anni)
+WEI <- list(`3-6m` = c(19.7, 5.5, 0.1277), `7-12m` = c(19.6, 5.8, 0.1349), `13-24m` = c(21.8, 3.0, 0.1217),
+            `2-6y` = c(20.0, 6.1, 0.13), `7-11y` = c(17.0, 5.7, 0.12), `12-17y` = c(11.0, 2.1, 0.11))
 # Dvorchik 2004 (Tab. 3): CL = 0,807 + 0,0514*(CrCl - 91,2)/10 L/h; dialisi 0,269 L/h
 cl_dvorchik <- function(crcl) max(0.807 + 0.0514 * (crcl - 91.2) / 10, 0)
 f_renale <- function(egfr, rif_egfr, dialisi = FALSE) {
@@ -67,7 +68,10 @@ prior_dapto <- function(cv) {
               tinf = if (gg < 2190) 1 else 0.5)
   } else {                                                          # Soraluce 2018
     clcr <- cockcroft_gault(eta, peso, cv$crea, cv$sesso); if (is.na(clcr)) clcr <- 60
-    r <- list(CL = 0.160 + 0.367 * clcr / 49, V1 = 12.30, wCL = w_cv(36.7), wV = w_cv(27.8), sig = 0.123, tinf = 0.5)
+    # Tabella 3: "RE additive (log-scale)" 0,123 e' una varianza (ricavata dalla Figura 1),
+    # quindi la SD su scala log e' sqrt(0,123) = 0,351
+    r <- list(CL = 0.160 + 0.367 * clcr / 49, V1 = 12.30, wCL = w_cv(36.7), wV = w_cv(27.8),
+              sig = sqrt(0.123), tinf = 0.5)
   }
   if (isTRUE(cv$crrt)) r$CL <- r$CL + cv$Sc * cv$Qef
   list(par = c(CL = r$CL, V1 = r$V1), om = c(CL = r$wCL, V1 = r$wV), sp = r$sig, sa = 0, tinf = r$tinf)
@@ -86,11 +90,13 @@ prior_cipro <- function(cv, modello) {
     cl <- 30.3 * fw^0.75 * (1 + 0.045 * (eta - 2.5))
     if (!is.null(eg) && eg < 100) { f <- 0.145 / (0.145 + 0.167); cl <- cl * ((1 - f) + f * eg / 100) }
     par <- c(CL = cl, V1 = 56.7 * fw, Q = 37.5 * fw^0.75, V2 = 89.8 * fw)
-    om <- c(CL = 0.40, V1 = 0.40, Q = 0.30, V2 = 0.30); sp <- 0.27; sa <- 0.04
+    # Tabella II: il paper pubblica varianze, qui le SD su scala log
+    om <- sqrt(c(CL = 0.0901, V1 = 0.120, Q = 0.165, V2 = 0.0963))
+    sp <- sqrt(0.0711); sa <- sqrt(0.00169)   # errore combinato, via endovenosa
   } else {                                                          # Forrest 1993
     clcr <- nz(eg, ckd_epi_2021(eta, cv$crea, cv$sesso)); if (is.na(clcr)) clcr <- 90
     bsa <- mosteller(peso, cv$altezza); if (is.na(bsa)) bsa <- 1.73
-    par <- c(CL = (0.00145 * clcr + 0.167) * peso, V1 = 0.69 * peso, Q = 38 * bsa / 1.73, V2 = 0.51 * peso)
+    par <- c(CL = (0.00145 * clcr + 0.167) * peso, V1 = 0.69 * peso, Q = 38 * bsa / 1.73, V2 = 1.05 * peso)  # stampato 0,51: vedi models.py
     om <- c(CL = w_cv(44), V1 = w_cv(26), Q = w_cv(24), V2 = w_cv(33)); sp <- 0.15; sa <- 0
   }
   if (isTRUE(cv$crrt)) par[["CL"]] <- par[["CL"]] + cv$Sc * cv$Qef
@@ -154,7 +160,7 @@ prior_amino <- function(cv, modello) {
 rel <- function(a, b) ifelse(b == 0 & a == 0, 0, 100 * (a - b) / b)
 ris <- list()
 for (cs in casi) {
-  dapto <- grepl("^(Wei|Lim|Soraluce)", cs$modello)
+  dapto <- grepl("^(Wei|Lim|Soraluce|Cohen-Wolkowiez)", cs$modello)
   ind <- if (dapto) prior_dapto(cs$cov) else if (grepl("Mariani|^Cojutti|^Baiardi", cs$modello))
     prior_dalba(cs$cov, cs$modello) else if (grepl("^(Llanos|Alhadab|Hennig)", cs$modello))
     prior_amino(cs$cov, cs$modello) else prior_cipro(cs$cov, cs$modello)

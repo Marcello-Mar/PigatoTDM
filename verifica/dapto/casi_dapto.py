@@ -130,10 +130,12 @@ for c in C:
     t_inf = pr['t_inf']
     # tinf effettivo per dose (0 → predefinito del modello), esplicitato per R
     storia = [{**s, 'tinf': s['tinf'] if s['tinf'] > 0 else t_inf} for s in c['storia']]
+    errore = pr.get('errore', 'log')
     par, descr = mappa_bayesiana(pr['par'], pr['omega'], c['storia'], c['livelli'],
-                                 pr['sigma_prop'], pr['sigma_add'], t_inf)
+                                 pr['sigma_prop'], pr['sigma_add'], t_inf, errore=errore)
     par_lib, _ = mappa_bayesiana(pr['par'], pr['omega'], c['storia'], c['livelli'],
-                                 pr['sigma_prop'], pr['sigma_add'], t_inf, limiti=(1e-6, 1e6))
+                                 pr['sigma_prop'], pr['sigma_add'], t_inf, limiti=(1e-6, 1e6),
+                                 errore=errore)
     m_post = metriche_app(par, storia, t_inf)
     m_pop = metriche_app(pr['par'], storia, t_inf)
     m_lib = metriche_app(par_lib, storia, t_inf)
@@ -149,7 +151,7 @@ for c in C:
     cov = {k: c.get(k) for k in ('sesso', 'gg', 'peso', 'crea', 'egfr', 'altezza', 'dialisi', 'crrt', 'Sc', 'Qef')}
     rec = dict(id=c['id'], cov=cov, descr=c['descr'], modello=pr['nome'], fuori_range=pr['fuori_range'],
                note=pr['note'], prior=pr['par'], omega=pr['omega'], sigma_prop=pr['sigma_prop'],
-               sigma_add=pr['sigma_add'], t_inf=t_inf, storia=storia, livelli=c['livelli'],
+               sigma_add=pr['sigma_add'], errore=errore, t_inf=t_inf, storia=storia, livelli=c['livelli'],
                map=par, map_senza_limiti=par_lib, pred_livelli=pred_liv, limiti_attivi=lim,
                auc24=m_post['auc24'], cmin=m_post['cmin'], cmax=m_post['cmax'],
                auc24_senza_limiti=m_lib['auc24'], cmin_senza_limiti=m_lib['cmin'], auc24_pop=m_pop['auc24'], cmin_pop=m_pop['cmin'],

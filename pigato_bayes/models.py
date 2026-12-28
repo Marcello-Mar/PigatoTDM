@@ -22,10 +22,17 @@ from . import renal
 # ============================================================
 
 # Soraluce 2018, Tabella 3 (modello finale): CL = CLNR + θ·(Clcr/49) [+ CLEC],
-# CLNR 0,160 L/h, θ 0,367 L/h, V 12,30 L, IIV CL 36,7% e V 27,8%,
-# errore additivo su scala log 0,123. Clcr con Cockcroft-Gault.
+# CLNR 0,160 L/h, θ 0,367 L/h, V 12,30 L, IIV CL 36,7% e V 27,8%. Clcr con Cockcroft-Gault.
+# Errore residuo: "RE additive (log-scale)" 0,123, cioè additivo su ln(C), equivalente al
+# log-normale in scala naturale. Il valore è una varianza, non una SD: gli autori non lo
+# dichiarano, ma si ricava dalla Figura 1 del paper (verifica del 28/12/2026), dove il
+# rapporto fra il residuo di ln(C) nel pannello b e l'IWRES nel pannello d vale 0,351
+# (mediana su 11 punti isolati, campo 0,336-0,362); sui 35 punti misurabili la SD 0,351 ne
+# riconcilia 30, la SD 0,123 nessuno, perché servirebbero IWRES fino a 9, fuori dall'asse.
+# Con 0,123 usato come SD le concentrazioni misurate pesavano circa 8 volte il dovuto.
 SORALUCE = {'CLNR': 0.160, 'CLR_theta': 0.367, 'Clcr_ref': 49.0, 'V': 12.30,
-            'omega_CL': omega_da_cv(36.7), 'omega_V': omega_da_cv(27.8), 'sigma': 0.123}
+            'omega_CL': omega_da_cv(36.7), 'omega_V': omega_da_cv(27.8),
+            'sigma_var': 0.123, 'sigma': 0.123 ** 0.5}
 
 # Lattanti sotto i 4 mesi — Cohen-Wolkowiez M, et al. Pediatr Infect Dis J 2012;31(9):935-937
 # (PMC3421038): 20 lattanti sotto i 120 giorni, età gestazionale 23–40 settimane, peso 0,60–3,98 kg,
@@ -37,15 +44,25 @@ SORALUCE = {'CLNR': 0.160, 'CLR_theta': 0.367, 'Clcr_ref': 49.0, 'V': 12.30,
 # (ampiezza media del campo di variazione per n = 20), cioè CV 20% su CL e 30% su V.
 NEONATI = {'CL': 21.0, 'V': 0.21, 'omega_CL': 0.203, 'omega_V': 0.302, 'gg_max': 120}
 
-# CL in mL/h/kg, SD in mL/h/kg, V in L/kg. Bande 3–24 mesi: Wei 2020, valori
-# coerenti con Bradley JS, et al. Pediatr Infect Dis J 2014;33:936-939
-# (CL = dose/AUC: 18,6 / 18,3 / 21,3 mL/h/kg a 3–6 / 7–12 / 13–24 mesi).
+# CL in mL/h/kg, SD in mL/h/kg, V in L/kg. Wei 2020 non è un modello di popolazione: ne
+# riprende i dati, e le sue CL coincidono riga per riga con le due fonti primarie, lette sui
+# PDF il 28/12/2026. Il volume è il Vss di quelle fonti (prima 0,17 e 0,11 L/kg, assunti):
+#   3–24 mesi  Bradley JS, et al. Pediatr Infect Dis J 2014;33:936-939, Tabella 1,
+#              media (CV%): Vss 127,7 (9,2) / 134,9 (21,2) / 121,7 (25,2) mL/kg;
+#   2–17 anni  Abdel-Rahman SM, et al. Pediatr Infect Dis J 2008;27:330-334, Tabella 2,
+#              media ± SD: Vss 0,13 ± 0,02 / 0,12 ± 0,02 / 0,11 ± 0,02 L/kg.
+# Nessuna delle due pubblica il volume centrale, quindi il Vss viene usato in un solo
+# compartimento: l'AUC non cambia (dipende solo dalla CL) ma l'emivita risulta più corta
+# della pubblicata sotto i 12 anni (4,5 contro 5,1 h a 3–6 mesi, 4,9 contro 5,6 a 7–11
+# anni), e la valle può essere sottostimata. L'omega del volume resta 0,25 assunto: le
+# dispersioni qui sopra vengono da gruppi di 5–8 bambini con dose singola e includono
+# l'errore di stima, quindi sottostimano la variabilità di popolazione.
 WEI = {
-    '3-6m':   {'CL': 19.7, 'SD': 5.5, 'V': 0.17},
-    '7-12m':  {'CL': 19.6, 'SD': 5.8, 'V': 0.17},
-    '13-24m': {'CL': 21.8, 'SD': 3.0, 'V': 0.11},
-    '2-6y':   {'CL': 20.0, 'SD': 6.1, 'V': 0.11},
-    '7-11y':  {'CL': 17.0, 'SD': 5.7, 'V': 0.11},
+    '3-6m':   {'CL': 19.7, 'SD': 5.5, 'V': 0.1277},
+    '7-12m':  {'CL': 19.6, 'SD': 5.8, 'V': 0.1349},
+    '13-24m': {'CL': 21.8, 'SD': 3.0, 'V': 0.1217},
+    '2-6y':   {'CL': 20.0, 'SD': 6.1, 'V': 0.13},
+    '7-11y':  {'CL': 17.0, 'SD': 5.7, 'V': 0.12},
     '12-17y': {'CL': 11.0, 'SD': 2.1, 'V': 0.11},
 }
 # Correzione per la funzione renale (28/12/2026, scelta di Marcello): relazione continua di
@@ -71,6 +88,12 @@ DVORCHIK = {'CL_mediana': 0.807, 'crcl_mediana': 91.2, 'pendenza_10': 0.0514,
 # Tetto di eGFR oltre il quale la fascia dichiarata a mano prevale sul valore calcolato
 IRC_TETTO = {'Lieve (GFR 60-90)': 90.0, 'Moderata (GFR 30-60)': 60.0,
              'Grave (GFR 15-30)': 30.0, 'ESRD (GFR <15)': 15.0}
+# Lim 2021, Tabella 3: l'errore residuo del plasma è dichiarato "Proportional error,
+# plasma, %" 8,5% (RSE 28,92%), quindi proporzionale su scala lineare; sul dializzato/urine
+# 11% e, in dialisi peritoneale, additivo 0,78 mg. L'IIV è esponenziale. Il paper dichiara
+# "No covariates were tested in the pharmacokinetics model": i 40 kg sono il peso secco medio
+# delle simulazioni Monte Carlo, non un peso di riferimento del modello, e la scalatura
+# lineare sul peso resta un'assunzione di PIGATO.
 LIM = {'Vss': 5.90, 'CLren': 0.0226, 'CLnr': 0.158, 'CL_HD': 0.619,
        'omega_V1': 0.112, 'omega_knr': 0.0878, 'sigma': 0.085, 'peso_ref': 40.0}
 PD_DAPTO = {'AUC_MIC_staph': 666, 'AUC_MIC_entero': 143, 'Cmin_tox': 24.3}
@@ -125,12 +148,15 @@ def prior_dapto(sesso, gg, peso, crea, crrt, Sc, Qef, dialisi, egfr=None, altezz
         om = {'CL': LIM['omega_knr'], 'V1': LIM['omega_V1']}
         nome = 'Lim SY, et al. J Pediatr Pharmacol Ther 2021;26(2):123-132 [adolescente HD/CCPD]'
         note.append("Valori assoluti di Lim scalati linearmente sul peso (riferimento 40 kg, "
-                    "assunto: coorte 29–64 kg).")
+                    "assunto: il paper non testa covariate; coorte 29–64 kg). Gli autori "
+                    "osservano anzi l'assenza di correlazione fra volume di distribuzione e "
+                    "peso in un paziente obeso, quindi la scalatura può sottostimare il Cmax.")
         if dialisi == "Emodialisi (HD)":
             note.append("La clearance intradialitica (CL_HD 0,619 L/h) non è modellata: "
                         "somministrare dopo la seduta.")
         return dict(par={'CL': CL, 'V1': V, 'Q': 0, 'V2': 0}, omega=om, sigma_prop=LIM['sigma'],
-                    sigma_add=0.0, t_inf=0.5, nome=nome, note=note, fuori_range=False)
+                    sigma_add=0.0, errore='lineare', t_inf=0.5, nome=nome, note=note,
+                    fuori_range=False)
 
     if gg < 6570:
         if gg < NEONATI['gg_max']:
@@ -150,8 +176,13 @@ def prior_dapto(sesso, gg, peso, crea, crrt, Sc, Qef, dialisi, egfr=None, altezz
             V = p['V'] * peso
             om = {'CL': omega_da_cv(100 * p['SD'] / p['CL']), 'V1': 0.25}
             nome = f"Wei XC, et al. J Clin Pharmacol 2020;60(6):768-774 [{b}]"
-            if gg < 730:
-                nome += " (dati originali: Bradley JS, et al. Pediatr Infect Dis J 2014;33:936-939)"
+            fonte = ("Bradley JS, et al. Pediatr Infect Dis J 2014;33:936-939" if gg < 730
+                     else "Abdel-Rahman SM, et al. Pediatr Infect Dis J 2008;27:330-334")
+            nome += f" (dati originali: {fonte})"
+            note.append(f"Volume = Vss pubblicato ({p['V']*1000:.0f} mL/kg, {fonte}), usato in un "
+                        "solo compartimento perché il volume centrale non è pubblicato: l'emivita "
+                        "risulta più corta di quella dello studio e la valle può essere "
+                        "sottostimata. Variabilità del volume assunta (CV 25%).")
         t_inf = 1.0 if gg < 2190 else 0.5
         in_dialisi = dialisi in ("Emodialisi (HD)", "Dialisi Peritoneale (CCPD)")
         eg = egfr
@@ -198,8 +229,20 @@ def prior_dapto(sesso, gg, peso, crea, crrt, Sc, Qef, dialisi, egfr=None, altezz
 # ============================================================
 # Adulto: Forrest A, et al. Antimicrob Agents Chemother 1993;37:1065-1072,
 #   Tabella 2 (74 adulti acutamente malati, IT2S): V1 0,69 L/kg (CV 26%),
-#   Vp 0,51 L/kg (33%), CLd 38 L/h/1,73 m² (24%), CLT 17 L/h/1,73 m² (44%);
-#   CLT (L/h) = (0,00145·CLCR + 0,167)·peso, CLCR in mL/min/1,73 m².
+#   Vp stampato 0,51 L/kg (33%), CLd 38 L/h/1,73 m² (24%), CLT 17 L/h/1,73 m² (44%);
+#   CLT (L/h) = (0,00145·CLCR + 0,167)·peso, CLCR in mL/min/1,73 m² (metodo di Jelliffe).
+#   Errore residuo: il paper (p. 1066) dice solo che "the SD of the observations were
+#   linearly related (with a positive slope) to the true value", cioè un errore combinato
+#   su scala naturale, e non ne pubblica né intercetta né pendenza. Il valore 0,15 usato
+#   qui come errore proporzionale è quindi ASSUNTO; l'ordine di grandezza è compatibile
+#   con il ME ± SD −0,01 ± 0,3 µg/mL della Figura 6 (verifica del 28/12/2026 sul PDF).
+#   La scala è quella naturale, quindi errore='lineare'.
+#   Vp: si usa 1,05 L/kg al posto dello 0,51 stampato (scelta di Marcello, 28/12/2026).
+#   È una correzione dedotta, non un'errata corrige degli autori. Con 0,51 i parametri medi
+#   a 70 kg danno t1/2β 3,7 h e Vβ 1,31 L/kg contro 6,5 h e 2,0 L/kg della stessa tabella;
+#   con 1,05 danno 5,9 h e 2,05 L/kg. La Tabella 3 (V1 46 L, Vss 121 L, 29 pazienti) porta
+#   a 1,07 L/kg. Anche il campo pubblicato di Vp (0,2–2,0 L/kg) con CV 33% è compatibile
+#   con una media di 1,05 (massimo a 2,7 SD) e non di 0,51 (massimo a 8,9 SD).
 # Pediatria: Rajagopalan P, Gastonguay MR. J Clin Pharmacol 2003;43:698-710
 #   (150 pazienti 0,27–16,9 anni): CL = 30,3·(WT/70)^0,75·(1+0,045·(età−2,5)),
 #   Vc = 56,7·(WT/70), Vp = 89,8·(WT/70), Q = 37,5·(WT/70)^0,75.
@@ -217,12 +260,23 @@ HIRT = {'CL': 9.07, 'Vc': 26.5, 'Q': 3.9, 'Vp': 17.4, 'egfr_ref': 199.0, 'egfr_e
 CIPRO_MODELLI = ['Hirt 2021 — pediatrico 0–18 anni (eGFR, età)', 'Rajagopalan 2003 — pediatrico 3 mesi–17 anni',
                  'Forrest 1993 — adulto acutamente malato']
 
+# Tabella II del modello finale (28/12/2026, letta sul PDF). Il paper pubblica VARIANZE:
+# ω² CL 0,0901, VC 0,120, VP 0,0963, Q 0,165, da cui le SD su scala log qui sotto
+# (IIV esponenziale); σ² proporzionale 0,0711 per la via endovenosa (0,166 per l'orale) e
+# σ² additivo 0,00169, da cui 0,2666 e 0,0411 nell'errore combinato Cij = Ĉij(1+εp) + εa.
+# Prima gli omega erano valori assunti (0,40/0,40/0,30/0,30).
+# Il modello ha anche covarianze fra gli effetti casuali (correlazioni VC-CL 0,69,
+# Q-VC 0,80, Q-VP 0,79, VP-VC 0,56): PIGATO stima i parametri con omega indipendenti e
+# non le usa. La clearance della creatinina è stata testata e non inclusa; gli autori
+# scrivono che il modello non va usato nell'insufficienza renale moderata o grave.
 RAJAGOPALAN = {'CL': 30.3, 'Vc': 56.7, 'Vp': 89.8, 'Q': 37.5, 'age_eff': 0.045,
-               'omega': {'CL': 0.40, 'V1': 0.40, 'Q': 0.30, 'V2': 0.30},
-               'sigma_prop': 0.27, 'sigma_add': 0.04}
-FORREST = {'V1': 0.69, 'Vp': 0.51, 'CLd_173': 38.0,
+               'omega': {'CL': 0.0901 ** 0.5, 'V1': 0.120 ** 0.5, 'Q': 0.165 ** 0.5,
+                         'V2': 0.0963 ** 0.5},
+               'sigma_prop': 0.0711 ** 0.5, 'sigma_add': 0.00169 ** 0.5,
+               'sigma_prop_orale': 0.166 ** 0.5}
+FORREST = {'V1': 0.69, 'Vp': 1.05, 'Vp_stampato': 0.51, 'CLd_173': 38.0,
            'omega': {'CL': omega_da_cv(44), 'V1': omega_da_cv(26), 'Q': omega_da_cv(24), 'V2': omega_da_cv(33)},
-           'sigma_prop': 0.15}
+           'sigma_prop': 0.15, 'errore': 'lineare'}
 PD_CIPRO = {'AUC_MIC_target': 125}
 CIPRO_FRAZ_RENALE_100 = 0.145 / (0.145 + 0.167)   # quota renale di CLT a CLCR 100 (Forrest)
 
@@ -263,6 +317,10 @@ def prior_cipro(sesso, gg, peso, crea, crrt, Sc, Qef, altezza=None, egfr=None, m
                'V2': FORREST['Vp'] * peso}
         om = dict(FORREST['omega'])
         sp, sa = FORREST['sigma_prop'], 0.0
+        errore = FORREST['errore']
+        note.append("Volume periferico 1,05 L/kg al posto dello 0,51 stampato nella Tabella 2 di Forrest: "
+                    "correzione dedotta da emivita, Vβ e Vss dello stesso articolo. Errore residuo del 15% "
+                    "assunto: l'articolo non ne pubblica il valore.")
         nome = (f"Forrest A, et al. Antimicrob Agents Chemother 1993;37:1065-1072 "
                 f"[adulto acutamente malato; CLCR {clcr:.0f} mL/min/1,73 m²]")
         if eta < 18:
@@ -280,8 +338,11 @@ def prior_cipro(sesso, gg, peso, crea, crrt, Sc, Qef, altezza=None, egfr=None, m
             f = (1 - CIPRO_FRAZ_RENALE_100) + CIPRO_FRAZ_RENALE_100 * egfr / 100.0
             par['CL'] *= f
             note.append(f"eGFR {egfr:.0f} mL/min/1,73 m²: CL × {f:.2f} sulla quota renale "
-                        f"(46% a CLCR 100, da Forrest 1993). Assunzione: il modello pediatrico "
-                        f"non ha covariata renale.")
+                        f"(46% a CLCR 100, da Forrest 1993). Assunzione: Rajagopalan ha testato "
+                        f"la clearance della creatinina e non l'ha inclusa, e dichiara che il "
+                        f"modello non va usato nell'insufficienza renale moderata o grave.")
+            if egfr < 60:
+                fuori = True
         om = dict(r['omega'])
         sp, sa = r['sigma_prop'], r['sigma_add']
         nome = "Rajagopalan P, Gastonguay MR. J Clin Pharmacol 2003;43:698-710 [0,27–16,9 anni]"
@@ -499,10 +560,51 @@ Revisione completa dei modelli sulle fonti (28/12/2026)
 - Confermati: Llanos-Paez 2017 (prop. 27,5% + add. 0,04; parametri, FFM Al-Sallami, PMA in
   settimane, BSV 16% e BOV 20,7% su CL, BSV V1 21,5%, V2 62,4%, Q senza IIV), Hennig 2008
   (esponenziale 19%; Q e Vper non scalati sul peso, come nel paper), Rajagopalan 2003
-  (combinato), Soraluce 2018 (additivo su scala log), Ye 2022 (Tabella 4 riga per riga),
+  (combinato), Ye 2022 (Tabella 4 riga per riga),
   Baiardi 2025 e Cojutti 2021 (parametri e IIV).
-- Da chiarire sui PDF: tipo di errore di Forrest 1993 (0,15) e di Lim 2021 (8,5%);
-  IIV per parametro di Rajagopalan 2003 (assunte); V e residuo di Wei 2020 (assunti);
+- Soraluce 2018 (28/12/2026, Figura 1 del PDF): lo 0,123 della riga "RE additive (log-scale)"
+  è una varianza, quindi la SD su scala log è 0,351. Il paper non lo dichiara; la misura sta
+  nel commento sopra SORALUCE. Prima era usato come SD: la CL stimata dell'adulto si sposta
+  del 10-20% verso il prior, e con una valle bassa cala del 3%.
+- Lim 2021 (28/12/2026, Tabella 3 su PMC7887886): l'errore del plasma è "Proportional
+  error, plasma, %" 8,5%, quindi proporzionale su scala lineare (prima log-normale: la CL
+  stimata cambia dell'1-3%, fino al 16% con una valle molto alta). Il paper non testa
+  covariate: la scalatura lineare su 40 kg resta un'assunzione di PIGATO.
+- Hirt 2021 (28/12/2026, Tabella 2 riletta sul PDF): residuo proporzionale 0,423 (dataset di
+  costruzione più validazione), omega CL 0,347, allometria riferita a 20 kg, covariate
+  incluse peso, eGFR ed età: tutto coincide con l'app.
+- Forrest 1993 (28/12/2026, PDF dell'articolo PK, AAC 1993;37:1065-1072): lo 0,15 non è nel
+  paper. Gli autori descrivono l'errore residuo come SD linearmente legata al valore vero
+  (quindi combinato su scala naturale) senza pubblicarne i coefficienti: 0,15 resta assunto.
+  Nella Tabella 2 il Vp di 0,51 L/kg non si concilia con il t1/2β di 6,5 h e il Vβ di
+  2,0 L/kg della stessa tabella: con i parametri medi a 70 kg danno 3,7 h e 1,31 L/kg,
+  mentre con Vp 1,05 L/kg si avvicinano (5,9 h e 2,05 L/kg), in accordo con la Tabella 3
+  (V1 46 L, Vss 121 L, cioè Vp 1,07 L/kg). Per scelta di Marcello il modello usa 1,05:
+  correzione dedotta, dichiarata nel referto. Errore ora su scala lineare, come nel paper.
+- Rajagopalan 2003 (28/12/2026, Tabella II del PDF): le IIV non sono più assunte. Il paper
+  pubblica varianze (ω² CL 0,0901, VC 0,120, VP 0,0963, Q 0,165): le SD su scala log passano
+  da 0,40/0,40/0,30/0,30 a 0,300/0,346/0,406/0,310. L'errore combinato (σ² proporzionale EV
+  0,0711, additivo 0,00169) dà 0,2666 e 0,0411, che confermano lo 0,27 e lo 0,04 in uso.
+  Per la via orale il proporzionale sarebbe 0,407, non usato qui perché il TDM è endovenoso.
+  Restano fuori le covarianze fra effetti casuali (Q-VC 0,80, Q-VP 0,79, VC-CL 0,69).
+  La dose endovenosa della Tabella V per AUC 13 mg·h/L è riprodotta entro lo 0,12%.
+- Wei 2020 (28/12/2026, PDF): non è un modello di popolazione. "All the pharmacokinetic data
+  were obtained from 2 previously published studies" (Bradley 2014 e Abdel-Rahman 2008) e
+  l'analisi usa solo la CL con AUC = dose/CL. La Tabella 1 dà la CL media e la sua SD per
+  fascia, che coincidono con le fonti primarie; volumi ed errore residuo non sono nel paper.
+- Volumi della daptomicina pediatrica (28/12/2026, PDF delle due fonti primarie): il Vss
+  pubblicato sostituisce i valori assunti. Bradley 2014 Tab. 1: 127,7 / 134,9 / 121,7 mL/kg
+  a 3-6 / 7-12 / 13-24 mesi (prima 170/170/110). Abdel-Rahman 2008 Tab. 2: 0,13 / 0,12 /
+  0,11 L/kg a 2-6 / 7-11 / 12-17 anni (prima 0,11 per tutte e tre). Nessuno dei due pubblica
+  il volume centrale né l'errore residuo, che resta assunto (0,12). L'omega del volume resta
+  0,25 assunto: le dispersioni pubblicate (CV 9-25%) vengono da gruppi di 5-8 bambini con
+  dose singola. Le due fonti non concordano sull'effetto dell'età: Bradley lo vede fra i più
+  piccoli, Abdel-Rahman non lo trova fra 2 e 17 anni.
+- Lim 2021: gli autori osservano l'assenza di correlazione fra volume e peso in un paziente
+  obeso, quindi la scalatura lineare su 40 kg può sottostimare il Cmax: dichiarato nel referto.
+- Da chiarire: le fonti primarie dei volumi pediatrici della daptomicina, cioè Bradley JS,
+  et al. Pediatr Infect Dis J 2014;33:936-939 e Abdel-Rahman SM, et al. Pediatr Infect Dis J
+  2008;27:330-334, non presenti nella raccolta; V e residuo di Wei 2020 (assunti);
   residuo di Alhadab 2018 (il paper stampa 2,28% CV, probabile refuso: resta assunto
   25% + 0,5 mg/L).
 - Daptomicina sotto i 4 mesi (28/12/2026): dati osservati di Cohen-Wolkowiez 2012 (20 lattanti
