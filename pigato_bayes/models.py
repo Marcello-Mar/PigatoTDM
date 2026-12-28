@@ -343,6 +343,9 @@ def prior_cipro(sesso, gg, peso, crea, crrt, Sc, Qef, altezza=None, egfr=None, m
                         f"modello non va usato nell'insufficienza renale moderata o grave.")
             if egfr < 60:
                 fuori = True
+                note.append("eGFR sotto 60 mL/min/1,73 m²: gli autori escludono esplicitamente "
+                            "l'uso del modello nell'insufficienza renale moderata o grave, quindi "
+                            "la stima va considerata fuori dal campo di validità.")
         om = dict(r['omega'])
         sp, sa = r['sigma_prop'], r['sigma_add']
         nome = "Rajagopalan P, Gastonguay MR. J Clin Pharmacol 2003;43:698-710 [0,27–16,9 anni]"
@@ -602,11 +605,10 @@ Revisione completa dei modelli sulle fonti (28/12/2026)
   piccoli, Abdel-Rahman non lo trova fra 2 e 17 anni.
 - Lim 2021: gli autori osservano l'assenza di correlazione fra volume e peso in un paziente
   obeso, quindi la scalatura lineare su 40 kg può sottostimare il Cmax: dichiarato nel referto.
-- Da chiarire: le fonti primarie dei volumi pediatrici della daptomicina, cioè Bradley JS,
-  et al. Pediatr Infect Dis J 2014;33:936-939 e Abdel-Rahman SM, et al. Pediatr Infect Dis J
-  2008;27:330-334, non presenti nella raccolta; V e residuo di Wei 2020 (assunti);
-  residuo di Alhadab 2018 (il paper stampa 2,28% CV, probabile refuso: resta assunto
-  25% + 0,5 mg/L).
+- Restano assunti, perché le fonti non li danno: errore residuo della daptomicina pediatrica
+  (0,12) e omega del volume (0,25); errore residuo di Forrest 1993 (0,15); scalatura lineare
+  sul peso di Lim 2021; residuo di Alhadab 2018 (il paper stampa 2,28% CV, probabile refuso
+  di 22,8%: resta assunto 25% + 0,5 mg/L). Tutti dichiarati nelle note del referto.
 - Daptomicina sotto i 4 mesi (28/12/2026): dati osservati di Cohen-Wolkowiez 2012 (20 lattanti
   sotto i 120 giorni, EG 23–40 settimane, dose singola 6 mg/kg, analisi non compartimentale:
   CL 21 mL/h/kg, V 0,21 L/kg, t1/2 6,2 h) al posto dell'estrapolazione dalla banda 3–6 mesi di
@@ -629,8 +631,8 @@ Verifica dei parametri sulle fonti primarie (26/10/2026)
 - Ye 2022: fattori renali = rapporti di AUC della Tabella 4 (PMC9424659).
 - Wei 2020, bande <2 anni: coerenti con Bradley 2014 (CL = dose/AUC).
 - Soraluce 2018: Tabella 3 verificata sul PDF (θ renale 0,367; bootstrap 0,366).
-- Wei 2020: Tabella 1 verificata sul PDF (CL per fascia). Il paper non riporta volumi:
-  V 0,17 L/kg (<1 anno) e 0,11 L/kg (≥1 anno) restano valori assunti dalle versioni precedenti.
+- Wei 2020: Tabella 1 verificata sul PDF (CL per fascia). Il paper non riporta volumi
+  (superato il 28/12/2026: ora si usa il Vss delle due fonti primarie, vedi sopra).
 - Hirt 2021: Tabella 2 verificata sul PDF; modello pediatrico di default per la ciprofloxacina.
 - Cojutti 2021: CL 0,106, V1 17,4, Q 0,103, V2 15,1; IIV 36/44/130/62%; residuo 18%.
 - Baiardi 2025: CL 0,0273, V1 3,6, Q 0,0225, V2 6,4; IIV 22/17,3/55,9/30,1%; b 0,144.
@@ -639,8 +641,10 @@ Verifica dei parametri sulle fonti primarie (26/10/2026)
   Il motore a 3 compartimenti è stato confrontato con l'integrazione numerica delle equazioni
   differenziali (scarto massimo 1,5e-9) e le emivite derivate (1,2 h; 5,1 e 34,9 giorni)
   coincidono con quelle della tabella 2. Il v1 a 2 compartimenti resta nei test di regressione.
-- Forrest 1993: Tabella 2 e equazione di CLT (PMC187899).
-- Rajagopalan 2003: modello strutturale dall'abstract; IIV per parametro da completare.
+- Forrest 1993: Tabella 2 e equazione di CLT (PMC187899). Vp e scala dell'errore residuo
+  rivisti il 28/12/2026 sul PDF, vedi sopra.
+- Rajagopalan 2003: modello strutturale dall'abstract; IIV per parametro da completare
+  (superato il 28/12/2026: Tabella II letta sul PDF, vedi sopra).
 - Llanos-Paez 2017, Alhadab 2018, Hennig 2008: tabelle dei paper (PMC5527572,
   PMC5913936, PMC2291370).
 - Dalbavancina, breakpoint EUCAST v16.1 Staphylococcus spp.: S ≤0,25 mg/L.
