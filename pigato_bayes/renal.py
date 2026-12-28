@@ -281,7 +281,17 @@ def ffm(peso_kg, altezza_cm, eta_anni, sesso):
 
 
 def creatinina_attesa_umol(eta_anni, sesso):
-    """Creatinina sierica media attesa per età (µmol/L), Ceriotti 2008 (forma clinPK)."""
+    """Creatinina sierica media attesa per età (µmol/L).
+
+    Composizione presa da Johansson ÅM, et al. Ther Drug Monit 2011;33:711-718 (PDF letto il
+    28/12/2026), che è anche la fonte usata dai modelli che richiedono una creatinina attesa:
+    fino a 15 anni l'equazione di Ceriotti 2008, fra 15 e 17 due raccordi lineari degli autori,
+    dai 18 anni 84 µmol/L negli uomini e 69,5 nelle donne, che Johansson cita da Junge 2004.
+    Quei due valori non sono le medie stampate da Junge (81 e 69 µmol/L con metodo enzimatico):
+    sono i punti centrali dei suoi intervalli di riferimento, e vanno tenuti perché il modello di
+    Johansson è costruito su di essi. Fra 17 e 18 anni l'articolo non dà un'equazione: qui le due
+    rette vengono prolungate fino a 18, dove valgono esattamente 84 e 69,5 (assunzione).
+    """
     a = max(eta_anni, 0.05)
     if a <= 15:
         return -2.37330 - 12.91367 * math.log(a) + 23.93581 * math.sqrt(a)
