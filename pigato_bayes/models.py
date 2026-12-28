@@ -2,7 +2,8 @@
 Modelli di popolazione (prior) per la TDM bayesiana.
 
 Ogni funzione prior_* restituisce un dict:
-  par:    valori tipici {'CL','V1','Q','V2'} in L/h e L (Q=V2=0 → 1 cmt)
+  par:    valori tipici {'CL','V1','Q','V2'} in L/h e L (Q=V2=0 → 1 cmt;
+          'Q3','V3' in più per i modelli a 3 compartimenti)
   omega:  SD su scala log per parametro (0 = fisso)
   sigma_prop, sigma_add: errore residuo
   t_inf:  durata infusione predefinita (h)
@@ -13,7 +14,7 @@ Ogni funzione prior_* restituisce un dict:
 Stato della verifica sulle fonti (26/10/2026): vedi VERIFICA in fondo al file.
 """
 
-from .pk_engine import omega_da_cv
+from .pk_engine import emivite, omega_da_cv, volume_stazionario
 from . import renal
 
 # ============================================================
@@ -226,15 +227,24 @@ def prior_cipro(sesso, gg, peso, crea, crrt, Sc, Qef, altezza=None, egfr=None, m
                 note=note, fuori_range=fuori)
 
 
+def _it(x, dec=1):
+    return f"{x:.{dec}f}".replace('.', ',')
+
+
 # ============================================================
 # DALBAVANCINA
 # ============================================================
 
 DALBA_MODELLI = {
+    # Modello finale DALMATA_F6_S3_priorV3 (Monolix 2024R1, 26/11/2026; 42 cicli, 184
+    # concentrazioni). V3 stimato con priori lognormale (7,2 L a 70 kg, SD 0,5 su scala log,
+    # dal compartimento profondo di Carrothers 2020): qui è un valore fisso, omega 0.
     'Mariani — pediatrico, allometrico (Gaslini)': {
-        'CL': 0.0305, 'V1': 4.81, 'Q': 0.0081, 'V2': 4.81, 'allometria': True,
-        'omega': {'CL': 0.198}, 'sigma': 0.375,
-        'nome': "Modello Mariani (IRCCS Gaslini, non pubblicato; 2 cmt, allometria, IIV su CL)",
+        'CL': 0.0352, 'V1': 2.68, 'Q': 1.02, 'V2': 5.13, 'Q3': 0.00786, 'V3': 7.45,
+        'allometria': True,
+        'omega': {'CL': 0.277, 'V1': 0.480}, 'sigma': 0.327,
+        'nome': ("Modello Mariani (IRCCS Gaslini, non pubblicato; 3 cmt, allometria, "
+                 "IIV su CL e V1, priori su V3)"),
     },
     'Cojutti 2021 — adulti, osteoarticolare': {
         'CL': 0.106, 'V1': 17.4, 'Q': 0.103, 'V2': 15.1, 'allometria': False,
@@ -254,6 +264,16 @@ DALBA_MODELLI = {
                  "allometria, riferimento 70 kg assunto, mediana coorte 72 kg)"),
     },
 }
+# Modello Mariani v1 (2 cmt, nlmixr2, agosto 2026), sostituito dal finale a 3 compartimenti il
+# 28/12/2026: resta solo per i test di regressione contro mapbayr del 24/11/2026.
+DALBA_MODELLI_RITIRATI = {
+    'Mariani — pediatrico, allometrico (Gaslini)': {
+        'CL': 0.0305, 'V1': 4.81, 'Q': 0.0081, 'V2': 4.81, 'allometria': True,
+        'omega': {'CL': 0.198}, 'sigma': 0.375,
+        'nome': "Modello Mariani v1 (IRCCS Gaslini, 2 cmt; sostituito dal modello finale)",
+    },
+}
+
 DALBA_FU = 0.07
 DALBA_TARGET_FAUC_MIC = 111.1      # fAUC24/MIC, Cojutti 2021
 DALBA_MIC_DEFAULT = 0.25           # breakpoint EUCAST, stafilococchi: forecast e referto di consulenza
@@ -263,16 +283,22 @@ DALBA_MIC_OPZIONI = {
 }
 
 
-def prior_dalba(peso, modello, **_):
-    p = DALBA_MODELLI[modello]
+def prior_dalba(peso, modello, ritirato=False, **_):
+    p = (DALBA_MODELLI_RITIRATI if ritirato else DALBA_MODELLI)[modello]
     note = []
+    chiavi = [k for k in ('CL', 'V1', 'Q', 'V2', 'Q3', 'V3') if p.get(k)]
     if p['allometria']:
         fw = peso / 70.0
-        par = {'CL': p['CL'] * fw ** 0.75, 'V1': p['V1'] * fw, 'Q': p['Q'] * fw ** 0.75, 'V2': p['V2'] * fw}
-        note.append("Allometria: CL e Q × (peso/70)^0,75; V1 e V2 × peso/70.")
+        par = {k: p[k] * (fw ** 0.75 if k in ('CL', 'Q', 'Q3') else fw) for k in chiavi}
+        note.append("Allometria: le clearance × (peso/70)^0,75; i volumi × peso/70.")
     else:
-        par = {'CL': p['CL'], 'V1': p['V1'], 'Q': p['Q'], 'V2': p['V2']}
+        par = {k: p[k] for k in chiavi}
         note.append("Modello senza covariata di peso: valori di popolazione fissi.")
+    if par.get('Q3'):
+        t = emivite(par)
+        note.append(f"Tre compartimenti: emivite {_it(t[0])} h, {_it(t[1] / 24)} e "
+                    f"{_it(t[2] / 24)} giorni; Vss {_it(volume_stazionario(par))} L. "
+                    "Dai livelli del paziente si stimano solo CL e V1.")
     return dict(par=par, omega=dict(p['omega']), sigma_prop=p['sigma'], sigma_add=0.0,
                 t_inf=0.5, nome=p['nome'], note=note, fuori_range=False)
 
@@ -403,6 +429,11 @@ Verifica dei parametri sulle fonti primarie (26/10/2026)
 - Hirt 2021: Tabella 2 verificata sul PDF; modello pediatrico di default per la ciprofloxacina.
 - Cojutti 2021: CL 0,106, V1 17,4, Q 0,103, V2 15,1; IIV 36/44/130/62%; residuo 18%.
 - Baiardi 2025: CL 0,0273, V1 3,6, Q 0,0225, V2 6,4; IIV 22/17,3/55,9/30,1%; b 0,144.
+- Modello Mariani, 28/12/2026: parametri del modello finale DALMATA_F6_S3_priorV3 (26/11/2026),
+  uguali alla tabella 2 della bozza; forniti da Marcello, non si verificano sulle fonti.
+  Il motore a 3 compartimenti è stato confrontato con l'integrazione numerica delle equazioni
+  differenziali (scarto massimo 1,5e-9) e le emivite derivate (1,2 h; 5,1 e 34,9 giorni)
+  coincidono con quelle della tabella 2. Il v1 a 2 compartimenti resta nei test di regressione.
 - Forrest 1993: Tabella 2 e equazione di CLT (PMC187899).
 - Rajagopalan 2003: modello strutturale dall'abstract; IIV per parametro da completare.
 - Llanos-Paez 2017, Alhadab 2018, Hennig 2008: tabelle dei paper (PMC5527572,

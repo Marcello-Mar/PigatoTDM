@@ -76,15 +76,22 @@ prior_cipro <- function(cv, modello) {
   list(par = par, om = om, sp = sp, sa = sa, tinf = 1)
 }
 
-# ---- dalbavancina (allometria a 70 kg: CL e Q esponente 0,75, volumi lineari)
+# ---- dalbavancina (allometria a 70 kg: clearance esponente 0,75, volumi lineari)
+# Mariani: modello finale DALMATA_F6_S3_priorV3 del 26/11/2026, a 3 compartimenti
+# (il v1 a 2 compartimenti, CL 0,0305 e V1 4,81, è stato sostituito il 28/12/2026).
 prior_dalba <- function(cv, modello) {
-  if (grepl("Mariani", modello)) { tv <- c(CL = 0.0305, V1 = 4.81, Q = 0.0081, V2 = 4.81); allo <- TRUE
-    om <- c(CL = 0.198, V1 = 0, Q = 0, V2 = 0); sp <- 0.375
+  if (grepl("Mariani", modello)) {
+    tv <- c(CL = 0.0352, V1 = 2.68, Q = 1.02, V2 = 5.13, Q3 = 0.00786, V3 = 7.45); allo <- TRUE
+    om <- c(CL = 0.277, V1 = 0.480, Q = 0, V2 = 0, Q3 = 0, V3 = 0); sp <- 0.327
   } else if (grepl("^Cojutti", modello)) { tv <- c(CL = 0.106, V1 = 17.4, Q = 0.103, V2 = 15.1); allo <- FALSE
     om <- c(CL = w_cv(36.21), V1 = w_cv(44.27), Q = 0, V2 = w_cv(62.34)); sp <- 0.18
   } else { tv <- c(CL = 0.0273, V1 = 3.6, Q = 0.0225, V2 = 6.4); allo <- TRUE
     om <- c(CL = w_cv(22), V1 = w_cv(17.3), Q = w_cv(55.9), V2 = w_cv(30.1)); sp <- 0.144 }
-  if (allo) { f <- cv$peso / 70; tv <- tv * c(f^0.75, f, f^0.75, f) }
+  if (allo) {
+    f <- cv$peso / 70
+    esp <- ifelse(names(tv) %in% c("CL", "Q", "Q3"), 0.75, 1)
+    tv <- tv * f^esp
+  }
   list(par = tv, om = om, sp = sp, sa = 0, tinf = 0.5)
 }
 

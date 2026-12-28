@@ -15,7 +15,8 @@ import pandas as pd
 import streamlit as st
 
 from . import charts, models, renal, storage, ui
-from .pk_engine import conc, mappa_bayesiana, metriche_finestra, tempo_sotto_soglia
+from .pk_engine import (conc, emivite, mappa_bayesiana, metriche_finestra, tempo_sotto_soglia,
+                        volume_stazionario)
 
 MODULO = 'bayes'
 P = 'b'   # prefisso delle chiavi dei widget
@@ -416,15 +417,8 @@ def _calcola(farmaco, codice, sesso, gg, eta, peso, altezza, crea, eg_sett, eg, 
         if len(proiez) == 1:
             # dose singola: la finestra parte prima dell'infusione (C = 0); la Cmin utile è a fine finestra
             cmin24 = float(conc(par, proiez, t_last + 24.0, pr['t_inf'])[0])
-    vss = par['V1'] + par.get('V2', 0)
-    # emivita terminale
-    if par.get('Q') and par.get('V2'):
-        k10, k12, k21 = par['CL'] / par['V1'], par['Q'] / par['V1'], par['Q'] / par['V2']
-        s_ = k10 + k12 + k21
-        beta = (s_ - np.sqrt(max(s_ ** 2 - 4 * k10 * k21, 0))) / 2
-        thalf = float(np.log(2) / beta)
-    else:
-        thalf = float(np.log(2) * par['V1'] / par['CL'])
+    vss = volume_stazionario(par)
+    thalf = emivite(par)[-1]          # emivita terminale
     # a regime: si prosegue con l'ultima dose all'intervallo mediano finché l'accumulo è completo
     # (almeno 5 emivite) e si misura l'ultimo intervallo
     tau_ss = tau_med or 24.0
@@ -467,7 +461,7 @@ def _mostra_risultati(R, sto):
     ui.schede([
         {'k': "Clearance", 'v': ui.n(par['CL'], 3), 'u': "L/h", 's': f"prior {ui.n(pr['par']['CL'], 3)} L/h"},
         {'k': "Volume (Vss)", 'v': ui.n(R['vss'], 2), 'u': "L",
-         's': f"prior {ui.n(pr['par']['V1'] + pr['par'].get('V2', 0), 2)} L"},
+         's': f"prior {ui.n(volume_stazionario(pr['par']), 2)} L"},
         {'k': "Emivita terminale", 'v': ui.n(R['thalf'], 1), 'u': "h"},
         {'k': "AUC24 con le dosi già somministrate", 'v': ui.n(R['auc24'], 0), 'u': "mg·h/L",
          's': f"a regime {ui.n(R['auc24_ss'], 0)}" if R.get('auc24_ss') else None},
@@ -533,6 +527,7 @@ def _mostra_risultati(R, sto):
                 'mic': mic, 'modello_scelto': R['modello'], 'modello': pr['nome'],
                 'dose_mg': storia[-1]['dose'], 'tau_h': R['tau_med'], 'n_dosi': len(storia), 'n_livelli': len(livelli),
                 'CL_ind': par['CL'], 'V1_ind': par['V1'], 'Q_ind': par.get('Q'), 'V2_ind': par.get('V2'),
+                'Q3_ind': par.get('Q3'), 'V3_ind': par.get('V3'),
                 'Vss': R['vss'], 'AUC24': R['auc24'], 'Cmin24': R['cmin24'],
                 'AUC24_regime': R.get('auc24_ss'), 'Cmin_regime': R.get('cmin_ss'), 'Cmax_regime': R.get('cmax_ss'), 'referto': referto,
                 'storia_dosi': storia, 'livelli': livelli, 'data_prima_dose': R['t0'],

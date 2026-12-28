@@ -9,6 +9,8 @@ Una dose è un dict {'ore': t di inizio infusione (h da t0), 'dose': mg,
 import numpy as np
 from scipy.optimize import minimize
 
+PARAMETRI = ('CL', 'V1', 'Q', 'V2', 'Q3', 'V3')
+
 
 def _tinf(s, t_inf_default):
     v = s.get('tinf')
@@ -61,11 +63,67 @@ def conc_2cmt(CL, V1, Q, V2, storia, t, t_inf=0.5):
     return np.maximum(C, 0.0)
 
 
+def _autovalori_3cmt(CL, V1, Q2, V2, Q3, V3):
+    """Autovalori (negativi) e coefficienti di C(t) per un bolo unitario nel compartimento centrale."""
+    K = np.array([[-(CL + Q2 + Q3) / V1, Q2 / V2, Q3 / V3],
+                  [Q2 / V1, -Q2 / V2, 0.0],
+                  [Q3 / V1, 0.0, -Q3 / V3]])
+    w, U = np.linalg.eig(K)
+    coef = U[0] * np.linalg.inv(U)[:, 0] / V1      # C(t) = Σ coef_i · e^(w_i·t) per 1 mg
+    return w.real, coef.real
+
+
+def conc_3cmt(CL, V1, Q2, V2, Q3, V3, storia, t, t_inf=0.5):
+    """Tre compartimenti, infusione a velocità costante, sovrapposizione lineare."""
+    t = np.atleast_1d(np.asarray(t, dtype=float))
+    C = np.zeros_like(t)
+    if min(CL, V1, Q2, V2) <= 0:
+        return C
+    if Q3 <= 0 or V3 <= 0:
+        return conc_2cmt(CL, V1, Q2, V2, storia, t, t_inf)
+    w, coef = _autovalori_3cmt(CL, V1, Q2, V2, Q3, V3)
+    if np.any(w >= 0):                              # parametri degeneri: nessuna fase di eliminazione
+        return conc_2cmt(CL, V1, Q2, V2, storia, t, t_inf)
+    for s in storia:
+        ti = _tinf(s, t_inf)
+        dt = t - s['ore']
+        k0 = s['dose'] / ti
+        dur = np.clip(dt, 0, ti)
+        rest = np.clip(dt - ti, 0, None)
+        c = np.zeros_like(t)
+        for wi, ai in zip(w, coef):
+            c += (k0 * ai / -wi) * -np.expm1(wi * dur) * np.exp(wi * rest)
+        C += np.where(dt > 0, c, 0.0)
+    return np.maximum(C, 0.0)
+
+
 def conc(par, storia, t, t_inf=0.5):
-    """par: dict con CL, V1 e opzionalmente Q, V2 (Q=0 → 1 compartimento)."""
+    """par: dict con CL, V1 e opzionalmente Q, V2 (2 cmt) e Q3, V3 (3 cmt)."""
     if par.get('Q', 0) and par.get('V2', 0):
+        if par.get('Q3', 0) and par.get('V3', 0):
+            return conc_3cmt(par['CL'], par['V1'], par['Q'], par['V2'], par['Q3'], par['V3'],
+                             storia, t, t_inf)
         return conc_2cmt(par['CL'], par['V1'], par['Q'], par['V2'], storia, t, t_inf)
     return conc_1cmt(par['CL'], par['V1'], storia, t, t_inf)
+
+
+def emivite(par):
+    """Emivite delle fasi (h), dalla più rapida alla terminale."""
+    if par.get('Q', 0) and par.get('V2', 0):
+        if par.get('Q3', 0) and par.get('V3', 0):
+            w, _ = _autovalori_3cmt(par['CL'], par['V1'], par['Q'], par['V2'], par['Q3'], par['V3'])
+            return sorted(float(np.log(2) / -x) for x in w)
+        k10, k12, k21 = par['CL'] / par['V1'], par['Q'] / par['V1'], par['Q'] / par['V2']
+        s_ = k10 + k12 + k21
+        d_ = max(s_ ** 2 - 4 * k10 * k21, 0.0)
+        a = (s_ + np.sqrt(d_)) / 2
+        b = k10 * k21 / a
+        return sorted(float(np.log(2) / x) for x in (a, b))
+    return [float(np.log(2) * par['V1'] / par['CL'])]
+
+
+def volume_stazionario(par):
+    return par['V1'] + par.get('V2', 0) + par.get('V3', 0)
 
 
 def metriche_finestra(par, storia, t_inizio, durata=24.0, t_inf=0.5, n=400):
@@ -101,7 +159,7 @@ def mappa_bayesiana(prior, omega, storia, livelli, sigma_prop, sigma_add=0.0, t_
     """
     MAP con prior log-normali.
 
-    prior: dict tipici {'CL','V1','Q','V2'} (Q/V2 assenti o 0 per 1 cmt)
+    prior: dict tipici {'CL','V1','Q','V2'} (Q/V2 assenti o 0 per 1 cmt; 'Q3','V3' per 3 cmt)
     omega: dict SD su scala log per ciascun parametro; omega 0 = parametro fisso
     sigma_prop: errore residuo proporzionale (SD); sigma_add: additivo (mg/L)
     Con sigma_add = 0 il residuo è log-normale (come nelle versioni precedenti);
@@ -119,7 +177,7 @@ def mappa_bayesiana(prior, omega, storia, livelli, sigma_prop, sigma_add=0.0, t_
             "Livello di " + ", ".join(f"{l['conc']:g}" for l in bassi) + " mg/L: la stima bayesiana richiede "
             "concentrazioni maggiori di zero. Un valore sotto il limite di quantificazione non è gestito "
             "dal modello: togli la riga oppure riporta il valore misurato.")
-    stimati = [k for k in ('CL', 'V1', 'Q', 'V2') if omega.get(k, 0) > 0 and prior.get(k, 0) > 0]
+    stimati = [k for k in PARAMETRI if omega.get(k, 0) > 0 and prior.get(k, 0) > 0]
     if not livelli or not stimati:
         out = (dict(prior), "Prior di popolazione (nessun livello inserito)")
         return out + ([],) if con_avvisi else out
@@ -157,8 +215,8 @@ def mappa_bayesiana(prior, omega, storia, livelli, sigma_prop, sigma_add=0.0, t_
     n = len(livelli)
     descr = (f"MAP bayesiano su {n} livell{'o' if n == 1 else 'i'}; "
              f"stimati: {', '.join(stimati)}"
-             + (f"; fissi al prior: {', '.join(k for k in ('Q', 'V2', 'V1') if k in prior and prior.get(k) and k not in stimati)}"
-                if any(k not in stimati and prior.get(k) for k in ('V1', 'Q', 'V2')) else ""))
+             + (f"; fissi al prior: {', '.join(k for k in PARAMETRI if prior.get(k) and k not in stimati)}"
+                if any(k not in stimati and prior.get(k) for k in PARAMETRI) else ""))
     p = {k: float(v) for k, v in p.items()}
     if not con_avvisi:
         return p, descr
@@ -167,7 +225,9 @@ def mappa_bayesiana(prior, omega, storia, livelli, sigma_prop, sigma_add=0.0, t_
         avvisi.append(f"L'ottimizzatore non ha raggiunto la convergenza ({best.message}): "
                       "la stima non è affidabile.")
     nomi = {'CL': "La clearance stimata è ferma", 'V1': "Il volume centrale stimato è fermo",
-            'Q': "La clearance intercompartimentale stimata è ferma", 'V2': "Il volume periferico stimato è fermo"}
+            'Q': "La clearance intercompartimentale stimata è ferma", 'V2': "Il volume periferico stimato è fermo",
+            'Q3': "La clearance verso il compartimento profondo stimata è ferma",
+            'V3': "Il volume profondo stimato è fermo"}
     for k, x, (lo, hi) in zip(stimati, best.x, bnd):
         lato = 'inferiore' if x - lo < 1e-6 else ('superiore' if hi - x < 1e-6 else None)
         if lato:

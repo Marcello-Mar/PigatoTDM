@@ -1,5 +1,5 @@
 {
- "descrizione": "Valori di riferimento calcolati con R 4.3.3, mrgsolve 2.0.1 e mapbayr 0.10.2 (CRAN) il 24/11/2026, omega pubblicati senza riduzione; modelli scritti come ODE, AUC per integrazione. Script in verifica/ del rapporto.",
+ "descrizione": "Valori di riferimento calcolati con R 4.3.3, mrgsolve 2.0.1 e mapbayr 0.10.2 (CRAN) il 24/11/2026, omega pubblicati senza riduzione; modelli scritti come ODE, AUC per integrazione. Script in verifica/ del rapporto. I casi M3_* (modello Mariani a 3 compartimenti, dalbavancina) sono stati aggiunti il 28/12/2026 con R 4.5.3, mrgsolve 2.0.1 e mapbayr 0.10.2; i casi B* della dalbavancina restano quelli del modello Mariani v1 a 2 compartimenti (DALBA_MODELLI_RITIRATI).",
  "casi": [
   {
    "id": "D01",
@@ -4270,7 +4270,8 @@
     "funzione": "prior_dalba",
     "args": {
      "peso": 30,
-     "modello": "Mariani — pediatrico, allometrico (Gaslini)"
+     "modello": "Mariani — pediatrico, allometrico (Gaslini)",
+     "ritirato": true
     }
    },
    "prior_atteso": {
@@ -4333,7 +4334,8 @@
     "funzione": "prior_dalba",
     "args": {
      "peso": 14,
-     "modello": "Mariani — pediatrico, allometrico (Gaslini)"
+     "modello": "Mariani — pediatrico, allometrico (Gaslini)",
+     "ritirato": true
     }
    },
    "prior_atteso": {
@@ -4392,7 +4394,8 @@
     "funzione": "prior_dalba",
     "args": {
      "peso": 60,
-     "modello": "Mariani — pediatrico, allometrico (Gaslini)"
+     "modello": "Mariani — pediatrico, allometrico (Gaslini)",
+     "ritirato": true
     }
    },
    "prior_atteso": {
@@ -4477,7 +4480,8 @@
     "funzione": "prior_dalba",
     "args": {
      "peso": 7,
-     "modello": "Mariani — pediatrico, allometrico (Gaslini)"
+     "modello": "Mariani — pediatrico, allometrico (Gaslini)",
+     "ritirato": true
     }
    },
    "prior_atteso": {
@@ -4536,7 +4540,8 @@
     "funzione": "prior_dalba",
     "args": {
      "peso": 80,
-     "modello": "Mariani — pediatrico, allometrico (Gaslini)"
+     "modello": "Mariani — pediatrico, allometrico (Gaslini)",
+     "ritirato": true
     }
    },
    "prior_atteso": {
@@ -5086,7 +5091,8 @@
     "funzione": "prior_dalba",
     "args": {
      "peso": 35,
-     "modello": "Mariani — pediatrico, allometrico (Gaslini)"
+     "modello": "Mariani — pediatrico, allometrico (Gaslini)",
+     "ritirato": true
     }
    },
    "prior_atteso": {
@@ -5199,6 +5205,470 @@
    },
    "soglia": 16.53273809523809,
    "t_val": 168.0
+  },
+  {
+   "id": "M3_01",
+   "descr": "Mariani 3 cmt, 10 anni 30 kg, 18 mg/kg dose singola, livelli g7 e g14",
+   "chiamata": {
+    "funzione": "prior_dalba",
+    "args": {
+     "peso": 30,
+     "modello": "Mariani — pediatrico, allometrico (Gaslini)"
+    }
+   },
+   "prior_atteso": {
+    "CL": 0.018644900691081486,
+    "V1": 1.1485714285714286,
+    "Q": 0.5402783722983839,
+    "V2": 2.1985714285714284,
+    "Q3": 0.004163321574769899,
+    "V3": 3.1928571428571426
+   },
+   "omega": {
+    "CL": 0.277,
+    "V1": 0.48
+   },
+   "storia": [
+    {
+     "ore": 0.0,
+     "dose": 540,
+     "tinf": 0.5
+    }
+   ],
+   "livelli": [
+    {
+     "ore": 168.0,
+     "conc": 35.0
+    },
+    {
+     "ore": 336.0,
+     "conc": 18.0
+    }
+   ],
+   "limiti_attivi_pigato": [],
+   "finestra": {
+    "start": 0.0,
+    "len": 24.0,
+    "fattore": 1.0,
+    "dosi": [
+     {
+      "ore": 0.0,
+      "dose": 540,
+      "tinf": 0.5
+     }
+    ]
+   },
+   "atteso_mapbayr": {
+    "par": {
+     "CL": 0.0206407989239649,
+     "V1": 1.17989047470314,
+     "Q": 0.540278372298384,
+     "V2": 2.19857142857143,
+     "Q3": 0.0041633215747699,
+     "V3": 3.19285714285714
+    },
+    "AUC24": 3779.92509409029,
+    "Cmin": 0.0,
+    "t_sotto_soglia": 336.0
+   },
+   "soglia": 16.53273809523809,
+   "t_val": 336.0
+  },
+  {
+   "id": "M3_02",
+   "descr": "Mariani 3 cmt, 3 anni 14 kg, 22,5 mg/kg, 1 livello g7",
+   "chiamata": {
+    "funzione": "prior_dalba",
+    "args": {
+     "peso": 14,
+     "modello": "Mariani — pediatrico, allometrico (Gaslini)"
+    }
+   },
+   "prior_atteso": {
+    "CL": 0.010527255419797394,
+    "V1": 0.536,
+    "Q": 0.305051151369129,
+    "V2": 1.026,
+    "Q3": 0.0023506882840797594,
+    "V3": 1.4900000000000002
+   },
+   "omega": {
+    "CL": 0.277,
+    "V1": 0.48
+   },
+   "storia": [
+    {
+     "ore": 0.0,
+     "dose": 315,
+     "tinf": 0.5
+    }
+   ],
+   "livelli": [
+    {
+     "ore": 168.0,
+     "conc": 30.0
+    }
+   ],
+   "limiti_attivi_pigato": [],
+   "finestra": {
+    "start": 0.0,
+    "len": 24.0,
+    "fattore": 1.0,
+    "dosi": [
+     {
+      "ore": 0.0,
+      "dose": 315,
+      "tinf": 0.5
+     }
+    ]
+   },
+   "atteso_mapbayr": {
+    "par": {
+     "CL": 0.0134395406314578,
+     "V1": 0.483434688288904,
+     "Q": 0.305051151369129,
+     "V2": 1.026,
+     "Q3": 0.00235068828407976,
+     "V3": 1.49
+    },
+    "AUC24": 4672.10442365475,
+    "Cmin": 0.0,
+    "t_sotto_soglia": 262.896600211982
+   },
+   "soglia": 16.53273809523809,
+   "t_val": 168.0
+  },
+  {
+   "id": "M3_03",
+   "descr": "Mariani 3 cmt, 15 anni 60 kg, 1500 mg g1+g8, 5 livelli fino a g56",
+   "chiamata": {
+    "funzione": "prior_dalba",
+    "args": {
+     "peso": 60,
+     "modello": "Mariani — pediatrico, allometrico (Gaslini)"
+    }
+   },
+   "prior_atteso": {
+    "CL": 0.031356860307783854,
+    "V1": 2.297142857142857,
+    "Q": 0.9086362930096458,
+    "V2": 4.397142857142857,
+    "Q3": 0.007001844375544917,
+    "V3": 6.385714285714285
+   },
+   "omega": {
+    "CL": 0.277,
+    "V1": 0.48
+   },
+   "storia": [
+    {
+     "ore": 0.0,
+     "dose": 1500,
+     "tinf": 0.5
+    },
+    {
+     "ore": 168.0,
+     "dose": 1500,
+     "tinf": 0.5
+    }
+   ],
+   "livelli": [
+    {
+     "ore": 168.0,
+     "conc": 45.0
+    },
+    {
+     "ore": 336.0,
+     "conc": 60.0
+    },
+    {
+     "ore": 672.0,
+     "conc": 30.0
+    },
+    {
+     "ore": 1008.0,
+     "conc": 17.0
+    },
+    {
+     "ore": 1344.0,
+     "conc": 9.0
+    }
+   ],
+   "limiti_attivi_pigato": [],
+   "finestra": {
+    "start": 168.0,
+    "len": 168.0,
+    "fattore": 0.14285714285714285,
+    "dosi": [
+     {
+      "ore": 0.0,
+      "dose": 1500,
+      "tinf": 0.5
+     },
+     {
+      "ore": 168.0,
+      "dose": 1500,
+      "tinf": 0.5
+     }
+    ]
+   },
+   "atteso_mapbayr": {
+    "par": {
+     "CL": 0.032541438114318,
+     "V1": 3.68733693290097,
+     "Q": 0.908636293009646,
+     "V2": 4.39714285714286,
+     "Q3": 0.00700184437554492,
+     "V3": 6.38571428571429
+    },
+    "AUC24": 4430.58981097848,
+    "Cmin": 81.8266980024655,
+    "t_sotto_soglia": 1344.0
+   },
+   "soglia": 16.53273809523809,
+   "t_val": 1344.0
+  },
+  {
+   "id": "M3_04",
+   "descr": "Mariani 3 cmt, 6 mesi 7 kg, 22,5 mg/kg",
+   "chiamata": {
+    "funzione": "prior_dalba",
+    "args": {
+     "peso": 7,
+     "modello": "Mariani — pediatrico, allometrico (Gaslini)"
+    }
+   },
+   "prior_atteso": {
+    "CL": 0.006259543523337009,
+    "V1": 0.268,
+    "Q": 0.18138449982397015,
+    "V2": 0.513,
+    "Q3": 0.0013977276162905935,
+    "V3": 0.7450000000000001
+   },
+   "omega": {
+    "CL": 0.277,
+    "V1": 0.48
+   },
+   "storia": [
+    {
+     "ore": 0.0,
+     "dose": 158,
+     "tinf": 0.5
+    }
+   ],
+   "livelli": [
+    {
+     "ore": 168.0,
+     "conc": 28.0
+    }
+   ],
+   "limiti_attivi_pigato": [],
+   "finestra": {
+    "start": 0.0,
+    "len": 24.0,
+    "fattore": 1.0,
+    "dosi": [
+     {
+      "ore": 0.0,
+      "dose": 158,
+      "tinf": 0.5
+     }
+    ]
+   },
+   "atteso_mapbayr": {
+    "par": {
+     "CL": 0.00739261754356702,
+     "V1": 0.247568864711424,
+     "Q": 0.18138449982397,
+     "V2": 0.513,
+     "Q3": 0.00139772761629059,
+     "V3": 0.745
+    },
+    "AUC24": 4537.11759797728,
+    "Cmin": 0.0,
+    "t_sotto_soglia": 240.058376430226
+   },
+   "soglia": 16.53273809523809,
+   "t_val": 168.0
+  },
+  {
+   "id": "M3_05",
+   "descr": "Mariani 3 cmt, 17 anni 80 kg, 1000 mg ogni 14 gg ×4, 6 livelli (terapia lunga)",
+   "chiamata": {
+    "funzione": "prior_dalba",
+    "args": {
+     "peso": 80,
+     "modello": "Mariani — pediatrico, allometrico (Gaslini)"
+    }
+   },
+   "prior_atteso": {
+    "CL": 0.03890779542481255,
+    "V1": 3.0628571428571427,
+    "Q": 1.1274417992417272,
+    "V2": 5.862857142857142,
+    "Q3": 0.008687933864745074,
+    "V3": 8.514285714285714
+   },
+   "omega": {
+    "CL": 0.277,
+    "V1": 0.48
+   },
+   "storia": [
+    {
+     "ore": 0.0,
+     "dose": 1000,
+     "tinf": 0.5
+    },
+    {
+     "ore": 336.0,
+     "dose": 1000,
+     "tinf": 0.5
+    },
+    {
+     "ore": 672.0,
+     "dose": 1000,
+     "tinf": 0.5
+    },
+    {
+     "ore": 1008.0,
+     "dose": 1000,
+     "tinf": 0.5
+    }
+   ],
+   "livelli": [
+    {
+     "ore": 168.0,
+     "conc": 30.0
+    },
+    {
+     "ore": 336.0,
+     "conc": 20.0
+    },
+    {
+     "ore": 672.0,
+     "conc": 28.0
+    },
+    {
+     "ore": 1008.0,
+     "conc": 30.0
+    },
+    {
+     "ore": 1344.0,
+     "conc": 25.0
+    },
+    {
+     "ore": 1680.0,
+     "conc": 14.0
+    }
+   ],
+   "limiti_attivi_pigato": [],
+   "finestra": {
+    "start": 1008.0,
+    "len": 336.0,
+    "fattore": 0.07142857142857142,
+    "dosi": [
+     {
+      "ore": 0.0,
+      "dose": 1000,
+      "tinf": 0.5
+     },
+     {
+      "ore": 336.0,
+      "dose": 1000,
+      "tinf": 0.5
+     },
+     {
+      "ore": 672.0,
+      "dose": 1000,
+      "tinf": 0.5
+     },
+     {
+      "ore": 1008.0,
+      "dose": 1000,
+      "tinf": 0.5
+     }
+    ]
+   },
+   "atteso_mapbayr": {
+    "par": {
+     "CL": 0.0398307614401487,
+     "V1": 3.50646025024915,
+     "Q": 1.12744179924173,
+     "V2": 5.86285714285714,
+     "Q3": 0.00868793386474507,
+     "V3": 8.51428571428571
+    },
+    "AUC24": 1640.4771279227,
+    "Cmin": 28.790632492711,
+    "t_sotto_soglia": 1680.0
+   },
+   "soglia": 16.53273809523809,
+   "t_val": 1680.0
+  },
+  {
+   "id": "M3_11",
+   "descr": "Mariani 3 cmt, livello molto alto (120 mg/L a g14)",
+   "chiamata": {
+    "funzione": "prior_dalba",
+    "args": {
+     "peso": 35,
+     "modello": "Mariani — pediatrico, allometrico (Gaslini)"
+    }
+   },
+   "prior_atteso": {
+    "CL": 0.020930045224047893,
+    "V1": 1.34,
+    "Q": 0.6064956286513877,
+    "V2": 2.565,
+    "Q3": 0.004673583961960694,
+    "V3": 3.725
+   },
+   "omega": {
+    "CL": 0.277,
+    "V1": 0.48
+   },
+   "storia": [
+    {
+     "ore": 0.0,
+     "dose": 630,
+     "tinf": 0.5
+    }
+   ],
+   "livelli": [
+    {
+     "ore": 336.0,
+     "conc": 120.0
+    }
+   ],
+   "limiti_attivi_pigato": [],
+   "finestra": {
+    "start": 0.0,
+    "len": 24.0,
+    "fattore": 1.0,
+    "dosi": [
+     {
+      "ore": 0.0,
+      "dose": 630,
+      "tinf": 0.5
+     }
+    ]
+   },
+   "atteso_mapbayr": {
+    "par": {
+     "CL": 0.0113138145232099,
+     "V1": 1.51652188576122,
+     "Q": 0.606495628651388,
+     "V2": 2.565,
+     "Q3": 0.00467358396196069,
+     "V3": 3.725
+    },
+    "AUC24": 3841.48375818795,
+    "Cmin": 0.0,
+    "t_sotto_soglia": 734.104450573016
+   },
+   "soglia": 16.53273809523809,
+   "t_val": 336.0
   },
   {
    "id": "A01",

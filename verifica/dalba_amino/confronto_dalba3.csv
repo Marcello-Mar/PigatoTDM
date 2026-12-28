@@ -1,0 +1,7 @@
+id,modello,stimati,dCL%,dV1%,dQ%,dV2%,dAUC24%,dCmin%,limiti_PIGATO_attivi,scarto_curva_pop,diff_tempo_sotto_soglia
+M3_01,Modello Mariani (IRCCS Gaslini,CL;V1,+0.0001,+0.0001,+nan,+nan,-0.0095,+0.0000,,4.56634089661705e-11,+0.000 h (PIGATO 336.0 h; ultimo dato 336 h)
+M3_02,Modello Mariani (IRCCS Gaslini,CL;V1,+0.0000,-0.0000,+nan,+nan,-0.0108,+0.0000,,4.90500491593559e-11,-0.000 h (PIGATO 262.9 h; ultimo dato 168 h)
+M3_03,Modello Mariani (IRCCS Gaslini,CL;V1,+0.0001,+0.0002,+nan,+nan,-0.0351,-0.0001,,4.52037883533919e-11,+0.000 h (PIGATO 1344.0 h; ultimo dato 1344 h)
+M3_04,Modello Mariani (IRCCS Gaslini,CL;V1,+0.0000,+0.0000,+nan,+nan,-0.0109,+0.0000,,4.50603939402769e-11,-0.000 h (PIGATO 240.1 h; ultimo dato 168 h)
+M3_05,Modello Mariani (IRCCS Gaslini,CL;V1,+0.0001,+0.0003,+nan,+nan,-0.2138,-0.0001,,3.80481162881722e-11,+0.000 h (PIGATO 1680.0 h; ultimo dato 1680 h)
+M3_11,Modello Mariani (IRCCS Gaslini,CL;V1,+0.0000,+0.0000,+nan,+nan,-0.0084,+0.0000,,4.57208571870629e-11,-0.000 h (PIGATO 734.1 h; ultimo dato 336 h)
