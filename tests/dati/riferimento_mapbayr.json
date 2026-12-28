@@ -14,7 +14,9 @@
      "crrt": false,
      "Sc": 0.2,
      "Qef": 2.0,
-     "dialisi": "Nessuna"
+     "dialisi": "Nessuna",
+     "egfr": null,
+     "altezza": null
     }
    },
    "prior_atteso": {
@@ -75,11 +77,11 @@
    },
    "atteso_mapbayr": {
     "par": {
-     "CL": 0.123287111499523,
-     "V1": 0.996211099675196
+     "CL": 0.123287111501776,
+     "V1": 0.996211099716241
     },
-    "AUC24": 583.91874146484,
-    "Cmin": 4.14895972289723,
+    "AUC24": 583.9187414541,
+    "Cmin": 4.14895972300989,
     "t_sotto_soglia": null
    },
    "soglia": null,
@@ -98,7 +100,9 @@
      "crrt": false,
      "Sc": 0.2,
      "Qef": 2.0,
-     "dialisi": "Nessuna"
+     "dialisi": "Nessuna",
+     "egfr": null,
+     "altezza": null
     }
    },
    "prior_atteso": {
@@ -173,11 +177,11 @@
    },
    "atteso_mapbayr": {
     "par": {
-     "CL": 0.165800874330858,
-     "V1": 1.42932118678589
+     "CL": 0.165800874335628,
+     "V1": 1.42932118688808
     },
-    "AUC24": 615.186281391341,
-    "Cmin": 4.98227655686473,
+    "AUC24": 615.186281374285,
+    "Cmin": 4.98227655712866,
     "t_sotto_soglia": null
    },
    "soglia": null,
@@ -196,7 +200,9 @@
      "crrt": false,
      "Sc": 0.2,
      "Qef": 2.0,
-     "dialisi": "Nessuna"
+     "dialisi": "Nessuna",
+     "egfr": null,
+     "altezza": null
     }
    },
    "prior_atteso": {
@@ -261,11 +267,11 @@
    },
    "atteso_mapbayr": {
     "par": {
-     "CL": 0.198843968632342,
-     "V1": 1.52002731871118
+     "CL": 0.198843968639577,
+     "V1": 1.52002731895003
     },
-    "AUC24": 663.779503478568,
-    "Cmin": 4.19124942287678,
+    "AUC24": 663.779503454381,
+    "Cmin": 4.19124942384065,
     "t_sotto_soglia": null
    },
    "soglia": null,
@@ -284,7 +290,9 @@
      "crrt": false,
      "Sc": 0.2,
      "Qef": 2.0,
-     "dialisi": "Nessuna"
+     "dialisi": "Nessuna",
+     "egfr": null,
+     "altezza": null
     }
    },
    "prior_atteso": {
@@ -365,11 +373,11 @@
    },
    "atteso_mapbayr": {
     "par": {
-     "CL": 0.316506506933322,
-     "V1": 1.71639983885574
+     "CL": 0.316506391881395,
+     "V1": 1.71639935923245
     },
-    "AUC24": 606.622599353725,
-    "Cmin": 1.48778593543377,
+    "AUC24": 606.62281986487,
+    "Cmin": 1.48778689954514,
     "t_sotto_soglia": null
    },
    "soglia": null,
@@ -388,7 +396,9 @@
      "crrt": false,
      "Sc": 0.2,
      "Qef": 2.0,
-     "dialisi": "Nessuna"
+     "dialisi": "Nessuna",
+     "egfr": null,
+     "altezza": null
     }
    },
    "prior_atteso": {
@@ -463,11 +473,11 @@
    },
    "atteso_mapbayr": {
     "par": {
-     "CL": 0.306015723431282,
-     "V1": 3.16320296332781
+     "CL": 0.306015723371582,
+     "V1": 3.16320296261289
     },
-    "AUC24": 823.408972160037,
-    "Cmin": 8.86944595576963,
+    "AUC24": 823.408972320561,
+    "Cmin": 8.86944595706659,
     "t_sotto_soglia": null
    },
    "soglia": null,
@@ -486,7 +496,9 @@
      "crrt": false,
      "Sc": 0.2,
      "Qef": 2.0,
-     "dialisi": "Nessuna"
+     "dialisi": "Nessuna",
+     "egfr": null,
+     "altezza": null
     }
    },
    "prior_atteso": {
@@ -561,11 +573,11 @@
    },
    "atteso_mapbayr": {
     "par": {
-     "CL": 0.452387663480022,
-     "V1": 5.14824834978553
+     "CL": 0.45238765516538,
+     "V1": 5.14824803798244
     },
-    "AUC24": 850.851235042775,
-    "Cmin": 10.5413212016116,
+    "AUC24": 850.851250747738,
+    "Cmin": 10.5413207875366,
     "t_sotto_soglia": null
    },
    "soglia": null,
@@ -584,7 +596,9 @@
      "crrt": false,
      "Sc": 0.2,
      "Qef": 2.0,
-     "dialisi": "Nessuna"
+     "dialisi": "Nessuna",
+     "egfr": null,
+     "altezza": null
     }
    },
    "prior_atteso": {
@@ -635,11 +649,11 @@
    },
    "atteso_mapbayr": {
     "par": {
-     "CL": 0.100637942088277,
-     "V1": 0.710258835985881
+     "CL": 0.100637942114324,
+     "V1": 0.710258836234722
     },
-    "AUC24": 535.93568968067,
-    "Cmin": 2.72423049037396,
+    "AUC24": 535.935689541556,
+    "Cmin": 2.72423049024972,
     "t_sotto_soglia": null
    },
    "soglia": null,
@@ -658,7 +672,9 @@
      "crrt": false,
      "Sc": 0.2,
      "Qef": 2.0,
-     "dialisi": "Nessuna"
+     "dialisi": "Nessuna",
+     "egfr": null,
+     "altezza": null
     }
    },
    "prior_atteso": {
@@ -719,11 +735,11 @@
    },
    "atteso_mapbayr": {
     "par": {
-     "CL": 0.353747922110509,
-     "V1": 2.51393290222368
+     "CL": 0.353747922104108,
+     "V1": 2.51393290249944
     },
-    "AUC24": 644.500173501209,
-    "Cmin": 3.31778683134965,
+    "AUC24": 644.500173512946,
+    "Cmin": 3.317786832457,
     "t_sotto_soglia": null
    },
    "soglia": null,
@@ -731,7 +747,7 @@
   },
   {
    "id": "D09",
-   "descr": "Ye moderata, 5 anni 18 kg",
+   "descr": "Fascia moderata, 5 anni 18 kg",
    "chiamata": {
     "funzione": "prior_dapto",
     "args": {
@@ -742,11 +758,13 @@
      "crrt": false,
      "Sc": 0.2,
      "Qef": 2.0,
-     "dialisi": "Moderata (GFR 30-60)"
+     "dialisi": "Moderata (GFR 30-60)",
+     "egfr": null,
+     "altezza": null
     }
    },
    "prior_atteso": {
-    "CL": 0.28125,
+    "CL": 0.2731504097475805,
     "V1": 1.98,
     "Q": 0,
     "V2": 0
@@ -803,11 +821,11 @@
    },
    "atteso_mapbayr": {
     "par": {
-     "CL": 0.20131452990816,
-     "V1": 2.26534687722505
+     "CL": 0.200119308095467,
+     "V1": 2.24471485882993
     },
-    "AUC24": 1071.12204653231,
-    "Cmin": 12.9233306637896,
+    "AUC24": 1077.55646526619,
+    "Cmin": 12.9450055858427,
     "t_sotto_soglia": null
    },
    "soglia": null,
@@ -815,7 +833,7 @@
   },
   {
    "id": "D10",
-   "descr": "Ye ESRD, 10 anni 30 kg, q48h, 2 livelli",
+   "descr": "Fascia ESRD, 10 anni 30 kg, q48h, 2 livelli",
    "chiamata": {
     "funzione": "prior_dapto",
     "args": {
@@ -826,11 +844,13 @@
      "crrt": false,
      "Sc": 0.2,
      "Qef": 2.0,
-     "dialisi": "ESRD (GFR <15)"
+     "dialisi": "ESRD (GFR <15)",
+     "egfr": null,
+     "altezza": null
     }
    },
    "prior_atteso": {
-    "CL": 0.2947976878612717,
+    "CL": 0.24854654601094542,
     "V1": 3.3,
     "Q": 0,
     "V2": 0
@@ -891,11 +911,11 @@
    },
    "atteso_mapbayr": {
     "par": {
-     "CL": 0.118911550274646,
-     "V1": 3.57502214914747
+     "CL": 0.1177546772123,
+     "V1": 3.53804505616508
     },
-    "AUC24": 875.605645251859,
-    "Cmin": 14.4309755654741,
+    "AUC24": 884.230132136491,
+    "Cmin": 14.5649979015716,
     "t_sotto_soglia": null
    },
    "soglia": null,
@@ -903,7 +923,7 @@
   },
   {
    "id": "D11",
-   "descr": "Ye grave sotto l'anno (8 mesi 8 kg, fascia 1-2y estrapolata)",
+   "descr": "Fascia grave, 8 mesi 8 kg",
    "chiamata": {
     "funzione": "prior_dapto",
     "args": {
@@ -914,11 +934,13 @@
      "crrt": false,
      "Sc": 0.2,
      "Qef": 2.0,
-     "dialisi": "Grave (GFR 15-30)"
+     "dialisi": "Grave (GFR 15-30)",
+     "egfr": null,
+     "altezza": null
     }
    },
    "prior_atteso": {
-    "CL": 0.09116279069767444,
+    "CL": 0.09060131231871135,
     "V1": 1.36,
     "Q": 0,
     "V2": 0
@@ -965,11 +987,11 @@
    },
    "atteso_mapbayr": {
     "par": {
-     "CL": 0.120332746845076,
-     "V1": 1.20346387471594
+     "CL": 0.120163615644326,
+     "V1": 1.20087383608753
     },
-    "AUC24": 790.879010512736,
-    "Cmin": 7.61277020997797,
+    "AUC24": 792.016717254146,
+    "Cmin": 7.61579265942573,
     "t_sotto_soglia": null
    },
    "soglia": null,
@@ -977,7 +999,7 @@
   },
   {
    "id": "D12",
-   "descr": "Ye lieve, 14 anni 50 kg",
+   "descr": "Fascia lieve, 14 anni 50 kg",
    "chiamata": {
     "funzione": "prior_dapto",
     "args": {
@@ -988,11 +1010,13 @@
      "crrt": false,
      "Sc": 0.2,
      "Qef": 2.0,
-     "dialisi": "Lieve (GFR 60-90)"
+     "dialisi": "Lieve (GFR 60-90)",
+     "egfr": null,
+     "altezza": null
     }
    },
    "prior_atteso": {
-    "CL": 0.5612244897959184,
+    "CL": 0.5168282815008121,
     "V1": 5.5,
     "Q": 0,
     "V2": 0
@@ -1049,11 +1073,273 @@
    },
    "atteso_mapbayr": {
     "par": {
-     "CL": 0.555561405577641,
-     "V1": 5.35717559444385
+     "CL": 0.517593706042551,
+     "V1": 5.51957848649144
     },
-    "AUC24": 629.623625066689,
-    "Cmin": 6.02773029449477,
+    "AUC24": 675.396855250781,
+    "Cmin": 7.55899961920455,
+    "t_sotto_soglia": null
+   },
+   "soglia": null,
+   "t_val": null
+  },
+  {
+   "id": "D25",
+   "descr": "eGFR 45 calcolato, nessuna fascia dichiarata (correzione continua)",
+   "chiamata": {
+    "funzione": "prior_dapto",
+    "args": {
+     "sesso": "Maschio",
+     "gg": 2922,
+     "peso": 25.0,
+     "crea": 1.1,
+     "crrt": false,
+     "Sc": 0.2,
+     "Qef": 2.0,
+     "dialisi": "Nessuna",
+     "egfr": 45.0,
+     "altezza": 122.0
+    }
+   },
+   "prior_atteso": {
+    "CL": 0.28402019637845094,
+    "V1": 2.75,
+    "Q": 0,
+    "V2": 0
+   },
+   "omega": {
+    "CL": 0.32640427522082094,
+    "V1": 0.25
+   },
+   "storia": [
+    {
+     "ore": 0.0,
+     "dose": 225,
+     "tinf": 0.5
+    },
+    {
+     "ore": 24.0,
+     "dose": 225,
+     "tinf": 0.5
+    },
+    {
+     "ore": 48.0,
+     "dose": 225,
+     "tinf": 0.5
+    }
+   ],
+   "livelli": [
+    {
+     "ore": 71.5,
+     "conc": 18.0
+    }
+   ],
+   "limiti_attivi_pigato": [],
+   "finestra": {
+    "start": 48.0,
+    "len": 24.0,
+    "fattore": 1.0,
+    "dosi": [
+     {
+      "ore": 0.0,
+      "dose": 225,
+      "tinf": 0.5
+     },
+     {
+      "ore": 24.0,
+      "dose": 225,
+      "tinf": 0.5
+     },
+     {
+      "ore": 48.0,
+      "dose": 225,
+      "tinf": 0.5
+     }
+    ]
+   },
+   "atteso_mapbayr": {
+    "par": {
+     "CL": 0.21190404468675,
+     "V1": 2.99587798484942
+    },
+    "AUC24": 1055.16366497902,
+    "Cmin": 16.5634074512712,
+    "t_sotto_soglia": null
+   },
+   "soglia": null,
+   "t_val": null
+  },
+  {
+   "id": "D26",
+   "descr": "eGFR 22 calcolato sotto il tetto della fascia grave: prevale il valore calcolato",
+   "chiamata": {
+    "funzione": "prior_dapto",
+    "args": {
+     "sesso": "Femmina",
+     "gg": 4383,
+     "peso": 38.0,
+     "crea": 2.2,
+     "crrt": false,
+     "Sc": 0.2,
+     "Qef": 2.0,
+     "dialisi": "Grave (GFR 15-30)",
+     "egfr": 22.0,
+     "altezza": 148.0
+    }
+   },
+   "prior_atteso": {
+    "CL": 0.22135805273681347,
+    "V1": 4.18,
+    "Q": 0,
+    "V2": 0
+   },
+   "omega": {
+    "CL": 0.18920312957035726,
+    "V1": 0.25
+   },
+   "storia": [
+    {
+     "ore": 0.0,
+     "dose": 266,
+     "tinf": 0.5
+    },
+    {
+     "ore": 24.0,
+     "dose": 266,
+     "tinf": 0.5
+    },
+    {
+     "ore": 48.0,
+     "dose": 266,
+     "tinf": 0.5
+    }
+   ],
+   "livelli": [
+    {
+     "ore": 71.0,
+     "conc": 30.0
+    }
+   ],
+   "limiti_attivi_pigato": [],
+   "finestra": {
+    "start": 48.0,
+    "len": 24.0,
+    "fattore": 1.0,
+    "dosi": [
+     {
+      "ore": 0.0,
+      "dose": 266,
+      "tinf": 0.5
+     },
+     {
+      "ore": 24.0,
+      "dose": 266,
+      "tinf": 0.5
+     },
+     {
+      "ore": 48.0,
+      "dose": 266,
+      "tinf": 0.5
+     }
+    ]
+   },
+   "atteso_mapbayr": {
+    "par": {
+     "CL": 0.206852847245316,
+     "V1": 4.34870300175094
+    },
+    "AUC24": 1243.5714340768,
+    "Cmin": 26.0767514311096,
+    "t_sotto_soglia": null
+   },
+   "soglia": null,
+   "t_val": null
+  },
+  {
+   "id": "D27",
+   "descr": "Emodialisi a 8 anni, fuori dalla fascia di Lim",
+   "chiamata": {
+    "funzione": "prior_dapto",
+    "args": {
+     "sesso": "Maschio",
+     "gg": 2922,
+     "peso": 24.0,
+     "crea": 4.5,
+     "crrt": false,
+     "Sc": 0.2,
+     "Qef": 2.0,
+     "dialisi": "Emodialisi (HD)",
+     "egfr": 10.0,
+     "altezza": 120.0
+    }
+   },
+   "prior_atteso": {
+    "CL": 0.1287818340545767,
+    "V1": 2.64,
+    "Q": 0,
+    "V2": 0
+   },
+   "omega": {
+    "CL": 0.32640427522082094,
+    "V1": 0.25
+   },
+   "storia": [
+    {
+     "ore": 0.0,
+     "dose": 240,
+     "tinf": 0.5
+    },
+    {
+     "ore": 48.0,
+     "dose": 240,
+     "tinf": 0.5
+    },
+    {
+     "ore": 96.0,
+     "dose": 240,
+     "tinf": 0.5
+    }
+   ],
+   "livelli": [
+    {
+     "ore": 97.0,
+     "conc": 60.0
+    },
+    {
+     "ore": 143.0,
+     "conc": 22.0
+    }
+   ],
+   "limiti_attivi_pigato": [],
+   "finestra": {
+    "start": 96.0,
+    "len": 48.0,
+    "fattore": 0.5,
+    "dosi": [
+     {
+      "ore": 0.0,
+      "dose": 240,
+      "tinf": 0.5
+     },
+     {
+      "ore": 48.0,
+      "dose": 240,
+      "tinf": 0.5
+     },
+     {
+      "ore": 96.0,
+      "dose": 240,
+      "tinf": 0.5
+     }
+    ]
+   },
+   "atteso_mapbayr": {
+    "par": {
+     "CL": 0.119718649118263,
+     "V1": 4.53175441044788
+    },
+    "AUC24": 979.871546890555,
+    "Cmin": 19.2214693837899,
     "t_sotto_soglia": null
    },
    "soglia": null,
@@ -1072,7 +1358,9 @@
      "crrt": false,
      "Sc": 0.2,
      "Qef": 2.0,
-     "dialisi": "Emodialisi (HD)"
+     "dialisi": "Emodialisi (HD)",
+     "egfr": null,
+     "altezza": null
     }
    },
    "prior_atteso": {
@@ -1137,11 +1425,11 @@
    },
    "atteso_mapbayr": {
     "par": {
-     "CL": 0.13943440834562,
-     "V1": 6.01992642317205
+     "CL": 0.139434408363868,
+     "V1": 6.0199264237078
     },
-    "AUC24": 1089.1147015812,
-    "Cmin": 23.0097123111699,
+    "AUC24": 1089.11470144463,
+    "Cmin": 23.0097123078144,
     "t_sotto_soglia": null
    },
    "soglia": null,
@@ -1160,7 +1448,9 @@
      "crrt": false,
      "Sc": 0.2,
      "Qef": 2.0,
-     "dialisi": "Dialisi Peritoneale (CCPD)"
+     "dialisi": "Dialisi Peritoneale (CCPD)",
+     "egfr": null,
+     "altezza": null
     }
    },
    "prior_atteso": {
@@ -1211,11 +1501,11 @@
    },
    "atteso_mapbayr": {
     "par": {
-     "CL": 0.198029670513964,
-     "V1": 9.70620484673679
+     "CL": 0.198029670450234,
+     "V1": 9.70620484882575
     },
-    "AUC24": 780.088869332513,
-    "Cmin": 14.0010091821909,
+    "AUC24": 780.0888694483,
+    "Cmin": 14.0010091865015,
     "t_sotto_soglia": null
    },
    "soglia": null,
@@ -1234,7 +1524,9 @@
      "crrt": false,
      "Sc": 0.2,
      "Qef": 2.0,
-     "dialisi": "Nessuna"
+     "dialisi": "Nessuna",
+     "egfr": null,
+     "altezza": null
     }
    },
    "prior_atteso": {
@@ -1309,11 +1601,11 @@
    },
    "atteso_mapbayr": {
     "par": {
-     "CL": 0.684221022651045,
-     "V1": 8.67343544562769
+     "CL": 0.684221022325008,
+     "V1": 8.67343543724934
     },
-    "AUC24": 818.019833876479,
-    "Cmin": 11.634189329925,
+    "AUC24": 818.01983426739,
+    "Cmin": 11.634189328679,
     "t_sotto_soglia": null
    },
    "soglia": null,
@@ -1332,7 +1624,9 @@
      "crrt": false,
      "Sc": 0.2,
      "Qef": 2.0,
-     "dialisi": "Nessuna"
+     "dialisi": "Nessuna",
+     "egfr": null,
+     "altezza": null
     }
    },
    "prior_atteso": {
@@ -1393,11 +1687,11 @@
    },
    "atteso_mapbayr": {
     "par": {
-     "CL": 0.272736550791914,
-     "V1": 13.4032581784162
+     "CL": 0.272736610818414,
+     "V1": 13.4032573173096
     },
-    "AUC24": 832.75129044494,
-    "Cmin": 18.6570491125104,
+    "AUC24": 832.751146437752,
+    "Cmin": 18.6570437393975,
     "t_sotto_soglia": null
    },
    "soglia": null,
@@ -1416,7 +1710,9 @@
      "crrt": false,
      "Sc": 0.2,
      "Qef": 2.0,
-     "dialisi": "Nessuna"
+     "dialisi": "Nessuna",
+     "egfr": null,
+     "altezza": null
     }
    },
    "prior_atteso": {
@@ -1477,11 +1773,11 @@
    },
    "atteso_mapbayr": {
     "par": {
-     "CL": 0.90383773156136,
-     "V1": 10.8392663541095
+     "CL": 0.903837521231192,
+     "V1": 10.839260555096
     },
-    "AUC24": 706.306137878596,
-    "Cmin": 9.25106150521009,
+    "AUC24": 706.306305471182,
+    "Cmin": 9.2510602502918,
     "t_sotto_soglia": null
    },
    "soglia": null,
@@ -1500,7 +1796,9 @@
      "crrt": true,
      "Sc": 0.2,
      "Qef": 1.0,
-     "dialisi": "Nessuna"
+     "dialisi": "Nessuna",
+     "egfr": null,
+     "altezza": null
     }
    },
    "prior_atteso": {
@@ -1565,11 +1863,11 @@
    },
    "atteso_mapbayr": {
     "par": {
-     "CL": 0.110649173162174,
-     "V1": 2.20929378932918
+     "CL": 0.110649173137368,
+     "V1": 2.20929378818763
     },
-    "AUC24": 2109.36337530625,
-    "Cmin": 43.0054934119339,
+    "AUC24": 2109.3633758466,
+    "Cmin": 43.0054934160804,
     "t_sotto_soglia": null
    },
    "soglia": null,
@@ -1588,7 +1886,9 @@
      "crrt": true,
      "Sc": 0.15,
      "Qef": 2.5,
-     "dialisi": "Nessuna"
+     "dialisi": "Nessuna",
+     "egfr": null,
+     "altezza": null
     }
    },
    "prior_atteso": {
@@ -1672,7 +1972,9 @@
      "crrt": false,
      "Sc": 0.2,
      "Qef": 2.0,
-     "dialisi": "Nessuna"
+     "dialisi": "Nessuna",
+     "egfr": null,
+     "altezza": null
     }
    },
    "prior_atteso": {
@@ -1756,11 +2058,11 @@
    },
    "atteso_mapbayr": {
     "par": {
-     "CL": 0.367113948827732,
-     "V1": 3.60244497326267
+     "CL": 0.367113948747108,
+     "V1": 3.6024449715684
     },
-    "AUC24": 798.864184805264,
-    "Cmin": 6.44171864870812,
+    "AUC24": 798.864185006523,
+    "Cmin": 6.44171864770056,
     "t_sotto_soglia": null
    },
    "soglia": null,
@@ -1779,7 +2081,9 @@
      "crrt": false,
      "Sc": 0.2,
      "Qef": 2.0,
-     "dialisi": "Nessuna"
+     "dialisi": "Nessuna",
+     "egfr": null,
+     "altezza": null
     }
    },
    "prior_atteso": {
@@ -1876,11 +2180,11 @@
    },
    "atteso_mapbayr": {
     "par": {
-     "CL": 0.648122380817669,
-     "V1": 9.6907851374312
+     "CL": 0.64812238078309,
+     "V1": 9.69078514222206
     },
-    "AUC24": 1048.83571243518,
-    "Cmin": 17.9062985616789,
+    "AUC24": 1048.8357124849,
+    "Cmin": 17.9062985718566,
     "t_sotto_soglia": null
    },
    "soglia": null,
@@ -1899,7 +2203,9 @@
      "crrt": false,
      "Sc": 0.2,
      "Qef": 2.0,
-     "dialisi": "Nessuna"
+     "dialisi": "Nessuna",
+     "egfr": null,
+     "altezza": null
     }
    },
    "prior_atteso": {
@@ -1960,11 +2266,11 @@
    },
    "atteso_mapbayr": {
     "par": {
-     "CL": 0.172852829185244,
-     "V1": 4.00678825479875
+     "CL": 0.172852761924802,
+     "V1": 4.00678609316748
     },
-    "AUC24": 1491.32133406486,
-    "Cmin": 32.7777732692501,
+    "AUC24": 1491.32194727624,
+    "Cmin": 32.7777845654801,
     "t_sotto_soglia": null
    },
    "soglia": null,
@@ -1983,7 +2289,9 @@
      "crrt": false,
      "Sc": 0.2,
      "Qef": 2.0,
-     "dialisi": "Nessuna"
+     "dialisi": "Nessuna",
+     "egfr": null,
+     "altezza": null
     }
    },
    "prior_atteso": {
@@ -2046,11 +2354,11 @@
    },
    "atteso_mapbayr": {
     "par": {
-     "CL": 0.717920291276739,
-     "V1": 57.7210188289663
+     "CL": 0.717920294379952,
+     "V1": 57.7210186878802
     },
-    "AUC24": 230.238532951533,
-    "Cmin": 6.28876156355632,
+    "AUC24": 230.238532921108,
+    "Cmin": 6.28876156094686,
     "t_sotto_soglia": null
    },
    "soglia": null,
@@ -2069,7 +2377,9 @@
      "crrt": false,
      "Sc": 0.2,
      "Qef": 2.0,
-     "dialisi": "Emodialisi (HD)"
+     "dialisi": "Emodialisi (HD)",
+     "egfr": null,
+     "altezza": null
     }
    },
    "prior_atteso": {
@@ -2120,11 +2430,11 @@
    },
    "atteso_mapbayr": {
     "par": {
-     "CL": 0.094350860625076,
-     "V1": 5.89652543788502
+     "CL": 0.0943508606221991,
+     "V1": 5.89652543778143
     },
-    "AUC24": 1163.19729305213,
-    "Cmin": 22.1176678699443,
+    "AUC24": 1163.19729307832,
+    "Cmin": 22.1176678705512,
     "t_sotto_soglia": null
    },
    "soglia": null,
