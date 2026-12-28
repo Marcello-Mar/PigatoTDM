@@ -295,20 +295,22 @@ def pma_settimane(eta_giorni, eg_sett=None):
     return (eg_sett or 40.0) + eta_giorni / 7.0
 
 
-# Rhodin MM, et al. Pediatr Nephrol 2009;24:67-76: maturazione del filtrato glomerulare in
-# funzione dell'età postmestruale. Il modello finale, con esponente allometrico fissato a 3/4,
-# dà GFR maturo 121,2 mL/min per 70 kg (IC 95% 117–125), metà maturazione a 47,7 settimane
-# (45,1–50,5) e coefficiente di Hill 3,40 (3,03–3,80). Con questi valori il GFR a un anno di età
-# postnatale è il 90,3% dell'adulto, come scrive l'articolo.
-# ATTENZIONE: la terna 112 / 55,4 / 3,33, usata nel modello Llanos-Paez per la gentamicina
-# (models._llanos_paez), appartiene a una parametrizzazione con esponente del peso 0,632 e non
-# va mescolata con l'esponente 3/4: con 3/4 sottostima il GFR del 34% nel neonato a termine.
-# Verifica del 28/12/2026: quella terna compare nella Tabella I di Wu et al. AAPS J 2022
-# (modelli di maturazione del GFR), attribuita a Rhodin, insieme all'esponente 0,632.
-GFR_MATURO = 121.2      # mL/min per 70 kg di peso, esponente allometrico 3/4
-GFR_PMA50 = 47.7        # settimane di età postmestruale
-GFR_HILL = 3.40
-GFR_ESPONENTE = 0.75
+# Rhodin MM, et al. Pediatr Nephrol 2009;24:67-76, Tabella 2 (letta sul PDF il 28/12/2026):
+# l'articolo pubblica tre serie di parametri, una per descrittore di taglia, e non vanno mescolate.
+#   teorica, massa grassa normale (NFM), esponente 0,75: GFR maturo 121 mL/min (IC 117-125),
+#     TM50 47,7 settimane (45,1-50,5), Hill 3,40 (3,03-3,80), preferita dagli autori
+#     ("we prefer to rely on the theory... supporting an exponent of 0.75");
+#   empirica, massa magra (FFM), esponente stimato 0,632 (IC 0,59-0,68): GFR maturo 112 mL/min
+#     (107-117), TM50 55,4 settimane (51,2-60,2), Hill 3,33 (2,97-3,71);
+#   superficie corporea: 101 mL/min, TM50 52,7 settimane, Hill 3,30.
+# Qui si usa la serie empirica con la massa magra, perché è completamente specificata: la serie
+# teorica richiede la massa grassa normale, di cui l'articolo non pubblica la frazione di grasso,
+# e applicarla al peso totale mescolerebbe due scale. È anche la serie che Llanos-Paez 2017 usa
+# nel modello della gentamicina (models._llanos_paez), con la FFM di Al-Sallami.
+GFR_MATURO = 112.0      # mL/min per 70 kg di massa magra
+GFR_PMA50 = 55.4        # settimane di età postmestruale
+GFR_HILL = 3.33
+GFR_ESPONENTE = 0.632
 
 
 def maturazione_gfr(eta_giorni, eg_sett=None):
@@ -317,25 +319,26 @@ def maturazione_gfr(eta_giorni, eg_sett=None):
     return pma ** GFR_HILL / (GFR_PMA50 ** GFR_HILL + pma ** GFR_HILL)
 
 
-def egfr_atteso_eta(eta_giorni, eg_sett=None, peso=None, altezza=None):
+def egfr_atteso_eta(eta_giorni, eg_sett=None, peso=None, altezza=None, sesso=None):
     """eGFR fisiologico atteso per l'età, in mL/min/1,73 m², oppure None.
 
-    Rhodin standardizza il GFR per 70 kg di peso con esponente 3/4, non per 1,73 m² di
-    superficie corporea: il valore va riportato alla scala indicizzata (× 1,73/BSA di
-    Mosteller) prima di confrontarlo con un eGFR stimato dalla creatinina. Senza peso e
-    altezza la conversione non è possibile e la funzione restituisce None: confrontare le
-    due scale darebbe un riferimento troppo alto nel bambino piccolo (53 invece di 42
-    mL/min/1,73 m² in un lattante di un mese da 3,2 kg) e quindi una riduzione spuria
-    della clearance. Con la conversione: 38 mL/min/1,73 m² nel neonato a termine di 3,5 kg,
-    79 a 6 mesi, 97 a 1 anno, 103 nel bambino grande.
+    GFR = 112 × (FFM/70)^0,632 × maturazione(PMA), in mL/min, riportato poi alla scala
+    indicizzata (× 1,73/BSA di Mosteller) prima di confrontarlo con un eGFR stimato dalla
+    creatinina. Senza peso, altezza e sesso la massa magra e la superficie non si calcolano
+    e la funzione restituisce None: confrontare le due scale darebbe un riferimento troppo
+    alto nel bambino piccolo e quindi una riduzione spuria della clearance.
     """
+    if not sesso:
+        return None
     bsa = bsa_mosteller(peso, altezza)
-    if not bsa:
+    eta = (eta_giorni / 365.25) if eta_giorni is not None else None
+    massa_magra = ffm(peso, altezza, eta, sesso)
+    if not bsa or not massa_magra:
         return None
     gfr = GFR_MATURO * maturazione_gfr(eta_giorni, eg_sett)
-    return gfr * (peso / 70.0) ** GFR_ESPONENTE * 1.73 / bsa
+    return gfr * (massa_magra / 70.0) ** GFR_ESPONENTE * 1.73 / bsa
 
 
 def gfr_maturo_70kg(eta_giorni, eg_sett=None):
-    """GFR atteso per l'età in mL/min per 70 kg (scala di Rhodin, non indicizzata)."""
+    """GFR atteso per l'età in mL/min per 70 kg di massa magra (scala di Rhodin)."""
     return GFR_MATURO * maturazione_gfr(eta_giorni, eg_sett)

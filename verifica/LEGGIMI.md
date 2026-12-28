@@ -56,3 +56,11 @@ Riferimento renale della daptomicina ed eGFR di Hirt (28/12/2026, seconda revisi
   dall'articolo. Casi rigenerati: dapto 29 (CL e V ≤ 0,0001%, AUC24 ≤ 0,0131%) e cipro 21
   (CL ≤ 0,0004%, V1 ≤ 0,0007%, AUC24 ≤ 0,0261%, Cmin ≤ 0,0758%); prior, omega e sigma
   ricalcolati in R identici in tutti i casi.
+
+Serie di Rhodin e creatinina bassa nella gentamicina (28/12/2026, dai PDF di Rhodin 2009 e
+Llanos-Paez 2017): egfr_atteso_eta usa la serie empirica della Tabella 2 di Rhodin (112 mL/min,
+TM50 55,4 settimane, Hill 3,33, esponente 0,632 sulla massa magra), indicizzata per 1,73 m²;
+_llanos_paez sostituisce una creatinina misurata sotto 30 µmol/L con quella attesa per età e
+sesso, come fanno gli autori. Casi di daptomicina (29) e aminoglicosidi (16, con il nuovo A16 a
+creatinina 0,20 mg/dL) rigenerati: CL e volumi entro 0,0006%, AUC24 entro 0,0386%; prior, omega e
+sigma ricalcolati in R identici. Riferimento di regressione: 84 casi.

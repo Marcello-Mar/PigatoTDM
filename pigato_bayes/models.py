@@ -193,14 +193,14 @@ def prior_dapto(sesso, gg, peso, crea, crrt, Sc, Qef, dialisi, egfr=None, altezz
         tetto = IRC_TETTO.get(dialisi)
         if tetto is not None:
             eg = tetto if eg is None else min(eg, tetto)
-        eg_att = renal.egfr_atteso_eta(gg, eg_sett, peso, altezza)
+        eg_att = renal.egfr_atteso_eta(gg, eg_sett, peso, altezza, sesso)
         if eg_att is None and (in_dialisi or tetto is not None):
             # In dialisi o con una fascia dichiarata a mano la riduzione va applicata comunque:
             # senza altezza si usa la scala non indicizzata di Rhodin, che è più alta e quindi
             # taglia la clearance un po' più del dovuto. Saltare la correzione qui darebbe una
             # clearance tripla in un bambino in emodialisi.
             eg_att = renal.gfr_maturo_70kg(gg, eg_sett)
-            note.append("Altezza mancante: l'eGFR atteso per l'età non è indicizzabile per "
+            note.append("Altezza o sesso mancanti: l'eGFR atteso per l'età non è calcolabile su "
                         "superficie corporea, quindi la correzione usa la scala per 70 kg di peso "
                         "(Rhodin 2009) e riduce la clearance un po' più del dovuto. "
                         "Inserire l'altezza per la stima corretta.")
@@ -531,10 +531,19 @@ def _llanos_paez(gg, peso, altezza, crea, sesso, eg_sett):
     gfrmat = (ffm / 70.0) ** 0.75 * pma ** 3.33 / (55.4 ** 3.33 + pma ** 3.33) * 112.0
     scr_att = renal.creatinina_attesa_umol(eta, sesso)
     scr = crea * renal.MGDL_TO_UMOL
+    # Regola degli autori (Tabella 2 e nota, PDF letto il 28/12/2026): una creatinina misurata
+    # sotto 30 µmol/L (0,34 mg/dL) viene sostituita con quella attesa per età e sesso, perché
+    # sotto quel valore il dosaggio non è attendibile e il rapporto gonfierebbe la clearance.
+    scr_sostituita = scr < 30.0
+    if scr_sostituita:
+        scr = scr_att
     CL = 5.77 * (gfrmat / 100.0) * (scr_att / scr) ** 0.55
     par = {'CL': CL, 'V1': 21.6 * ffm / 70.0, 'Q': 0.62 * (ffm / 70.0) ** 0.75, 'V2': 13.8 * ffm / 70.0}
     info = (f"FFM {ffm:.1f} kg (Al-Sallami); PMA {pma:.0f} sett.; GFR maturativo {gfrmat:.0f} mL/min; "
-            f"creatinina attesa {scr_att:.0f} µmol/L vs misurata {scr:.0f} µmol/L")
+            f"creatinina attesa {scr_att:.0f} µmol/L vs misurata {crea * renal.MGDL_TO_UMOL:.0f} µmol/L")
+    if scr_sostituita:
+        info += ("; creatinina misurata sotto 30 µmol/L, sostituita con quella attesa per età e "
+                 "sesso come fanno gli autori del modello")
     om = {'CL': omega_da_cv((16.0 ** 2 + 20.7 ** 2) ** 0.5), 'V1': omega_da_cv(21.5), 'V2': omega_da_cv(62.4)}
     return par, om, info
 
@@ -641,20 +650,28 @@ Revisione completa dei modelli sulle fonti (28/12/2026)
   piccoli, Abdel-Rahman non lo trova fra 2 e 17 anni.
 - Lim 2021: gli autori osservano l'assenza di correlazione fra volume e peso in un paziente
   obeso, quindi la scalatura lineare su 40 kg può sottostimare il Cmax: dichiarato nel referto.
-- Riferimento renale della daptomicina (28/12/2026, seconda revisione): la terna 112 / 55,4 /
-  3,33 attribuita a Rhodin 2009 appartiene a una parametrizzazione con esponente del peso 0,632
-  (Tabella I di Wu et al. AAPS J 2022) e non all'esponente 3/4 usato qui. Il modello finale di
-  Rhodin, con esponente 3/4, dà 121,2 mL/min per 70 kg, TM50 47,7 settimane e Hill 3,40, e con
-  questi valori il GFR a 1 anno è il 90,3% dell'adulto, come scrive l'articolo (con la terna
-  precedente veniva 84,4%). Corretta anche l'unità: Rhodin standardizza per 70 kg di peso, non
-  per 1,73 m², quindi il riferimento viene ora indicizzato (× (peso/70)^0,75 × 1,73/BSA). Senza
-  altezza la correzione continua da eGFR non si applica più e il referto lo dichiara, mentre in
-  dialisi o con una fascia di insufficienza renale dichiarata a mano la riduzione resta, con la
-  scala per 70 kg, che taglia un po' più del dovuto (saltarla darebbe una clearance tripla in un
-  bambino in emodialisi): confrontare le due scale
-  dava un riferimento troppo alto nel lattante (53 invece di 42 mL/min/1,73 m² a un mese) e una
-  riduzione spuria della clearance. Nel lattante con funzione renale normale per l'età il
-  riferimento sale di circa un quarto rispetto a prima.
+- Riferimento renale della daptomicina (28/12/2026, Tabella 2 del PDF di Rhodin 2009): l'articolo
+  pubblica tre serie di parametri, una per descrittore di taglia, e la 112 / 55,4 / 3,33 che
+  l'app usava è quella empirica, con esponente 0,632 sulla MASSA MAGRA, mentre veniva applicata
+  al peso totale con esponente 3/4. Le altre due sono la teorica (121 mL/min, TM50 47,7, Hill
+  3,40, esponente 0,75 sulla massa grassa normale, preferita dagli autori) e quella per
+  superficie corporea (101, 52,7, 3,30). Qui si usa la serie empirica con la FFM di Al-Sallami,
+  perché è completamente specificata: la teorica richiede la massa grassa normale, di cui
+  l'articolo non dà la frazione di grasso. È anche la serie che Llanos-Paez usa per la
+  gentamicina. Corretta anche l'unità, perché Rhodin standardizza per 70 kg e non per 1,73 m²:
+  il riferimento viene indicizzato (× 1,73/BSA di Mosteller). Senza altezza o sesso la
+  correzione continua da eGFR non si applica più e il referto lo dichiara, mentre in dialisi o
+  con una fascia di insufficienza renale dichiarata a mano la riduzione resta, con la scala per
+  70 kg, che taglia un po' più del dovuto (saltarla darebbe una clearance tripla in un bambino in
+  emodialisi). Valori del riferimento: 31,8 mL/min/1,73 m² nel neonato a termine da 3,5 kg, 69,7
+  a 6 mesi, 89,3 a 1 anno, 92,8 nell'adulto.
+- Gentamicina, Llanos-Paez 2017 (28/12/2026, Tabella 2 e nota del PDF): parametri, FFM di
+  Al-Sallami, esponente 0,75 su FFM nella funzione di maturazione, divisione per 100 e esponente
+  0,55 sulla creatinina coincidono con l'articolo, e TM50, Hill e GFR maturo sono fissati dagli
+  autori su Rhodin, non stimati. Mancava la loro regola sulla creatinina: una misurata sotto
+  30 µmol/L (0,34 mg/dL) viene sostituita con quella attesa per età e sesso. Senza quella regola
+  la clearance del lattante con creatinina molto bassa usciva gonfiata (+11% a 18 µmol/L, di più
+  sotto). Caso di verifica A16 aggiunto per questa regola.
 - Ciprofloxacina, eGFR del modello di Hirt (28/12/2026, PDF): gli autori calcolano l'eGFR con la
   formula di Schwartz del 1976 (voce 13 della bibliografia; k non riportato), non con quella
   rivista del 2009 che l'app usa altrove. Con la rivista (k 0,413) l'eGFR esce il 25% più basso

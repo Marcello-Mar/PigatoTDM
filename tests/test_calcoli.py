@@ -353,17 +353,19 @@ def test_daptomicina_lattanti_cohen_wolkowiez():
 
 def test_daptomicina_riferimento_renale_per_eta():
     """Una funzione renale normale per l'età non riduce la clearance del lattante."""
-    # Parametri di Rhodin 2009 con esponente 3/4: a 1 anno di età postnatale il GFR è il 90%
-    # dell'adulto, come scrive l'articolo (verifica del risultato pubblicato)
-    assert renal.maturazione_gfr(365) == pytest.approx(0.903, abs=0.005)
-    # senza peso e altezza la conversione a mL/min/1,73 m² non è possibile
+    # Serie empirica di Rhodin 2009 (massa magra, esponente 0,632): i tre parametri sono quelli
+    # della sua Tabella 2 e non vanno mescolati con la serie teorica (121 / 47,7 / 3,40 su NFM)
+    assert (renal.GFR_MATURO, renal.GFR_PMA50, renal.GFR_HILL) == (112.0, 55.4, 3.33)
+    assert renal.GFR_ESPONENTE == 0.632
+    # senza peso, altezza e sesso la massa magra non si calcola
     assert renal.egfr_atteso_eta(0) is None
-    assert renal.gfr_maturo_70kg(3652) == pytest.approx(121.2, abs=0.5)
-    # con peso e altezza il valore è indicizzato per 1,73 m²: circa 36 nel neonato a termine
-    assert renal.egfr_atteso_eta(7, 40, 3.5, 50) == pytest.approx(37.6, abs=1.0)
-    assert renal.egfr_atteso_eta(365, 40, 10.0, 75) == pytest.approx(96.5, abs=1.5)
+    assert renal.egfr_atteso_eta(365, 40, 10.0, 75) is None
+    assert renal.gfr_maturo_70kg(3652) == pytest.approx(112.0, abs=0.5)
+    # indicizzato per 1,73 m²: circa 32 nel neonato a termine, 89 a un anno
+    assert renal.egfr_atteso_eta(7, 40, 3.5, 50, 'Maschio') == pytest.approx(31.8, abs=1.0)
+    assert renal.egfr_atteso_eta(365, 40, 10.0, 75, 'Maschio') == pytest.approx(89.3, abs=1.5)
     # un lattante di un mese con l'eGFR atteso per la sua età non viene corretto
-    att = renal.egfr_atteso_eta(30, 40, 3.2, 52)
+    att = renal.egfr_atteso_eta(30, 40, 3.2, 52, 'Maschio')
     a = models.prior_dapto('Maschio', 30, 3.2, None, False, 0, 0, 'Nessuna',
                            altezza=52, egfr=att)
     b = models.prior_dapto('Maschio', 30, 3.2, None, False, 0, 0, 'Nessuna',
@@ -395,7 +397,7 @@ def test_daptomicina_dialisi_sotto_i_dodici_anni():
                               altezza=128, egfr=200)
     hd = models.prior_dapto('Maschio', 2922, 24.0, 4.5, False, 0, 0, 'Emodialisi (HD)',
                             altezza=128, egfr=10)
-    f = 0.269 / (0.807 + 0.0514 * (renal.egfr_atteso_eta(2922, 40, 24.0, 128) - 91.2) / 10)
+    f = 0.269 / (0.807 + 0.0514 * (renal.egfr_atteso_eta(2922, 40, 24.0, 128, 'Maschio') - 91.2) / 10)
     assert hd['par']['CL'] == pytest.approx(base['par']['CL'] * f, rel=2e-3)
     assert any('dialisi' in n.lower() for n in hd['note'])
 
@@ -496,3 +498,17 @@ def test_hirt_eGFR_sotto_60_dichiara_lestrapolazione():
     pr = models.prior_cipro('Maschio', 2920, 20.0, 2.5, False, 0, 0, altezza=115,
                             modello=models.CIPRO_MODELLI[0])
     assert any('estrapolazione' in n for n in pr['note'])
+
+
+def test_gentamicina_creatinina_sotto_30_umol_sostituita():
+    """Llanos-Paez sostituisce una creatinina sotto 30 µmol/L con quella attesa per età."""
+    bassa, _, info = models._llanos_paez(365, 10.0, 75, 0.20, 'Maschio', 40)
+    attesa, _, _ = models._llanos_paez(365, 10.0, 75,
+                                       renal.creatinina_attesa_umol(1.0, 'Maschio') / renal.MGDL_TO_UMOL,
+                                       'Maschio', 40)
+    assert bassa['CL'] == pytest.approx(attesa['CL'], rel=1e-9)
+    # senza la regola il rapporto fra attesa e misurata avrebbe alzato la clearance del 10%
+    scr_att = renal.creatinina_attesa_umol(1.0, 'Maschio')
+    senza_regola = bassa['CL'] * (scr_att / (0.20 * renal.MGDL_TO_UMOL)) ** 0.55
+    assert senza_regola / bassa['CL'] == pytest.approx(1.11, abs=0.02)
+    assert 'sostituita' in info
