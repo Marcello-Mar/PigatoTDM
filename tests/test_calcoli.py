@@ -372,10 +372,21 @@ def test_daptomicina_riferimento_renale_per_eta():
     # con un riferimento fisso di 100 sarebbe stato tagliato di quasi il 40%
     assert models.fattore_renale_dapto(36, 100.0) < 0.70
     assert models.fattore_renale_dapto(att, att) == 1.0
-    # senza altezza non si corregge nulla e il referto lo dichiara
+    # senza altezza la correzione continua non si applica e il referto lo dichiara
     senza = models.prior_dapto('Maschio', 30, 3.2, None, False, 0, 0, 'Nessuna', egfr=20)
     assert senza['par']['CL'] == pytest.approx(b['par']['CL'], rel=1e-9)
     assert any('Altezza mancante' in n for n in senza['note'])
+    # in dialisi, invece, la riduzione resta anche senza altezza (scala per 70 kg)
+    hd = models.prior_dapto('Maschio', 1826, 18.0, 4.0, False, 0, 0, 'Emodialisi (HD)', egfr=10)
+    hd_h = models.prior_dapto('Maschio', 1826, 18.0, 4.0, False, 0, 0, 'Emodialisi (HD)',
+                              altezza=110, egfr=10)
+    nessuna = models.prior_dapto('Maschio', 1826, 18.0, 4.0, False, 0, 0, 'Nessuna',
+                                 altezza=110, egfr=200)
+    assert hd['par']['CL'] < 0.4 * nessuna['par']['CL']
+    assert hd['par']['CL'] < hd_h['par']['CL']        # senza altezza la stima è più prudente
+    # lo stesso con una fascia di insufficienza renale dichiarata a mano
+    esrd = models.prior_dapto('Maschio', 1826, 18.0, 4.0, False, 0, 0, 'ESRD (GFR <15)')
+    assert esrd['par']['CL'] < 0.5 * nessuna['par']['CL']
 
 
 def test_daptomicina_dialisi_sotto_i_dodici_anni():

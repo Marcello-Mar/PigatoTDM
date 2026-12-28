@@ -194,11 +194,23 @@ def prior_dapto(sesso, gg, peso, crea, crrt, Sc, Qef, dialisi, egfr=None, altezz
         if tetto is not None:
             eg = tetto if eg is None else min(eg, tetto)
         eg_att = renal.egfr_atteso_eta(gg, eg_sett, peso, altezza)
-        if eg_att is None:
+        if eg_att is None and (in_dialisi or tetto is not None):
+            # In dialisi o con una fascia dichiarata a mano la riduzione va applicata comunque:
+            # senza altezza si usa la scala non indicizzata di Rhodin, che è più alta e quindi
+            # taglia la clearance un po' più del dovuto. Saltare la correzione qui darebbe una
+            # clearance tripla in un bambino in emodialisi.
+            eg_att = renal.gfr_maturo_70kg(gg, eg_sett)
+            note.append("Altezza mancante: l'eGFR atteso per l'età non è indicizzabile per "
+                        "superficie corporea, quindi la correzione usa la scala per 70 kg di peso "
+                        "(Rhodin 2009) e riduce la clearance un po' più del dovuto. "
+                        "Inserire l'altezza per la stima corretta.")
+        elif eg_att is None:
             note.append("Altezza mancante: non si può indicizzare per superficie corporea l'eGFR "
                         "fisiologico atteso per l'età (Rhodin 2009 lo standardizza per 70 kg di peso), "
                         "quindi la correzione per la funzione renale non è stata applicata. "
                         "Inserire l'altezza per ottenerla.")
+        if eg_att is None:
+            pass
         elif in_dialisi:
             # sotto i 12 anni il modello di Lim non si applica: resta il fattore della dialisi
             f = fattore_renale_dapto(0, eg_att, dialisi=True)
@@ -312,7 +324,9 @@ def prior_cipro(sesso, gg, peso, crea, crrt, Sc, Qef, altezza=None, egfr=None, m
             note.append("eGFR ricalcolato con la formula di Schwartz del 1976 (0,55 × altezza/creatinina, "
                         f"{eg:.0f} mL/min/1,73 m²), quella citata da Hirt: il modello è costruito su quella "
                         "scala. La costante 0,55 è assunta per tutte le età, perché l'articolo non dice "
-                        "quale valore abbia usato per lattanti e adolescenti.")
+                        "quale valore abbia usato per lattanti e adolescenti: sotto l'anno la "
+                        "letteratura su quella formula dà 0,45, che abbasserebbe l'eGFR del 18% "
+                        "e la clearance tipica di circa il 6%.")
         elif egfr:
             note.append("Altezza o creatinina mancanti: usato l'eGFR calcolato dall'app, che viene da una "
                         "formula diversa da quella di Hirt (Schwartz 1976). Assunzione dichiarata.")
@@ -634,7 +648,10 @@ Revisione completa dei modelli sulle fonti (28/12/2026)
   questi valori il GFR a 1 anno è il 90,3% dell'adulto, come scrive l'articolo (con la terna
   precedente veniva 84,4%). Corretta anche l'unità: Rhodin standardizza per 70 kg di peso, non
   per 1,73 m², quindi il riferimento viene ora indicizzato (× (peso/70)^0,75 × 1,73/BSA). Senza
-  altezza la correzione non si applica più e il referto lo dichiara: confrontare le due scale
+  altezza la correzione continua da eGFR non si applica più e il referto lo dichiara, mentre in
+  dialisi o con una fascia di insufficienza renale dichiarata a mano la riduzione resta, con la
+  scala per 70 kg, che taglia un po' più del dovuto (saltarla darebbe una clearance tripla in un
+  bambino in emodialisi): confrontare le due scale
   dava un riferimento troppo alto nel lattante (53 invece di 42 mL/min/1,73 m² a un mese) e una
   riduzione spuria della clearance. Nel lattante con funzione renale normale per l'età il
   riferimento sale di circa un quarto rispetto a prima.
