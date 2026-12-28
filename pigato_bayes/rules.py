@@ -20,6 +20,8 @@ Tipi di regola
 
 import math
 
+from .models import DALBA_SOGLIA_DEFAULT
+
 # Fasce ECPA dei beta-lattamici (tdm_data.json, 'dec'/'inc')
 FASCE_CSS = [
     (0, 2, 'AUMENTA', +50),
@@ -120,10 +122,13 @@ REGOLE = {
                  'fasce': [(0, 2, 'AUMENTA', +25), (2, 2.5, 'MANTIENI', 0), (2.5, math.inf, 'RIDUCI', -25)],
                  'tox': 2.5, 'tox_txt': 'nefrotossicità',
                  'nota': 'Css,avg ≈ valle al giorno 3–4. Target pratico ~2 mg/L (AUCss,24 ~50 mg·h/L).'},
-    'dalbavancin': {'tipo': 'range', 'analita': 'dalbavancina', 'livello': 'Cmin', 'target': (8.04, None),
+    'dalbavancin': {'tipo': 'range', 'analita': 'dalbavancina', 'livello': 'Cmin', 'target': (DALBA_SOGLIA_DEFAULT, None),
                     'tox_nd': True,
-                    'fasce': [(0, 8.04, 'AUMENTA', 0), (8.04, math.inf, 'MANTIENI', 0)],
-                    'nota': 'Farmaco a lunga emivita: per la data della prossima dose usare il modulo '
+                    'fasce': [(0, DALBA_SOGLIA_DEFAULT, 'AUMENTA', 0),
+                              (DALBA_SOGLIA_DEFAULT, math.inf, 'MANTIENI', 0)],
+                    'nota': 'Soglia 16,53 mg/L: fAUC24/MIC ≥ 111,1 (Cojutti 2021) alla MIC 0,25 mg/L '
+                            '(breakpoint EUCAST) con frazione libera 0,07; non cambia con la MIC inserita. '
+                            'Farmaco a lunga emivita: per la data della prossima dose usare il modulo '
                             'bayesiano (forecast). Sotto target: dose aggiuntiva da 1500 mg (adulto).'},
     # ---------------- AUC ----------------
     'vancomycin': {'tipo': 'auc', 'analita': 'vancomicina', 'auc_mic': (400, 600), 'tox_auc': 600,

@@ -1,13 +1,17 @@
 """
-Regressione contro mapbayr (R): 72 casi di daptomicina, ciprofloxacina, dalbavancina e aminoglicosidi.
+Regressione contro mapbayr (R): 78 casi di daptomicina, ciprofloxacina, dalbavancina e aminoglicosidi.
 
 I valori attesi in tests/dati/riferimento_mapbayr.json sono stati calcolati il 24/11/2026 con
 mrgsolve 2.0.1 e mapbayr 0.10.2 (CRAN), con i modelli scritti come equazioni differenziali e l'AUC per integrazione.
 I prior attesi coincidono con quelli ricalcolati in R dalle formule delle fonti.
 Gli omega sono quelli pubblicati, passati allo stimatore senza modifiche come fa l'app.
+I 6 casi M3_* sono il modello Mariani finale a 3 compartimenti, aggiunti il 28/12/2026 con
+R 4.5.3 e le stesse versioni dei pacchetti; i casi B* con il modello Mariani restano il v1 a
+2 compartimenti di allora (models.DALBA_MODELLI_RITIRATI).
 
-Tolleranze: parametri 0,01% (scarto osservato ≤ 0,0005%); AUC24 0,5% (errore dei trapezi su
-400 punti, osservato ≤ 0,19%); Cmin 0,2%; tempo sotto soglia della dalbavancina 0,01 h.
+Tolleranze: parametri 0,01% (scarto osservato ≤ 0,0005%, ≤ 0,0003% a 3 compartimenti);
+AUC24 0,5% (errore dei trapezi su 400 punti, osservato ≤ 0,22%); Cmin 0,2%; tempo sotto soglia
+della dalbavancina 0,01 h (osservato ≤ 0,0003 h).
 """
 import json
 import math
@@ -29,7 +33,7 @@ def _prior(c):
 def _map(c, pr):
     lim = (1e-6, 1e6) if c['limiti_attivi_pigato'] else (0.05, 10.0)
     p, _ = pk.mappa_bayesiana(pr['par'], c['omega'], c['storia'], c['livelli'], pr['sigma_prop'],
-                              pr['sigma_add'], pr['t_inf'], limiti=lim)
+                              pr['sigma_add'], pr['t_inf'], limiti=lim, errore=pr.get('errore', 'log'))
     return p
 
 

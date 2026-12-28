@@ -138,7 +138,7 @@ def esegui(pr, cov, id, descr, storia, livelli, dalba):
 
 out_d = []
 for id, descr, mod, peso, storia, livelli in DALBA:
-    pr = models.prior_dalba(peso, mod)
+    pr = models.prior_dalba(peso, mod, ritirato=mod == MA)      # Mariani v1, a 2 compartimenti
     out_d.append(esegui(pr, dict(peso=peso), id, descr, storia, livelli, True))
 out_a = []
 for id, descr, farm, mod, sesso, gg, peso, alt, crea, eg, crrt, storia, livelli in AMINO:

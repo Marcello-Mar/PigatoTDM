@@ -683,7 +683,7 @@
    "ind": "MRSA / staphylococcal subacute–chronic (e.g. osteoarticular, outpatient)",
    "tgt": [
     "fAUC/MIC > 111.1 (Staphylococci)",
-    "Cmin > 8.04 mg/L (subacute–chronic MRSA)"
+    "Cmin > 16.53 mg/L (MIC 0.25 mg/L, EUCAST breakpoint)"
    ],
    "tox": "Not defined (NA)",
    "dec": [
@@ -704,7 +704,7 @@
    "drv_it": "Funzione renale (eliminazione lenta, t½ ~2 settimane)",
    "tgt_it": [
     "fAUC/MIC > 111,1 (stafilococchi)",
-    "Cmin > 8,04 mg/L (MRSA subacuto–cronico)"
+    "Cmin > 16,53 mg/L (MIC 0,25 mg/L, breakpoint EUCAST)"
    ],
    "dec_it": [
     "Estendere l'intervallo di somministrazione (a lunga durata)"

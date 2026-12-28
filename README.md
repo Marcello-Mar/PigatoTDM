@@ -32,7 +32,7 @@ oppure usa la variabile d'ambiente `PIGATO_PASSWORD`.
 ## Struttura
 - `pigato.py`: punto d'ingresso
 - `pigato_bayes/models.py`: modelli di popolazione, con la nota di verifica sulle fonti (`VERIFICA`)
-- `pigato_bayes/pk_engine.py`: 1/2 compartimenti, MAP, metriche
+- `pigato_bayes/pk_engine.py`: 1/2/3 compartimenti, MAP, metriche
 - `pigato_bayes/renal.py`: eGFR (stesse formule di PIGATO TDM), FFM, creatinina attesa
 - `pigato_bayes/rules.py`: regole di interpretazione del referto
 - `pigato_bayes/ui.py`, `charts.py`: stile PIGATO, schede, grafici

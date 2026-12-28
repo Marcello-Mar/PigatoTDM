@@ -15,7 +15,8 @@ import pandas as pd
 import streamlit as st
 
 from . import charts, models, renal, storage, ui
-from .pk_engine import conc, mappa_bayesiana, metriche_finestra, tempo_sotto_soglia
+from .pk_engine import (conc, emivite, mappa_bayesiana, metriche_finestra, tempo_sotto_soglia,
+                        volume_stazionario)
 
 MODULO = 'bayes'
 P = 'b'   # prefisso delle chiavi dei widget
@@ -390,7 +391,8 @@ def _calcola(farmaco, codice, sesso, gg, eta, peso, altezza, crea, eg_sett, eg, 
     with st.spinner("Stima MAP in corso…"):
         try:
             par, descr, avvisi_map = mappa_bayesiana(pr['par'], om, storia, livelli, pr['sigma_prop'],
-                                                     pr['sigma_add'], pr['t_inf'], con_avvisi=True)
+                                                     pr['sigma_add'], pr['t_inf'], con_avvisi=True,
+                                                     errore=pr.get('errore', 'log'))
         except ValueError as exc:
             st.error(str(exc))
             return
@@ -416,15 +418,8 @@ def _calcola(farmaco, codice, sesso, gg, eta, peso, altezza, crea, eg_sett, eg, 
         if len(proiez) == 1:
             # dose singola: la finestra parte prima dell'infusione (C = 0); la Cmin utile è a fine finestra
             cmin24 = float(conc(par, proiez, t_last + 24.0, pr['t_inf'])[0])
-    vss = par['V1'] + par.get('V2', 0)
-    # emivita terminale
-    if par.get('Q') and par.get('V2'):
-        k10, k12, k21 = par['CL'] / par['V1'], par['Q'] / par['V1'], par['Q'] / par['V2']
-        s_ = k10 + k12 + k21
-        beta = (s_ - np.sqrt(max(s_ ** 2 - 4 * k10 * k21, 0))) / 2
-        thalf = float(np.log(2) / beta)
-    else:
-        thalf = float(np.log(2) * par['V1'] / par['CL'])
+    vss = volume_stazionario(par)
+    thalf = emivite(par)[-1]          # emivita terminale
     # a regime: si prosegue con l'ultima dose all'intervallo mediano finché l'accumulo è completo
     # (almeno 5 emivite) e si misura l'ultimo intervallo
     tau_ss = tau_med or 24.0
@@ -467,7 +462,7 @@ def _mostra_risultati(R, sto):
     ui.schede([
         {'k': "Clearance", 'v': ui.n(par['CL'], 3), 'u': "L/h", 's': f"prior {ui.n(pr['par']['CL'], 3)} L/h"},
         {'k': "Volume (Vss)", 'v': ui.n(R['vss'], 2), 'u': "L",
-         's': f"prior {ui.n(pr['par']['V1'] + pr['par'].get('V2', 0), 2)} L"},
+         's': f"prior {ui.n(volume_stazionario(pr['par']), 2)} L"},
         {'k': "Emivita terminale", 'v': ui.n(R['thalf'], 1), 'u': "h"},
         {'k': "AUC24 con le dosi già somministrate", 'v': ui.n(R['auc24'], 0), 'u': "mg·h/L",
          's': f"a regime {ui.n(R['auc24_ss'], 0)}" if R.get('auc24_ss') else None},
@@ -533,6 +528,7 @@ def _mostra_risultati(R, sto):
                 'mic': mic, 'modello_scelto': R['modello'], 'modello': pr['nome'],
                 'dose_mg': storia[-1]['dose'], 'tau_h': R['tau_med'], 'n_dosi': len(storia), 'n_livelli': len(livelli),
                 'CL_ind': par['CL'], 'V1_ind': par['V1'], 'Q_ind': par.get('Q'), 'V2_ind': par.get('V2'),
+                'Q3_ind': par.get('Q3'), 'V3_ind': par.get('V3'),
                 'Vss': R['vss'], 'AUC24': R['auc24'], 'Cmin24': R['cmin24'],
                 'AUC24_regime': R.get('auc24_ss'), 'Cmin_regime': R.get('cmin_ss'), 'Cmax_regime': R.get('cmax_ss'), 'referto': referto,
                 'storia_dosi': storia, 'livelli': livelli, 'data_prima_dose': R['t0'],
@@ -647,7 +643,8 @@ def _pannello_dalba(R, t0, cima=None):
     with st.container(border=True):
         st.markdown("#### Forecast — prossima dose")
         a, b, c = st.columns(3, vertical_alignment="bottom")
-        target = a.selectbox("Target", ["fAUC24/MIC ≥ 111,1 (Cojutti 2021)", "100% fT > 4×MIC (Baiardi 2025)"],
+        target = a.selectbox("Target", ["fAUC24/MIC ≥ 111,1 (target da Cojutti 2021)",
+                                        "100% fT > 4×MIC (target da Baiardi 2025)"],
                              key=f"{P}_fc_target")
         mic_lab = b.selectbox("MIC", list(models.DALBA_MIC_OPZIONI) + ["MIC del paziente"], key=f"{P}_fc_mic")
         mic_fc = R['mic'] if mic_lab == "MIC del paziente" else models.DALBA_MIC_OPZIONI[mic_lab]
@@ -655,7 +652,7 @@ def _pannello_dalba(R, t0, cima=None):
         if target.startswith("100%"):
             soglia = models.dalba_soglia_4xmic(mic_fc, fu)
         else:
-            soglia = models.dalba_soglia_auc(111.1, mic_fc, fu)
+            soglia = models.dalba_soglia_auc(models.DALBA_TARGET_FAUC_MIC, mic_fc, fu)
         st.info(f"Soglia di concentrazione totale: {ui.n(soglia, 2)} mg/L (MIC {ui.n(mic_fc, 4)}, fu {ui.n(fu, 2)}).")
         t_val = max(livelli[-1]['ore'], storia[-1]['ore'])
         c_att = float(conc(par, storia, t_val, pr['t_inf'])[0])
@@ -690,7 +687,7 @@ def _pannello_dalba(R, t0, cima=None):
             tg = np.linspace(0, (tx2 or t_new + 500) + 48, 1000)
             st.plotly_chart(charts.forecast("Dalbavancina", tg, conc(par, s2, tg, pr['t_inf']), soglia, s2, [t_new]),
                             width="stretch", theme=None)
-    return f"Forecast ({target}, MIC {ui.n(mic_fc, 4)}): soglia {ui.n(soglia, 2)} mg/L, {esito}\n"
+    return f"Forecast con il modello {R['modello'].split(' — ')[0]} ({target}, MIC {ui.n(mic_fc, 4)}): soglia {ui.n(soglia, 2)} mg/L, {esito}\n"
 
 
 def _simula_regime(par, storia, dose, tau, tinf, t_start, n_dosi=5):

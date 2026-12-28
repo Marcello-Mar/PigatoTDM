@@ -5,10 +5,10 @@
    "peso": 30
   },
   "descr": "Mariani, 10 anni 30 kg, 18 mg/kg dose singola, livelli g7 e g14",
-  "modello": "Modello Mariani (IRCCS Gaslini, non pubblicato; 2 cmt, allometria, IIV su CL)",
+  "modello": "Modello Mariani v1 (IRCCS Gaslini, 2 cmt; sostituito dal modello finale)",
   "fuori_range": false,
   "note": [
-   "Allometria: CL e Q × (peso/70)^0,75; V1 e V2 × peso/70."
+   "Allometria: le clearance × (peso/70)^0,75; i volumi × peso/70."
   ],
   "prior": {
    "CL": 0.016155382701079125,
@@ -280,10 +280,10 @@
    "peso": 14
   },
   "descr": "Mariani, 3 anni 14 kg, 22,5 mg/kg, 1 livello g7",
-  "modello": "Modello Mariani (IRCCS Gaslini, non pubblicato; 2 cmt, allometria, IIV su CL)",
+  "modello": "Modello Mariani v1 (IRCCS Gaslini, 2 cmt; sostituito dal modello finale)",
   "fuori_range": false,
   "note": [
-   "Allometria: CL e Q × (peso/70)^0,75; V1 e V2 × peso/70."
+   "Allometria: le clearance × (peso/70)^0,75; i volumi × peso/70."
   ],
   "prior": {
    "CL": 0.009121627565449446,
@@ -551,10 +551,10 @@
    "peso": 60
   },
   "descr": "Mariani, 15 anni 60 kg, 1500 mg g1+g8, 5 livelli fino a g56",
-  "modello": "Modello Mariani (IRCCS Gaslini, non pubblicato; 2 cmt, allometria, IIV su CL)",
+  "modello": "Modello Mariani v1 (IRCCS Gaslini, 2 cmt; sostituito dal modello finale)",
   "fuori_range": false,
   "note": [
-   "Allometria: CL e Q × (peso/70)^0,75; V1 e V2 × peso/70."
+   "Allometria: le clearance × (peso/70)^0,75; i volumi × peso/70."
   ],
   "prior": {
    "CL": 0.02717000680077862,
@@ -848,10 +848,10 @@
    "peso": 7
   },
   "descr": "Mariani, 6 mesi 7 kg, 22,5 mg/kg",
-  "modello": "Modello Mariani (IRCCS Gaslini, non pubblicato; 2 cmt, allometria, IIV su CL)",
+  "modello": "Modello Mariani v1 (IRCCS Gaslini, 2 cmt; sostituito dal modello finale)",
   "fuori_range": false,
   "note": [
-   "Allometria: CL e Q × (peso/70)^0,75; V1 e V2 × peso/70."
+   "Allometria: le clearance × (peso/70)^0,75; i volumi × peso/70."
   ],
   "prior": {
    "CL": 0.005423752200618715,
@@ -1119,10 +1119,10 @@
    "peso": 80
   },
   "descr": "Mariani, 17 anni 80 kg, 1000 mg ogni 14 gg ×4, 6 livelli (terapia lunga)",
-  "modello": "Modello Mariani (IRCCS Gaslini, non pubblicato; 2 cmt, allometria, IIV su CL)",
+  "modello": "Modello Mariani v1 (IRCCS Gaslini, 2 cmt; sostituito dal modello finale)",
   "fuori_range": false,
   "note": [
-   "Allometria: CL e Q × (peso/70)^0,75; V1 e V2 × peso/70."
+   "Allometria: le clearance × (peso/70)^0,75; i volumi × peso/70."
   ],
   "prior": {
    "CL": 0.03371272046752223,
@@ -2320,7 +2320,7 @@
   "modello": "Baiardi G, et al. Antibiotics 2025;14:190 (adulti, n=30, ClCr>30 mL/min; allometria, riferimento 70 kg assunto, mediana coorte 72 kg)",
   "fuori_range": false,
   "note": [
-   "Allometria: CL e Q × (peso/70)^0,75; V1 e V2 × peso/70."
+   "Allometria: le clearance × (peso/70)^0,75; i volumi × peso/70."
   ],
   "prior": {
    "CL": 0.0273,
@@ -2678,7 +2678,7 @@
   "modello": "Baiardi G, et al. Antibiotics 2025;14:190 (adulti, n=30, ClCr>30 mL/min; allometria, riferimento 70 kg assunto, mediana coorte 72 kg)",
   "fuori_range": false,
   "note": [
-   "Allometria: CL e Q × (peso/70)^0,75; V1 e V2 × peso/70."
+   "Allometria: le clearance × (peso/70)^0,75; i volumi × peso/70."
   ],
   "prior": {
    "CL": 0.021211267465776906,
@@ -2965,10 +2965,10 @@
    "peso": 35
   },
   "descr": "Mariani, livello molto alto (120 mg/L a g14)",
-  "modello": "Modello Mariani (IRCCS Gaslini, non pubblicato; 2 cmt, allometria, IIV su CL)",
+  "modello": "Modello Mariani v1 (IRCCS Gaslini, 2 cmt; sostituito dal modello finale)",
   "fuori_range": false,
   "note": [
-   "Allometria: CL e Q × (peso/70)^0,75; V1 e V2 × peso/70."
+   "Allometria: le clearance × (peso/70)^0,75; i volumi × peso/70."
   ],
   "prior": {
    "CL": 0.018135408503791497,
@@ -3239,7 +3239,7 @@
   "modello": "Baiardi G, et al. Antibiotics 2025;14:190 (adulti, n=30, ClCr>30 mL/min; allometria, riferimento 70 kg assunto, mediana coorte 72 kg)",
   "fuori_range": false,
   "note": [
-   "Allometria: CL e Q × (peso/70)^0,75; V1 e V2 × peso/70."
+   "Allometria: le clearance × (peso/70)^0,75; i volumi × peso/70."
   ],
   "prior": {
    "CL": 0.02788293519427548,

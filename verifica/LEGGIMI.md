@@ -24,6 +24,16 @@ Dalbavancina e aminoglicosidi (cartella dalba_amino/):
   python ../comune/confronto.py casi_dalba.json mapbayr_dalba.csv confronto_dalba.csv
   Rscript ../comune/prior_indipendenti.R casi_dalba.json prior_dalba.csv
 
+Dalbavancina, modello Mariani finale a 3 compartimenti (aggiunto il 28/12/2026; R 4.5.3, mrgsolve 2.0.1,
+mapbayr 0.10.2):
+  python casi_dalba3.py <repo> .
+  Rscript ../comune/mapbayr_3cmt.R casi_dalba3.json mapbayr_dalba3.csv
+  python ../comune/confronto.py casi_dalba3.json mapbayr_dalba3.csv confronto_dalba3.csv
+  Rscript ../comune/prior_indipendenti.R casi_dalba3.json prior_dalba3.csv
+  Esito: CL e V1 ≤ 0,0003%, AUC24 ≤ 0,22% (trapezi), Cmin ≤ 0,0001%, tempo sotto soglia ≤ 0,0003 h;
+  prior, omega e sigma ricalcolati in R identici.
+  I casi B* con il modello Mariani restano calcolati con il v1 a 2 compartimenti (DALBA_MODELLI_RITIRATI).
+
 Riferimento per i test di regressione:
   python comune/crea_riferimento.py <repo> <repo>/tests/dati/riferimento_mapbayr.json
   (dalla cartella verifica/, dopo aver rigenerato i casi e i CSV di mapbayr)

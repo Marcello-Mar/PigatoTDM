@@ -194,6 +194,50 @@ def test_crrt_aggiunge_clearance_extracorporea():
     assert b['par']['CL'] - a['par']['CL'] == approx(1.0)
 
 
+def test_tre_compartimenti_contro_integrazione_numerica():
+    """La forma chiusa a 3 cmt deve coincidere con l'integrazione delle equazioni differenziali."""
+    from scipy.integrate import solve_ivp
+    p = models.prior_dalba(70, list(models.DALBA_MODELLI)[0])['par']
+    st = [{'ore': 0, 'dose': 1500, 'tinf': 0.5}, {'ore': 168, 'dose': 1500, 'tinf': 1.0},
+          {'ore': 500, 'dose': 1000, 'tinf': 3.0}]
+
+    def rhs(t, y):
+        inp = sum(d['dose'] / d['tinf'] for d in st if d['ore'] < t <= d['ore'] + d['tinf'])
+        c1 = y[0] / p['V1']
+        return [inp - (p['CL'] + p['Q'] + p['Q3']) * c1 + p['Q'] * y[1] / p['V2'] + p['Q3'] * y[2] / p['V3'],
+                p['Q'] * c1 - p['Q'] * y[1] / p['V2'],
+                p['Q3'] * c1 - p['Q3'] * y[2] / p['V3']]
+
+    tg = [0.25, 0.5, 6.0, 24.0, 169.0, 336.0, 1000.0, 2400.0]
+    num = solve_ivp(rhs, [0, 2500], [0, 0, 0], t_eval=tg, rtol=1e-11, atol=1e-13,
+                    max_step=0.25).y[0] / p['V1']
+    assert pk.conc(p, st, tg) == approx(num, rel=1e-6)
+    # AUC all'infinito = dose / CL
+    auc, _, _ = pk.metriche_finestra(p, st[:1], 0, 40000, 0.5, n=400000)
+    assert auc == approx(1500 / p['CL'], rel=1e-5)
+    # Q3 = 0 riporta a 2 compartimenti
+    assert pk.conc({**p, 'Q3': 0}, st, tg) == approx(pk.conc_2cmt(p['CL'], p['V1'], p['Q'], p['V2'], st, tg))
+
+
+def test_modello_mariani_tabella_2():
+    """Parametri e emivite del modello finale (tabella 2 della bozza, riferimento 70 kg)."""
+    pr = models.prior_dalba(70, list(models.DALBA_MODELLI)[0])
+    assert pr['par'] == approx({'CL': 0.0352, 'V1': 2.68, 'Q': 1.02, 'V2': 5.13,
+                                'Q3': 0.00786, 'V3': 7.45})
+    assert pr['omega'] == approx({'CL': 0.277, 'V1': 0.480})
+    assert pr['sigma_prop'] == approx(0.327)
+    assert pk.volume_stazionario(pr['par']) == approx(15.26, abs=0.01)
+    t_rapida, t_media, t_term = pk.emivite(pr['par'])
+    assert t_rapida == approx(1.2, abs=0.05)
+    assert t_media / 24 == approx(5.1, abs=0.05)
+    assert t_term / 24 == approx(34.9, abs=0.05)
+    # allometria: 10 kg
+    p10 = models.prior_dalba(10, list(models.DALBA_MODELLI)[0])['par']
+    assert p10['CL'] == approx(0.0352 * (10 / 70) ** 0.75)
+    assert p10['V3'] == approx(7.45 * 10 / 70)
+    assert pk.emivite(p10)[-1] / 24 == approx(21.4, abs=0.1)     # 21,4 giorni a 10 kg
+
+
 def test_soglie_dalbavancina():
     assert models.dalba_soglia_auc(111.1, 0.25, 0.07) == approx(16.53, abs=0.01)
     assert models.dalba_soglia_4xmic(0.25, 0.07) == approx(14.29, abs=0.01)
