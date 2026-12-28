@@ -428,6 +428,24 @@ def prior_amino(farmaco, modello, sesso, gg, peso, altezza, crea, crrt, Sc, Qef,
 
 
 VERIFICA = """
+Revisione completa dei modelli sulle fonti (28/12/2026)
+- Tipo di errore residuo corretto in: Hirt 2021 (proporzionale 0,423), Cojutti 2021
+  (Tabella 3, b proporzionale 0,18), Baiardi 2025 (Tabella 2, b proporzionale 0,144).
+  Prima erano trattati come log-normali.
+- Confermati: Llanos-Paez 2017 (prop. 27,5% + add. 0,04; parametri, FFM Al-Sallami, PMA in
+  settimane, BSV 16% e BOV 20,7% su CL, BSV V1 21,5%, V2 62,4%, Q senza IIV), Hennig 2008
+  (esponenziale 19%; Q e Vper non scalati sul peso, come nel paper), Rajagopalan 2003
+  (combinato), Soraluce 2018 (additivo su scala log), Ye 2022 (Tabella 4 riga per riga),
+  Baiardi 2025 e Cojutti 2021 (parametri e IIV).
+- Da chiarire sui PDF: tipo di errore di Forrest 1993 (0,15) e di Lim 2021 (8,5%);
+  IIV per parametro di Rajagopalan 2003 (assunte); V e residuo di Wei 2020 (assunti);
+  residuo di Alhadab 2018 (il paper stampa 2,28% CV, probabile refuso: resta assunto
+  25% + 0,5 mg/L).
+- Ye 2022: i rapporti usati per correggere la CL sono rapporti di AUC0-24h ottenuti, nelle
+  fasce moderata/grave/ESRD, con intervalli q48h. Il fattore di riduzione della CL implicito
+  è più alto del rapporto di AUC (12–17 anni ESRD: 1,65 contro 1,33): la correzione renale
+  attuale sottostima la riduzione di clearance dal 10 al 24%.
+
 Verifica dei parametri sulle fonti primarie (26/10/2026)
 - Lim 2021: CLren 22,6, CLnr 158, CL_HD 619 mL/h, Vss 5,9 L, BSV V1 11,2%, knr 8,78%,
   errore 8,5%: coincidono con la tabella del paper (PMC7887886).
