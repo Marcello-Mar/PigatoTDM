@@ -1,0 +1,40 @@
+PTA di Hartman 2021, Figura 3 — target 100% fT > MIC sulla valle libera a regime
+n = 200000 soggetti simulati, seme 20261229
+
+1. Come nell'articolo: IIV come varianze, legame di Hartman
+  legame: Hartman 2021 (Bmax 223.0 mg/L, Kd 30.3 mg/L ad albumina 27 g/L)
+  regime            valle libera   PTA MIC 0,5      PTA MIC 2,0
+                      mediana      calc.  pubbl.   calc.  pubbl.
+  100 mg/kg q24h       2.36      96.8   96.8    58.6   60.8
+  80 mg/kg q24h        1.91      94.7   94.6    47.6   51.3
+  50 mg/kg q24h        1.19      85.8   86.5    25.0   29.9
+  50 mg/kg q12h        5.61     100.0   99.9    94.3   93.4
+
+2. Controprova: IIV lette come SD (il legame resta quello di Hartman)
+  legame: Hartman 2021 (Bmax 223.0 mg/L, Kd 30.3 mg/L ad albumina 27 g/L)
+  regime            valle libera   PTA MIC 0,5      PTA MIC 2,0
+                      mediana      calc.  pubbl.   calc.  pubbl.
+  100 mg/kg q24h       2.19      99.3   96.8    57.1   60.8
+  80 mg/kg q24h        1.76      98.5   94.6    40.2   51.3
+  50 mg/kg q24h        1.09      92.6   86.5    16.3   29.9
+  50 mg/kg q12h        5.13     100.0   99.9    99.6   93.4
+
+3. Come nell'app: IIV come varianze, legame di Tang 2026
+  legame: Tang 2026 (app) (Bmax 171.5 mg/L, Kd 15.5 mg/L ad albumina 27 g/L)
+  regime            valle libera   PTA MIC 0,5      PTA MIC 2,0
+                      mediana      calc.  pubbl.   calc.  pubbl.
+  100 mg/kg q24h       1.68      92.7   96.8    41.1   60.8
+  80 mg/kg q24h        1.36      88.6   94.6    30.8   51.3
+  50 mg/kg q24h        0.84      73.9   86.5    13.0   29.9
+  50 mg/kg q12h        4.16      99.9   99.9    85.6   93.4
+
+Lettura:
+- il blocco 1 riproduce la Figura 3: a MIC 0,5 mg/L lo scarto resta entro 1 punto su tutti e
+  quattro i regimi, a MIC 2,0 mg/L entro 5 punti. Lo scarto residuo viene dalla coorte
+  ricostruita, non dal modello;
+- il blocco 2 mostra che leggere 0,135 e 0,427 come SD alza la copertura a MIC 0,5 mg/L di 2-7
+  punti oltre il pubblicato: la lettura corretta è varianze. Lo conferma anche la matrice a
+  blocco CL-V1 della Tabella 2, che con quei valori come SD non sarebbe definita positiva;
+- il blocco 3 è quello che l'app calcola davvero: l'equazione di legame di Tang 2026 dà una
+  libera più bassa alle valli, quindi una copertura inferiore a quella dell'articolo. È una
+  scelta dichiarata, non uno scarto di calcolo.

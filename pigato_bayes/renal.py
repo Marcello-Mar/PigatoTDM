@@ -57,6 +57,18 @@ def schwartz_1976(altezza_cm, scr_mgdl, k=SCHWARTZ_1976_K):
     return k * altezza_cm / scr_mgdl
 
 
+# Schwartz GJ, et al. Kidney Int 2012;82:445-453, equazione sulla sola creatinina:
+# eGFR = 42,3 × (altezza(m)/creatinina(mg/dL))^0,79. L'esponente sta sul rapporto, non
+# sull'altezza. Serve al modello di ceftriaxone di Hartman 2021, che è costruito su questa
+# scala e non sulla formula bedside del 2009 (0,413 × altezza/creatinina) usata altrove
+# nell'app: alla creatinina del bambino piccolo le due divergono, perché l'esponente 0,79
+# comprime il campo di variazione.
+def schwartz_ckid_2012(altezza_cm, scr_mgdl):
+    if not (altezza_cm and scr_mgdl):
+        return None
+    return 42.3 * ((altezza_cm / 100.0) / scr_mgdl) ** 0.79
+
+
 def ckid_u25(altezza_cm, scr_mgdl, eta_anni, sesso):
     if not (altezza_cm and scr_mgdl and eta_anni is not None) or not (1 <= eta_anni <= 25):
         return None
