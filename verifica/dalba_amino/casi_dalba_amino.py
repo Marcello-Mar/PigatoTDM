@@ -93,7 +93,7 @@ AMINO = [  # id, descr, farmaco, modello, sesso, gg, peso, altezza, crea, eg_set
 
 
 def omega_app(om, n):
-    """Come bayes_page._calcola: omega pubblicati senza modifiche (riduzione di Q e V2 tolta il 24/11/2026)."""
+    """Come bayes_page._calcola: omega pubblicati, senza modifiche."""
     return dict(om)
 
 

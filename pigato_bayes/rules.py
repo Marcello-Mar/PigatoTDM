@@ -61,7 +61,7 @@ REGOLE = {
                              'indicano 35 mg/L, su quattro soli casi.',
                  'assunto': 'quale soglia seguire in infusione continua: Hardi 2025 non la ricava dalla propria '
                             'meta-analisi e in letteratura circolano 35, 36 e 63 mg/L. Il referto usa 63, '
-                            'scelta del servizio del 29/12/2026, perché è l\'unico valore ricavato da dati di '
+                            'scelta del servizio, perché è l\'unico valore ricavato da dati di '
                             'infusione continua.'},
     'ampicillin': {'tipo': 'css', 'analita': 'ampicillina', 'tox': None, 'tox_nd': True},
     'ampicillin-sulbactam': {'tipo': 'css', 'analita': 'ampicillina', 'tox': None, 'tox_nd': True},
@@ -240,9 +240,8 @@ def arrotonda_dose(mg):
     elif mg >= 2000:
         passo = 250
     elif mg >= 1000:
-        # 29/12/2026, scelta di Marcello: con il passo di 250 mg una variazione del 25% proposta
-        # in questa fascia veniva applicata fra il 14% e il 33%; con 100 mg lo scarto resta entro
-        # il 5%, come nelle altre fasce.
+        # passo di 100 mg (scelta del servizio): lo scarto fra variazione proposta e applicata resta
+        # entro il 5%, come nelle altre fasce; con 250 mg un 25% diventerebbe fra il 14% e il 33%.
         passo = 100
     elif mg >= 200:
         passo = 25
@@ -288,7 +287,7 @@ def descrivi_rene(egfr, eta_anni=None):
 
 
 # ------------------------------------------------------------------
-# Bibliografia del referto (verificata su PubMed, 24/11/2026)
+# Bibliografia del referto (verificata su PubMed)
 BIB = {
     'ecpa_cc': ("Gatti M, Cojutti PG, Bartoletti M, et al. Expert clinical pharmacological advice may make an "
                 "antimicrobial TDM program for emerging candidates more clinically useful in tailoring therapy of "

@@ -484,7 +484,7 @@ def test_ceftazidima_soglia_78():
 
 
 def test_vancomicina_continua_auc_oltre_600_e_tossicita():
-    # Css 35 → AUC24 840: prima il referto diceva MANTIENI senza segnalare nulla
+    # Css 35 → AUC24 840, oltre la soglia di tossicità di 600
     lv = {'mod': 'Infusione continua (Css)', 'conc': 35.0, 'auc': 35.0 * 24}
     v = val('vancomycin', lv, mic=2)
     assert v['tox'] and v['azione'] == 'RIDUCI'
@@ -569,7 +569,6 @@ def test_valori_assunti_dichiarati_nel_referto():
     for fid in ('isavuconazole', 'tobramycin', 'amikacin', 'gentamicin', 'fosfomycin', 'ceftaroline'):
         assert rules.valori_assunti(R[fid]), fid
     assert rules.valori_assunti(R['meropenem']) is None
-    # Colistina: dal 28/12/2026 la soglia è il cut-off validato, non più un arrotondamento
-    # (scelta di Marcello), quindi non è più un valore assunto.
+    # Colistina: la soglia è il cut-off validato di Horcajada 2016, quindi non è un valore assunto.
     assert rules.valori_assunti(R['colistin']) is None
     assert R['colistin']['tox'] == 2.42

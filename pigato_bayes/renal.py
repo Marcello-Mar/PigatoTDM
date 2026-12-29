@@ -21,10 +21,9 @@ Riferimenti
   Mosteller RD. N Engl J Med 1987;317:1098 (BSA)
   Al-Sallami HS, et al. Clin Pharmacokinet 2015;54:1169-1178 (FFM pediatrica)
   Janmahasatian S, et al. Clin Pharmacokinet 2005;44:1051-1065 (FFM adulto)
-  Ceriotti F, et al. Clin Chem 2008;54:559-566 (creatinina attesa per età). La forma analitica
-    viene da clinPK::calc_creat (fonte secondaria), che cita Junge W, et al. Clin Chim Acta 2004
-    e, per l'interpolazione 15-18 anni e i valori adulti, Johansson ÅM, et al. Ther Drug Monit
-    2011;33:711-718
+  Ceriotti F, et al. Clin Chem 2008;54:559-566 (creatinina attesa fino a 15 anni)
+  Johansson ÅM, et al. Ther Drug Monit 2011;33:711-718 (creatinina attesa: raccordi 15-17 anni e
+    valori adulti)
 """
 
 import math
@@ -80,8 +79,7 @@ def schwartz_neonatale(altezza_cm, scr_mgdl, eta_anni):
 def pretermine_peso_creatinina(peso_kg, scr_mgdl, eg_sett):
     """Wilhelm-Bals: peso in grammi, creatinina in µmol/L, entrambi con esponente.
 
-    Equazione verificata sul PDF il 28/12/2026. Nei nati a termine poggia su tre sole misure
-    di clearance dell'inulina.
+    Nei nati a termine l'equazione poggia su tre sole misure di clearance dell'inulina.
     """
     if not (peso_kg and scr_mgdl and eg_sett) or eg_sett >= 37:
         return None
@@ -282,8 +280,7 @@ def bmi(peso_kg, altezza_cm):
 def ffm(peso_kg, altezza_cm, eta_anni, sesso):
     """Fat-free mass (kg): Al-Sallami 2015 sotto i 18 anni, Janmahasatian 2005 nell'adulto.
 
-    Equazioni stampate (Al-Sallami 6a e 6b, Janmahasatian 20 e 21, verificate sui PDF il
-    28/12/2026). Al-Sallami è costruita su dati da 3 a 29 anni: sotto i 3 anni la massa magra è
+    Equazioni stampate: Al-Sallami 6a e 6b, Janmahasatian 20 e 21. Al-Sallami è costruita su dati da 3 a 29 anni: sotto i 3 anni la massa magra è
     un'estrapolazione, e nel neonato il fattore di maturazione tende al suo asintoto (0,88 nel
     maschio, 1,11 nella femmina), cioè al modello dell'adulto riscalato e non a un dato misurato.
     Conta dove la FFM entra in un prior pediatrico: gentamicina (Llanos-Paez, che la usa anche nel
@@ -306,15 +303,15 @@ def ffm(peso_kg, altezza_cm, eta_anni, sesso):
 def creatinina_attesa_umol(eta_anni, sesso):
     """Creatinina sierica media attesa per età (µmol/L).
 
-    Composizione presa da Johansson ÅM, et al. Ther Drug Monit 2011;33:711-718 (PDF letto il
-    28/12/2026), che è anche la fonte usata dai modelli che richiedono una creatinina attesa:
+    Composizione presa da Johansson ÅM, et al. Ther Drug Monit 2011;33:711-718:
     fino a 15 anni l'equazione di Ceriotti 2008, fra 15 e 17 due raccordi lineari degli autori,
     dai 18 anni 84 µmol/L negli uomini e 69,5 nelle donne, che Johansson cita da Junge 2004.
     Quei due valori non sono le medie stampate da Junge (81 e 69 µmol/L con metodo enzimatico):
     sono i punti centrali degli intervalli adulti della Tabella 2 di Ceriotti (64–104 negli uomini,
     49–90 nelle donne), quindi la provenienza più probabile è Ceriotti e non Junge, che Johansson
-    cita. Vanno tenuti perché il modello di Johansson è costruito su di essi. Fra 17 e 18 anni l'articolo non dà un'equazione: qui le due
-    rette vengono prolungate fino a 18, dove valgono esattamente 84 e 69,5 (assunzione).
+    cita. Si usano perché il modello di Johansson è costruito su di essi. Fra 17 e 18 anni
+    l'articolo non dà un'equazione: qui le due rette vengono prolungate fino a 18, dove valgono
+    esattamente 84 e 69,5 (assunzione).
     """
     a = max(eta_anni, 0.05)
     if a <= 15:
@@ -329,7 +326,7 @@ def pma_settimane(eta_giorni, eg_sett=None):
     return (eg_sett or 40.0) + eta_giorni / 7.0
 
 
-# Rhodin MM, et al. Pediatr Nephrol 2009;24:67-76, Tabella 2 (letta sul PDF il 28/12/2026):
+# Rhodin MM, et al. Pediatr Nephrol 2009;24:67-76, Tabella 2:
 # l'articolo pubblica tre serie di parametri, una per descrittore di taglia, e non vanno mescolate.
 #   teorica, massa grassa normale (NFM), esponente 0,75: GFR maturo 121 mL/min (IC 117-125),
 #     TM50 47,7 settimane (45,1-50,5), Hill 3,40 (3,03-3,80), preferita dagli autori

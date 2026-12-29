@@ -1,12 +1,13 @@
-# Verifica dei breakpoint EUCAST e delle penetrazioni tissutali di PIGATO TDM
+# Breakpoint EUCAST e penetrazioni tissutali di PIGATO TDM: fonti e scelte
 
-28 dicembre 2026. Ramo `breakpoint-penetrazione`.
+Verifica aggiornata al 29/12/2026. Dati in `pigato_bayes/data/breakpoints.json` e
+`pigato_bayes/data/penetration.json`.
 
 ## Metodo e limiti
 
 I breakpoint sono stati confrontati voce per voce con il foglio xlsx ufficiale EUCAST
 *Clinical Breakpoint Tables v16.1*, valido dal 24/06/2026 (www.eucast.org non è raggiungibile
-dall'ambiente, il foglio è stato caricato nel progetto). L'estrazione tiene conto del testo
+dall'ambiente di sviluppo, il foglio è stato fornito a mano). L'estrazione tiene conto del testo
 ricco delle celle, così che i rimandi alle note in apice non vengano letti come cifre.
 
 Per le penetrazioni tissutali il controllo è stato di tre tipi, dichiarato riga per riga nella
@@ -59,10 +60,10 @@ Tutti i 361 riferimenti citati sono stati risolti su PubMed o Europe PMC: 339 po
 | cefiderocol | Enterobacterales | S ≤ 2 / R > 2 | S ≤ 2 / R > 2 | coincide |
 | cefiderocol | Pseudomonas aeruginosa | S ≤ 2 / R > 2 | P. aeruginosa: S ≤ 2 / R > 2 | coincide |
 | ceftobiprole | Enterobacterales | S ≤ 0,25 / R > 0,25 | S ≤ 0.25 / R > 0.25 | coincide |
-| ceftobiprole | Staphylococcus aureus | S ≤ 2 / R > 2 / ATU 2 | S. aureus: S ≤ 2 / R > 2 / ATU 2 | valori coincidono; nota aggiunta in questa revisione |
+| ceftobiprole | Staphylococcus aureus | S ≤ 2 / R > 2 / ATU 2 | S. aureus: S ≤ 2 / R > 2 / ATU 2 | coincide, con nota d'uso nella scheda |
 | ceftobiprole | Streptococcus pneumoniae | S ≤ 0,5 / R > 0,5 | S ≤ 0.5 / R > 0.5 | coincide |
 | ceftaroline | Enterobacterales | S ≤ 0,5 / R > 0,5 | S ≤ 0.5 / R > 0.5 | coincide |
-| ceftaroline | Staphylococcus aureus | S ≤ 1 / R > 2 / ATU 1 | (indications other than pneumonia), S. aureus: S ≤ 1 / R > 2 / ATU 1; (pneumonia), S. aureus: S ≤ 1 / R > 1 / ATU 1 | valori coincidono; nota aggiunta in questa revisione |
+| ceftaroline | Staphylococcus aureus | S ≤ 1 / R > 2 / ATU 1 | (indications other than pneumonia), S. aureus: S ≤ 1 / R > 2 / ATU 1; (pneumonia), S. aureus: S ≤ 1 / R > 1 / ATU 1 | coincide, con nota d'uso nella scheda |
 | ceftaroline | Streptococcus pneumoniae | S ≤ 0,25 / R > 0,25 | S ≤ 0.25 / R > 0.25 | coincide |
 | ceftaroline | Haemophilus influenzae | S ≤ 0,03 / R > 0,03 | S ≤ 0.03 / R > 0.03 | coincide |
 | ceftolozane-tazobactam | Enterobacterales | S ≤ 2 / R > 2 | S ≤ 2 / R > 2 | coincide |
@@ -82,14 +83,14 @@ Tutti i 361 riferimenti citati sono stati risolti su PubMed o Europe PMC: 339 po
 | levofloxacin | Streptococchi gruppi A, B, C, G | S ≤ — / R > 2 | S ≤ 0.001 / R > 2 | coincide |
 | levofloxacin | Streptococcus pneumoniae | S ≤ — / R > 2 | S ≤ 0.001 / R > 2 | coincide |
 | levofloxacin | Haemophilus influenzae | S ≤ 0,06 / R > 0,06 | S ≤ 0.06 / R > 0.06 | coincide |
-| levofloxacin | Enterococcus spp. | S ≤ 4 / R > 4 | (riga letta sul foglio in questa revisione) | voce aggiunta in questa revisione (mancava) |
-| ciprofloxacin | Enterobacterales | S ≤ 0,25 / R > 0,5 / R meningite > 0,125 / ATU 0,5 | Salmonella spp.: S ≤ 0.06 / R > 0.06; (indications other than meningitis): S ≤ 0.25 / R > 0.5 / ATU 0.5; (meningitis): S ≤ 0.125 / R > 0.125 | valori coincidono; nota aggiunta in questa revisione |
+| levofloxacin | Enterococcus spp. | S ≤ 4 / R > 4 | riga letta sul foglio | coincide |
+| ciprofloxacin | Enterobacterales | S ≤ 0,25 / R > 0,5 / R meningite > 0,125 / ATU 0,5 | Salmonella spp.: S ≤ 0.06 / R > 0.06; (indications other than meningitis): S ≤ 0.25 / R > 0.5 / ATU 0.5; (meningitis): S ≤ 0.125 / R > 0.125 | coincide, con nota d'uso nella scheda |
 | ciprofloxacin | Pseudomonas aeruginosa | S ≤ — / R > 0,5 | S ≤ 0.001 / R > 0.5 | coincide |
 | ciprofloxacin | Acinetobacter spp. | S ≤ — / R > 1 | S ≤ 0.001 / R > 1 | coincide |
 | ciprofloxacin | Staphylococcus aureus | S ≤ — / R > 2 | S. aureus: S ≤ (0.001) / R > (2); Coagulase-negative staphylococci: S ≤ (0.001) / R > (2) | coincide |
 | ciprofloxacin | Haemophilus influenzae | S ≤ 0,03 / R > 0,03 | S ≤ 0.03 / R > 0.03 | coincide |
-| ciprofloxacin | Stafilococchi coagulasi-negativi | S ≤ — / R > 2 | (riga letta sul foglio in questa revisione) | voce aggiunta in questa revisione (mancava) |
-| ciprofloxacin | Enterococcus spp. | S ≤ 4 / R > 4 | (riga letta sul foglio in questa revisione) | voce aggiunta in questa revisione (mancava) |
+| ciprofloxacin | Stafilococchi coagulasi-negativi | S ≤ — / R > 2 | riga letta sul foglio | coincide |
+| ciprofloxacin | Enterococcus spp. | S ≤ 4 / R > 4 | riga letta sul foglio | coincide |
 | fosfomycin | Enterobacterales | S ≤ 8 / R > 8 | iv (infections originating from the urinary tract), E. coli: S ≤ 8 / R > 8; iv (other indications), E. coli: S ≤ Note / R > Note; iv, other Enterobacterales: S ≤ Note / R > Note; oral  (uncomplicated UTI only), E. coli: S ≤ 8 / R > 8 | coincide |
 | dalbavancin | Staphylococcus aureus | S ≤ 0,25 / R > 0,25 | S ≤ 0.25 / R > 0.25 | coincide |
 | dalbavancin | Stafilococchi coagulasi-negativi | S ≤ 0,25 / R > 0,25 | S ≤ 0.25 / R > 0.25 | coincide |
@@ -111,21 +112,21 @@ Tutti i 361 riferimenti citati sono stati risolti su PubMed o Europe PMC: 339 po
 | daptomycin | Streptococchi gruppi A, B, C, G | S ≤ 1 / R > 1 | S ≤ 1 / R > 1 | coincide |
 | gentamicin | Enterobacterales | S ≤ 2 / R > 2 | (systemic infections): S ≤ (2) / R > (2); (infections originating from the urinary tract): S ≤ 2 / R > 2 | coincide |
 | gentamicin | Acinetobacter spp. | S ≤ 4 / R > 4 | (systemic infections): S ≤ (4) / R > (4); (infections originating from the urinary tract): S ≤ 4 / R > 4 | coincide |
-| gentamicin | Staphylococcus aureus | S ≤ 2 / R > 2 | S. aureus: S ≤ (2) / R > (2); Coagulase-negative staphylococci: S ≤ (2) / R > (2) | valori coincidono; nota aggiunta in questa revisione |
-| gentamicin | Stafilococchi coagulasi-negativi | S ≤ 2 / R > 2 | (riga letta sul foglio in questa revisione) | voce aggiunta in questa revisione (mancava) |
+| gentamicin | Staphylococcus aureus | S ≤ 2 / R > 2 | S. aureus: S ≤ (2) / R > (2); Coagulase-negative staphylococci: S ≤ (2) / R > (2) | coincide, con nota d'uso nella scheda |
+| gentamicin | Stafilococchi coagulasi-negativi | S ≤ 2 / R > 2 | riga letta sul foglio | coincide |
 | amikacin | Enterobacterales | S ≤ 8 / R > 8 | (systemic infections): S ≤ (8) / R > (8); (infections originating from the urinary tract): S ≤ 8 / R > 8 | coincide |
 | amikacin | Pseudomonas aeruginosa | S ≤ 16 / R > 16 | (systemic infections): S ≤ (16) / R > (16); (infections originating from the urinary tract): S ≤ 16 / R > 16 | coincide |
 | amikacin | Acinetobacter spp. | S ≤ 8 / R > 8 | (systemic infections): S ≤ (8) / R > (8); (infections originating from the urinary tract): S ≤ 8 / R > 8 | coincide |
-| amikacin | Staphylococcus aureus | S ≤ 16 / R > 16 | S. aureus: S ≤ (16) / R > (16); Coagulase-negative staphylococci: S ≤ (16) / R > (16) | valori coincidono; nota aggiunta in questa revisione |
-| amikacin | Stafilococchi coagulasi-negativi | S ≤ 16 / R > 16 | (riga letta sul foglio in questa revisione) | voce aggiunta in questa revisione (mancava) |
+| amikacin | Staphylococcus aureus | S ≤ 16 / R > 16 | S. aureus: S ≤ (16) / R > (16); Coagulase-negative staphylococci: S ≤ (16) / R > (16) | coincide, con nota d'uso nella scheda |
+| amikacin | Stafilococchi coagulasi-negativi | S ≤ 16 / R > 16 | riga letta sul foglio | coincide |
 | tobramycin | Enterobacterales | S ≤ 2 / R > 2 | (systemic infections): S ≤ (2) / R > (2); (infections originating from the urinary tract): S ≤ 2 / R > 2 | coincide |
 | tobramycin | Pseudomonas aeruginosa | S ≤ 2 / R > 2 | (systemic infections): S ≤ (2) / R > (2); (infections originating from the urinary tract): S ≤ 2 / R > 2 | coincide |
 | tobramycin | Acinetobacter spp. | S ≤ 4 / R > 4 | (systemic infections): S ≤ (4) / R > (4); (infections originating from the urinary tract): S ≤ 4 / R > 4 | coincide |
-| tobramycin | Staphylococcus aureus | S ≤ 2 / R > 2 | S. aureus: S ≤ (2) / R > (2); Coagulase-negative staphylococci: S ≤ (2) / R > (2) | valori coincidono; nota aggiunta in questa revisione |
-| tobramycin | Stafilococchi coagulasi-negativi | S ≤ 2 / R > 2 | (riga letta sul foglio in questa revisione) | voce aggiunta in questa revisione (mancava) |
-| colistin | Enterobacterales | S ≤ 2 / R > 2 | S ≤ (2) / R > (2) | valori coincidono; nota aggiunta in questa revisione |
-| colistin | Pseudomonas aeruginosa | S ≤ 4 / R > 4 | S ≤ (4) / R > (4) | valori coincidono; nota aggiunta in questa revisione |
-| colistin | Acinetobacter spp. | S ≤ 2 / R > 2 | S ≤ (2) / R > (2) | valori coincidono; nota aggiunta in questa revisione |
+| tobramycin | Staphylococcus aureus | S ≤ 2 / R > 2 | S. aureus: S ≤ (2) / R > (2); Coagulase-negative staphylococci: S ≤ (2) / R > (2) | coincide, con nota d'uso nella scheda |
+| tobramycin | Stafilococchi coagulasi-negativi | S ≤ 2 / R > 2 | riga letta sul foglio | coincide |
+| colistin | Enterobacterales | S ≤ 2 / R > 2 | S ≤ (2) / R > (2) | coincide, con nota d'uso nella scheda |
+| colistin | Pseudomonas aeruginosa | S ≤ 4 / R > 4 | S ≤ (4) / R > (4) | coincide, con nota d'uso nella scheda |
+| colistin | Acinetobacter spp. | S ≤ 2 / R > 2 | S ≤ (2) / R > (2) | coincide, con nota d'uso nella scheda |
 | sulfamethoxazole-trimethoprim | Enterobacterales | S ≤ 0,5 / R > 0,5 | Enterobacterales except Serratia spp.: S ≤ 0.5 / R > 0.5; Serratia spp.: S ≤ 0.001 / R > 2 | coincide |
 | sulfamethoxazole-trimethoprim | Acinetobacter spp. | S ≤ 0,5 / R > 0,5 | S ≤ 0.5 / R > 0.5 | coincide |
 | sulfamethoxazole-trimethoprim | Stenotrophomonas maltophilia | S ≤ — / R > 2 | S ≤ 0.001 / R > 2 | coincide |
@@ -137,20 +138,17 @@ Tutti i 361 riferimenti citati sono stati risolti su PubMed o Europe PMC: 339 po
 
 Totale: 107 voci specie-correlate. Nessun valore S o R diverso da quello pubblicato.
 
-### Correzioni fatte
+### Note riportate nella scheda
 
-- ATU (Area of Technical Uncertainty) che mancavano: ciprofloxacina 0,5 sugli Enterobacterales,
-  ceftarolina 1 e ceftobiprolo 2 su *S. aureus*. Nella scheda ce ne era uno solo
-  (piperacillina-tazobactam 16 sugli Enterobacterales).
-- Nota sui valori fra parentesi (basati su ECOFF: EUCAST avverte di non riportare S o I,
-  nota 12) per la colistina nei tre gruppi in cui compare e per gentamicina, amikacina e
-  tobramicina su *S. aureus*.
-- Voci che EUCAST dà e che la scheda non aveva: aminoglicosidi e ciprofloxacina sugli
-  stafilococchi coagulasi-negativi (stessi valori fra parentesi di *S. aureus*) e
-  ciprofloxacina e levofloxacina negli enterococchi (4 mg/L). Per i chinoloni negli enterococchi
-  il limite alla sola cistite non complicata è scritto dentro la voce.
+- ATU (Area of Technical Uncertainty): piperacillina-tazobactam 16 e ciprofloxacina 0,5 sugli
+  Enterobacterales, ceftarolina 1 e ceftobiprolo 2 su *S. aureus*.
+- Valori fra parentesi (basati su ECOFF: EUCAST avverte di non riportare S o I, nota 12):
+  colistina nei tre gruppi in cui compare; gentamicina, amikacina, tobramicina e ciprofloxacina
+  sugli stafilococchi.
+- Ciprofloxacina e levofloxacina negli enterococchi (4 mg/L): il limite alla sola cistite non
+  complicata è scritto dentro la voce.
 
-### Punti confermati
+### Criteri di lettura
 
 - Dalbavancina su *S. aureus* 0,25 mg/L: la riga del foglio *Staphylococcus* non qualifica la
   specie, quindi vale anche per i coagulasi-negativi. Lo 0,125 è degli streptococchi e del
@@ -159,37 +157,12 @@ Totale: 107 voci specie-correlate. Nessun valore S o R diverso da quello pubblic
   corrisponde alla nota 13 di EUCAST, "mai riportare S, solo I".
 - I breakpoint di meningite (`R_men`) coincidono con le righe dedicate del foglio.
 
-### Gruppo PK/PD (tolto)
+### Breakpoint PK/PD non specie-correlati: non riportati
 
-I 19 valori erano quelli del foglio nascosto intestato v14.0 (01/01/2024), non della v16.1, e
-coincidevano con quel foglio. Il foglio *PK/PD cut-off values* dice che EUCAST li ha tolti dalle
-tabelle cliniche e avverte di non usarli al posto dei breakpoint clinici di specie quando questi
-mancano. 29/12/2026, scelta di Marcello: il gruppo è stato tolto dalla scheda e dal referto, così
-che nell'app si possa scegliere solo un gruppo di patogeni con un breakpoint clinico vero. Questi
-erano i valori rimossi:
-
-| Farmaco | Valore rimosso | Foglio di origine |
-| --- | --- | --- |
-| piperacillin-tazobactam | S ≤ 8 / R > 16 | PK/PD breakpoints, v14.0 (01/01/2024) |
-| meropenem | S ≤ 2 / R > 8 | PK/PD breakpoints, v14.0 (01/01/2024) |
-| ceftazidime | S ≤ 4 / R > 8 | PK/PD breakpoints, v14.0 (01/01/2024) |
-| cefepime | S ≤ 4 / R > 8 | PK/PD breakpoints, v14.0 (01/01/2024) |
-| ampicillin | S ≤ 2 / R > 8 | PK/PD breakpoints, v14.0 (01/01/2024) |
-| ampicillin-sulbactam | S ≤ 2 / R > 8 | PK/PD breakpoints, v14.0 (01/01/2024) |
-| avibactam-ceftazidime | S ≤ 8 / R > 8 | PK/PD breakpoints, v14.0 (01/01/2024) |
-| meropenem-vaborbactam | S ≤ 8 / R > 8 | PK/PD breakpoints, v14.0 (01/01/2024) |
-| cefiderocol | S ≤ 2 / R > 2 | PK/PD breakpoints, v14.0 (01/01/2024) |
-| ceftobiprole | S ≤ 4 / R > 4 | PK/PD breakpoints, v14.0 (01/01/2024) |
-| ceftaroline | S ≤ 0,5 / R > 0,5 | PK/PD breakpoints, v14.0 (01/01/2024) |
-| ceftolozane-tazobactam | S ≤ 4 / R > 4 | PK/PD breakpoints, v14.0 (01/01/2024) |
-| linezolid | S ≤ 2 / R > 2 | PK/PD breakpoints, v14.0 (01/01/2024) |
-| levofloxacin | S ≤ 0,5 / R > 1 | PK/PD breakpoints, v14.0 (01/01/2024) |
-| ciprofloxacin | S ≤ 0,25 / R > 0,5 | PK/PD breakpoints, v14.0 (01/01/2024) |
-| dalbavancin | S ≤ 0,25 / R > 0,25 | PK/PD breakpoints, v14.0 (01/01/2024) |
-| gentamicin | S ≤ 0,5 / R > 0,5 | PK/PD breakpoints, v14.0 (01/01/2024) |
-| amikacin | S ≤ 1 / R > 1 | PK/PD breakpoints, v14.0 (01/01/2024) |
-| tobramycin | S ≤ 0,5 / R > 0,5 | PK/PD breakpoints, v14.0 (01/01/2024) |
-
+L'app fa scegliere solo gruppi di patogeni con un breakpoint clinico di specie (scelta del
+servizio). EUCAST ha tolto i valori PK/PD dalle tabelle cliniche: nel foglio v16.1 restano in un
+foglio nascosto intestato v14.0 (01/01/2024), e il foglio *PK/PD cut-off values* avverte di non
+usarli al posto dei breakpoint clinici di specie quando questi mancano.
 
 ## Penetrazioni tissutali
 
@@ -276,7 +249,7 @@ altro, il controllo si è fermato a coerenza interna e pertinenza della citazion
 | --- | --- | --- | --- | --- | --- | --- |
 | SNC / liquor | misurato | 0,02 / 0,05 / 0,094 | total | — | Cerebrospinal Fluid Concentrations of Ceftaroline and Ceftazidime/Avibactam in Healthy Volunteers: Pharmacokinetics a… | coerenza e pertinenza |
 | Polmone / ELF | misurato | 0,15 / 0,18 / 0,23 | total | — | Penetration of Ceftaroline Into the Epithelial Lining Fluid of Healthy Adult Subjects. Riccobene TA, Pushkin R, Jando… | coerenza e pertinenza |
-| Osso | estrapolato | 0,1 / 0,15 / 0,3 | total | — | Efficacy of the New Cephalosporin Ceftaroline in the Treatment of Experimental Methicillin-Resistant Staphylococcus A… | fonte cercata e non trovata; **corretta**: da misurato a estrapolato |
+| Osso | estrapolato | 0,1 / 0,15 / 0,3 | total | — | Efficacy of the New Cephalosporin Ceftaroline in the Treatment of Experimental Methicillin-Resistant Staphylococcus A… | nessuno studio osseo umano trovato; estrapolazione di classe |
 | Cute / tessuti molli | misurato | 0,53 / 0,56 / 0,6 | total | — | Population Pharmacokinetic Modeling and Probability of Target Attainment of Ceftaroline in Brain and Soft Tissues. He… | coerenza e pertinenza |
 | Addome / peritoneo | nessun dato | — | — | — | — | nessun dato |
 | Occhio (umor acqueo / vitreo) | nessun dato | — | — | — | — | nessun dato |
@@ -312,7 +285,7 @@ altro, il controllo si è fermato a coerenza interna e pertinenza della citazion
 | --- | --- | --- | --- | --- | --- | --- |
 | SNC / liquor | caso singolo | 0,02 / 0,12 / 0,37 | total | — | A Case Report of Treatment of a Streptococcal Brain Abscess With Ceftobiprole Supported by the Measurement of Drug Le… | estrapolazione dichiarata |
 | Polmone / ELF | misurato | 0,15 / 0,25 / 0,3 | total | — | Identifying Exposure Targets for Treatment of Staphylococcal Pneumonia With Ceftobiprole. Rodvold KA, Nicolau DP, Lod… | coerenza e pertinenza |
-| Osso | estrapolato | 0,1 / 0,15 / 0,3 | total | — | Efficacies of Ceftobiprole Medocaril and Comparators in a Rabbit Model of Osteomyelitis Due to Methicillin-Resistant … | fonte cercata e non trovata; **corretta**: da misurato a estrapolato |
+| Osso | estrapolato | 0,1 / 0,15 / 0,3 | total | — | Efficacies of Ceftobiprole Medocaril and Comparators in a Rabbit Model of Osteomyelitis Due to Methicillin-Resistant … | nessuno studio osseo umano trovato; estrapolazione di classe |
 | Cute / tessuti molli | misurato | 0,41 / 0,55 / 0,6 | total | — | Soft-Tissue Penetration of Ceftobiprole in Healthy Volunteers Determined by in Vivo Microdialysis. Barbour A, Schmidt… | coerenza e pertinenza |
 | Addome / peritoneo | nessun dato | — | — | — | — | nessun dato |
 | Occhio (umor acqueo / vitreo) | nessun dato | — | — | — | — | nessun dato |
@@ -323,10 +296,10 @@ altro, il controllo si è fermato a coerenza interna e pertinenza della citazion
 | Sede | Qualità | Kp min / typ / max | Base | Kp pediatrico | Riferimento principale | Esito |
 | --- | --- | --- | --- | --- | --- | --- |
 | SNC / liquor | misurato | 0,15 / 0,2 / 0,83 | total | — | Cerebrospinal Fluid Penetration of Ceftolozane-Tazobactam in Critically Ill Patients With an Indwelling External Vent… | coerenza e pertinenza |
-| Polmone / ELF | misurato | 0,41 / 0,41 / 0,51 | total | — | Caro L, et al. Lung Penetration, Bronchopulmonary PK/PD and Safety of 3 g Ceftolozane/Tazobactam in Ventilated Critic… | fonte letta; **corretta**: base libero/libero convertita con fu |
-| Osso | estrapolato | 0,1 / 0,15 / 0,3 | total | — | Antibiotic Penetration Into Bone and Joints: An Updated Review. Thabit AK, Fatani DF, Bamakhrama MS, et al. Internati… | **corretta**: citava i due valori inesistenti di ceftarolina e ceftobiprolo |
-| Cute / tessuti molli | misurato | 0,62 / 0,66 / 0,75 | total | — | Plasma and Soft Tissue Pharmacokinetics of Ceftolozane/Tazobactam in Healthy Volunteers After Single and Multiple Int… | fonte letta; **corretta**: base libero/libero convertita con fu |
-| Addome / peritoneo | misurato | 0,74 / 1,15 / 1,15 | total | — | Ceftolozane-Tazobactam Pharmacokinetics in the Abdominal Tissue of Patients Undergoing Lower Gastrointestinal Surgery… | fonte letta (Yoshimura 2023); **corretta**: il testo negava dati che esistono |
+| Polmone / ELF | misurato | 0,41 / 0,41 / 0,51 | total | — | Caro L, et al. Lung Penetration, Bronchopulmonary PK/PD and Safety of 3 g Ceftolozane/Tazobactam in Ventilated Critic… | fonte letta; base libero/libero convertita con fu |
+| Osso | estrapolato | 0,1 / 0,15 / 0,3 | total | — | Antibiotic Penetration Into Bone and Joints: An Updated Review. Thabit AK, Fatani DF, Bamakhrama MS, et al. Internati… | nessuno studio osseo umano trovato; estrapolazione di classe |
+| Cute / tessuti molli | misurato | 0,62 / 0,66 / 0,75 | total | — | Plasma and Soft Tissue Pharmacokinetics of Ceftolozane/Tazobactam in Healthy Volunteers After Single and Multiple Int… | fonte letta; base libero/libero convertita con fu |
+| Addome / peritoneo | misurato | 0,74 / 1,15 / 1,15 | total | — | Ceftolozane-Tazobactam Pharmacokinetics in the Abdominal Tissue of Patients Undergoing Lower Gastrointestinal Surgery… | fonte letta (Yoshimura 2023) |
 | Occhio (umor acqueo / vitreo) | nessun dato | — | — | — | — | nessun dato |
 | Urine | indice urinario | 10 / 30 / 100 | urinary | — | Pharmacokinetics and Safety of Single Intravenous Doses of Ceftolozane/Tazobactam in Children With Proven or Suspecte… | coerenza e pertinenza |
 
@@ -400,7 +373,7 @@ altro, il controllo si è fermato a coerenza interna e pertinenza della citazion
 | Cute / tessuti molli | misurato | 0,4 / 0,46 / 0,52 | total | — | In Vivo Microdialysis to Determine Subcutaneous Interstitial Fluid Penetration and Pharmacokinetics of Fluconazole in… | coerenza e pertinenza |
 | Addome / peritoneo | umano debole | 0,7 / 0,85 / 1 | total | — | Clinical Pharmacokinetics of Fluconazole. Debruyne D, Ryckelynck JP. Clinical Pharmacokinetics. 1993;24(1):10-27. doi… | estrapolazione dichiarata |
 | Occhio (umor acqueo / vitreo) | misurato | 0,7 / 0,8 / 0,8 | total | — | Fluconazole: Comparison of Pharmacokinetics, Therapy and in Vitro Susceptibility. Wildfeuer A, Laufen H, Schmalreck A… | coerenza e pertinenza |
-| Urine | indice urinario | 10 / 10 / 10 | urinary | — | Clinical Pharmacokinetics of Fluconazole. Debruyne D, Ryckelynck JP. Clinical Pharmacokinetics. 1993;24(1):10-27. doi… | **corretta**: base da totale a urinaria, qualità a indice urinario |
+| Urine | indice urinario | 10 / 10 / 10 | urinary | — | Clinical Pharmacokinetics of Fluconazole. Debruyne D, Ryckelynck JP. Clinical Pharmacokinetics. 1993;24(1):10-27. doi… | coerenza e pertinenza; indice urinario |
 
 ### Fosfomycin (fu 1)
 
@@ -457,7 +430,7 @@ altro, il controllo si è fermato a coerenza interna e pertinenza della citazion
 | SNC / liquor | misurato | 0,37 / 0,6 / 0,92 | total | — | Pharmacokinetic and Pharmacodynamic Profile of Linezolid in Healthy Volunteers and Patients With Gram-Positive Infect… | coerenza e pertinenza |
 | Polmone / ELF | misurato | 0,9 / 1 / 1,3 | total | — | Pharmacokinetic/Pharmacodynamic Parameters of Linezolid in the Epithelial Lining Fluid of Patients With Sepsis. Wu C,… | coerenza e pertinenza |
 | Osso | misurato | 0,14 / 0,45 / 0,95 | total | — | Penetration of Linezolid Into Bone Tissue 24 H After Administration in Patients With Multidrug-Resistant Spinal Tuber… | coerenza e pertinenza |
-| Cute / tessuti molli | misurato | 0,9 / 0,9 / 0,97 | total | — | Determination of Tissue Penetration and Pharmacokinetics of Linezolid in Patients With Diabetic Foot Infections Using… | fonte letta; **corretta**: base libero/libero convertita con fu |
+| Cute / tessuti molli | misurato | 0,9 / 0,9 / 0,97 | total | — | Determination of Tissue Penetration and Pharmacokinetics of Linezolid in Patients With Diabetic Foot Infections Using… | fonte letta; base libero/libero convertita con fu |
 | Addome / peritoneo | estrapolato | 0,6 / 0,8 / 1 | total | — | Penetration of Linezolid Into the Pleural Cavity in Critically Ill Patients With Proven or Suspected Gram-Positive Ba… | estrapolazione dichiarata |
 | Occhio (umor acqueo / vitreo) | misurato | 0,43 / 0,6 / 1 | total | — | Penetration of Linezolid Into the Anterior Chamber (Aqueous Humor) of the Human Eye After Intravenous Administration.… | coerenza e pertinenza |
 | Urine | indice urinario | 5 / 12 / 40 | urinary | — | Clinical Pharmacokinetics of Linezolid, a Novel Oxazolidinone Antibacterial. Stalker DJ, Jungbluth GL. Clinical Pharm… | coerenza e pertinenza |
@@ -490,11 +463,11 @@ altro, il controllo si è fermato a coerenza interna e pertinenza della citazion
 
 | Sede | Qualità | Kp min / typ / max | Base | Kp pediatrico | Riferimento principale | Esito |
 | --- | --- | --- | --- | --- | --- | --- |
-| SNC / liquor | misurato | 0,007 / 0,037 / 0,077 | total | 0,014 / 0,014 / 0,014 | Population Pharmacokinetics of Piperacillin-Tazobactam in the Plasma and Cerebrospinal Fluid of Critically Ill Patien… | fonte letta (Kumta 2025 per l'adulto, Wang 2026 per il bambino); **corretta**: base libero/totale |
+| SNC / liquor | misurato | 0,007 / 0,037 / 0,077 | total | 0,014 / 0,014 / 0,014 | Population Pharmacokinetics of Piperacillin-Tazobactam in the Plasma and Cerebrospinal Fluid of Critically Ill Patien… | fonte letta (Kumta 2025 per l'adulto, Wang 2026 per il bambino); base libera convertita con fu |
 | Polmone / ELF | misurato | 0,31 / 0,5 / 0,61 | total | — | Alveolar Concentrations of Piperacillin/Tazobactam Administered in Continuous Infusion to Patients With Ventilator-As… | coerenza e pertinenza |
 | Osso | misurato | 0,18 / 0,23 / 0,26 | total | — | Penetration of Piperacillin-Tazobactam Into Cancellous and Cortical Bone Tissues. Incavo SJ, Ronchetti PJ, Choi JH, e… | coerenza e pertinenza |
 | Cute / tessuti molli | misurato | 0,6 / 0,85 / 1,1 | total | — | Pharmacokinetics and Tissue Penetration of Tazobactam and Piperacillin in Patients Undergoing Colorectal Surgery. Kin… | coerenza e pertinenza |
-| Addome / peritoneo | misurato | 0,43 / 0,55 / 0,59 | total | 0,7 / 0,7 / 0,7 | Distribution of Piperacillin-Tazobactam Into Cerebrospinal, Peritoneal, and Pleural Fluid in Children Aged 0-18 Years… | fonte letta (Wang 2026); **corretta**: base libero/totale |
+| Addome / peritoneo | misurato | 0,43 / 0,55 / 0,59 | total | 0,7 / 0,7 / 0,7 | Distribution of Piperacillin-Tazobactam Into Cerebrospinal, Peritoneal, and Pleural Fluid in Children Aged 0-18 Years… | fonte letta (Wang 2026); base libera convertita con fu |
 | Occhio (umor acqueo / vitreo) | nessun dato | — | — | — | — | nessun dato |
 | Urine | indice urinario | 10 / 30 / 100 | urinary | — | A Pooled Pharmacokinetic Analysis for Piperacillin/Tazobactam Across Different Patient Populations: From Premature In… | coerenza e pertinenza |
 
@@ -560,47 +533,33 @@ altro, il controllo si è fermato a coerenza interna e pertinenza della citazion
 
 Totale: 210 voci.
 
-### Voci corrette
+### Scelte e aggiustamenti
 
-1. **Ceftolozano-tazobactam, addome.** La voce diceva che la penetrazione peritoneale non è mai
-   stata misurata e portava valori 0,41 / 0,80 / 1,15 senza fonte. Yoshimura 2023
-   (*Infect Dis Ther* 12(1):193-207, doi:10.1007/s40121-022-00720-x) la misura: liquido
-   peritoneale/plasma 0,74 dopo la prima dose e 1,15 allo stato stazionario. Valori portati a
-   0,74 / 1,15 / 1,15, testo riscritto, fonte aggiunta.
-2. **Ceftarolina e ceftobiprolo, osso.** Erano marcati come misurati, con 10,7% e 11,9%, ma non
-   esiste uno studio di penetrazione ossea umana per nessuno dei due: la ricerca su PubMed ed
-   Europe PMC non trova nulla, e Gatti 2022 (PMC8944676) scrive che la penetrazione ossea di
-   entrambi resta una questione aperta. Portati a estrapolati, 0,10 / 0,15 / 0,30, con nel
-   campo delle condizioni i rapporti ossei misurati delle altre cefalosporine umane
-   (ceftriaxone 0,09-0,24, ceftazidima 0,03-0,08, cefepime 0,87-1,06, piperacillina 0,18-0,23).
-3. **Ceftolozano-tazobactam, osso.** Estrapolava proprio dai due valori inesistenti del punto
-   precedente: la citazione circolare è stata tolta.
-4. **Base dei rapporti.** Quattro voci mescolavano rapporti libero/libero e totale/totale.
-   Convertite moltiplicando per la frazione libera: ceftolozano polmone (ELF/plasma libero
-   0,50-0,62 × fu 0,82) e cute (ISF libero 0,75-0,92 × fu 0,82), linezolid cute
-   (ISF libero 1,3-1,4 × fu 0,69), e il pediatrico di piperacillina-tazobactam.
-5. **Piperacillina-tazobactam, pediatrico.** Wang 2026 misura concentrazioni libere: liquor 0,02
-   e peritoneale 1,00 per la piperacillina, che diventano 0,014 e 0,70 sul totale. Lo 0,07 e
-   l'1,48 che erano nella scheda sono del tazobactam, non della piperacillina.
-6. **Fluconazolo, urine.** La base era dichiarata totale, ma il valore è un indice urinario
-   (concentrazione urinaria su concentrazione plasmatica, non un rapporto tissutale): base e
-   qualità corrette di conseguenza.
-
-### Citazioni corrette
-
-- Goodwin: era citato come *Pathology* 1980;12:294. La pubblicazione è
-  *High-Dose Co-Trimoxazole and Its Penetration Through Uninflamed Meninges*, Goodwin CS,
-  Bucens MC, Davis RE, Norcott TC, *Med J Aust* 1981;2(1):24-7.
-- Leegwater: era datato 2024, è *Clin Pharmacol Ther* 2025;117(1):184-192,
-  doi:10.1002/cpt.3407.
+1. **Base dei rapporti.** I Kp sono totale/totale, tranne gli indici urinari e la ciprofloxacina nel
+   polmone (vedi sotto). Le voci la cui fonte misura concentrazioni
+   libere sono convertite con la frazione libera: ceftolozano polmone (ELF/plasma libero
+   0,50-0,62 × fu 0,82) e cute (ISF libero 0,75-0,92 × fu 0,82), linezolid cute (ISF libero
+   1,3-1,4 × fu 0,69), piperacillina-tazobactam nel bambino (Wang 2026: liquor 0,02 e
+   peritoneale 1,00 sul libero, cioè 0,014 e 0,70 sul totale). I rapporti 0,07 e 1,48 dello
+   stesso articolo sono del tazobactam e non della piperacillina.
+2. **Ceftolozano-tazobactam, addome.** Yoshimura 2023 (*Infect Dis Ther* 12(1):193-207,
+   doi:10.1007/s40121-022-00720-x): liquido peritoneale/plasma 0,74 dopo la prima dose e 1,15
+   dopo due. Il valore tipico è 1,15, più vicino allo stato stazionario del TDM.
+3. **Ceftarolina, ceftobiprolo e ceftolozano, osso.** Nessuno studio di penetrazione ossea umana su
+   PubMed ed Europe PMC; Gatti 2022 (PMC8944676) scrive che per i primi due la questione resta
+   aperta. Il valore 0,10 / 0,15 / 0,30 è un'estrapolazione di classe dai rapporti misurati
+   nell'uomo (ceftriaxone 0,09-0,24, ceftazidima 0,03-0,08, cefepime 0,87-1,06, piperacillina
+   0,18-0,23).
+4. **Urine.** Il valore è un indice urinario (concentrazione urinaria su plasmatica), non un
+   rapporto tissutale.
 
 ### Punti aperti e valori assunti
 
 - **Ciprofloxacina, polmone**: intervallo 1,0-4,0 costruito su basi diverse (secrezioni
   bronchiali 1,16 sul totale contro ELF circa 4,0 sul plasma libero, cioè circa 2,8 sul totale).
-  Non modificato, perché la scelta di quale misura tenere cambia il valore tipico.
-- **Ceftarolina e ceftobiprolo, osso**: 0,10 / 0,15 / 0,30 sono una estrapolazione di classe,
-  dichiarata nella voce. Nessun dato umano esiste.
+  Tenuto largo perché la scelta di una sola delle due misure cambierebbe il valore tipico.
+- **Ceftarolina, ceftobiprolo e ceftolozano, osso**: 0,10 / 0,15 / 0,30 è assunto per
+  estrapolazione di classe, dichiarata nella voce.
 - **Pacifici**, *Clin Res Stud* 2023: unico riferimento non trovato in nessuna banca dati, la
   rivista non è indicizzata. La voce che lo cita è comunque una estrapolazione di classe
   dichiarata, quindi il riferimento non regge un valore misurato.
@@ -609,4 +568,4 @@ Totale: 210 voci.
 
 ## Prove
 
-432 test passano (`python -m pytest`), compresi quelli che leggono i due file di dati.
+`python -m pytest tests` legge i due file di dati e controlla la struttura delle voci.

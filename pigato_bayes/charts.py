@@ -19,8 +19,8 @@ LAYOUT = dict(
     yaxis=dict(color='#1F2937', gridcolor='#E5E7EB', linecolor='#9CA3AF', automargin=True,
                title=dict(standoff=10), rangemode='tozero'),
     hovermode="closest",
-    # legenda sotto il grafico: in alto si sovrapponeva alla barra degli strumenti
-    # e su telefono andava su quattro righe sopra la curva
+    # legenda sotto il grafico: in alto si sovrappone alla barra degli strumenti
+    # e su telefono occupa quattro righe sopra la curva
     legend=dict(orientation="h", yanchor="top", y=-0.22, xanchor="left", x=0, font=dict(color='#1F2937', size=12)),
     margin=dict(l=60, r=16, t=24, b=24),
     height=440,

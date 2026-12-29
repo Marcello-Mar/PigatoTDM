@@ -385,7 +385,7 @@ def _calcola(farmaco, codice, sesso, gg, eta, peso, altezza, crea, eg_sett, eg, 
     except ValueError as exc:
         st.error(str(exc))
         return
-    # Omega pubblicati senza modifiche: con pochi livelli il prior trattiene già Q e V2
+    # Omega pubblicati, senza modifiche: con pochi livelli il prior trattiene già Q e V2
     # (stima MAP, Sheiner & Beal 1982). Un parametro fisso si dichiara con omega 0 nel modello.
     om = dict(pr['omega'])
     with st.spinner("Stima MAP in corso…"):
