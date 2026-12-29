@@ -265,7 +265,15 @@ def bmi(peso_kg, altezza_cm):
 
 
 def ffm(peso_kg, altezza_cm, eta_anni, sesso):
-    """Fat-free mass (kg): Al-Sallami 2015 sotto i 18 anni, Janmahasatian 2005 nell'adulto."""
+    """Fat-free mass (kg): Al-Sallami 2015 sotto i 18 anni, Janmahasatian 2005 nell'adulto.
+
+    Equazioni stampate (Al-Sallami 6a e 6b, Janmahasatian 20 e 21, verificate sui PDF il
+    28/12/2026). Al-Sallami è costruita su dati da 3 a 29 anni: sotto i 3 anni la massa magra è
+    un'estrapolazione, e nel neonato il fattore di maturazione tende al suo asintoto (0,88 nel
+    maschio, 1,11 nella femmina), cioè al modello dell'adulto riscalato e non a un dato misurato.
+    Conta dove la FFM entra in un prior pediatrico: gentamicina (Llanos-Paez, che la usa anche nel
+    pretermine) e riferimento renale per età (egfr_atteso_eta).
+    """
     b = bmi(peso_kg, altezza_cm)
     if b is None:
         return None
@@ -336,7 +344,9 @@ def egfr_atteso_eta(eta_giorni, eg_sett=None, peso=None, altezza=None, sesso=Non
     indicizzata (× 1,73/BSA di Mosteller) prima di confrontarlo con un eGFR stimato dalla
     creatinina. Senza peso, altezza e sesso la massa magra e la superficie non si calcolano
     e la funzione restituisce None: confrontare le due scale darebbe un riferimento troppo
-    alto nel bambino piccolo e quindi una riduzione spuria della clearance.
+    alto nel bambino piccolo e quindi una riduzione spuria della clearance. Sotto i 3 anni la
+    massa magra di Al-Sallami è essa stessa un'estrapolazione (vedi ffm), ed è l'età in cui
+    questo riferimento pesa di più: va dichiarato nel referto.
     """
     if not sesso:
         return None

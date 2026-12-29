@@ -221,6 +221,10 @@ def prior_dapto(sesso, gg, peso, crea, crrt, Sc, Qef, dialisi, egfr=None, altezz
         elif eg is not None and eg < eg_att:
             f = fattore_renale_dapto(eg, eg_att)
             CL *= f
+            if gg < 1096:
+                note.append("Sotto i 3 anni il riferimento renale per l'età poggia sulla massa magra "
+                            "di Al-Sallami, costruita su dati da 3 a 29 anni: in questa fascia è "
+                            "un'estrapolazione.")
             note.append(f"Funzione renale: CL × {f:.2f} (eGFR {eg:.0f} contro {eg_att:.0f} "
                         f"mL/min/1,73 m² attesi all'età; Dvorchik 2004, popPK adulto per analogia)."
                         + (f" Fascia dichiarata \"{dialisi}\": usato il tetto di {tetto:.0f}."
