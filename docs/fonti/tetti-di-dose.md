@@ -1,9 +1,12 @@
-# Tetto di dose della TDM bayesiana
+# Tetto di dose
 
-La stima bayesiana non propone una dose più alta della dose massima delle schede PIGATO per quel
-farmaco e quell'età. Oltre quel valore la decisione resta al clinico e non esce da un calcolo
-(scelta di Marcello, 29/12/2026). Il referto dichiara sempre il tetto e la sua fonte; quando il
-tetto limita la proposta, scrive anche quale dose servirebbe per il target.
+Né la stima bayesiana né il referto di consulenza propongono una dose più alta della dose massima
+delle schede PIGATO per quel farmaco e quell'età. Oltre quel valore la decisione resta al clinico e
+non esce da un calcolo (scelta di Marcello, 29/12/2026). Il referto dichiara sempre il tetto e la
+sua fonte; quando il tetto limita la proposta, scrive anche quale dose servirebbe per il target.
+
+Il tetto non vincola: nel referto di consulenza chi compila può scrivere una dose più alta, e in
+quel caso il referto riporta la dose scelta, il tetto e che la decisione è di chi compila.
 
 I valori stanno in `TETTI` e `TETTI_FIBROSI` in `pigato_bayes/models.py`.
 
@@ -12,7 +15,7 @@ I valori stanno in `TETTI` e `TETTI_FIBROSI` in `pigato_bayes/models.py`.
 | Daptomicina | < 2 mesi | 12 mg/kg/die | 6 mg/kg ogni 12 h, UpToDate/Lexidrug |
 | | 2 mesi – 1 anno | 14 mg/kg/die | estremo alto dell'intervallo 6–14 mg/kg, UpToDate/Lexidrug |
 | | 1 – 11 anni | 12 mg/kg/die | 12 mg/kg nella batteriemia da S. aureus sotto i 7 anni (FDA, SmPC); 10–12 da modelli PK a 7–11 anni (UpToDate/Lexidrug) |
-| | 12 – 17 anni | 10 mg/kg/die | 8–10 mg/kg da modelli PK (UpToDate/Lexidrug); la scheda tecnica si ferma a 7 |
+| | 12 – 17 anni | 12 mg/kg/die | scelta di Marcello: stessa dose dell'adulto contro l'enterococco (vedi sotto) |
 | | adulto | 12 mg/kg/die | 10 mg/kg nella batteriemia da MRSA, fino a 12 nelle infezioni gravi (UpToDate/Lexidrug) |
 | Ciprofloxacina | < 18 anni | 10 mg/kg/dose, 30 mg/kg/die, max 400 mg/dose e 1,2 g/die | Red Book 2024-2027, Tabella 4.3 |
 | | adulto | 400 mg/dose, 1,2 g/die | Farmacotherapeutisch Kompas; IDSA AMR 2026 |
@@ -43,12 +46,14 @@ I valori stanno in `TETTI` e `TETTI_FIBROSI` in `pigato_bayes/models.py`.
   target e le soglie di tossicità.
 - Per la dalbavancina il tetto limita la dose della simulazione nel forecast.
 
-## Punti aperti
+## Daptomicina dai 12 anni
 
-- Sopra i 12 anni la daptomicina si ferma a 10 mg/kg. Nell'adulto l'alta dose contro l'enterococco
-  resistente alla vancomicina (≥ 10 mg/kg) è associata a sopravvivenza e clearance microbiologica
-  migliori (Britt NS, et al. Clin Infect Dis 2017;64:605-613), e la simulazione di Olney KB, et al.
-  J Clin Pharmacol 2024;64:860-865 chiede 10–14 mg/kg a quell'età per l'AUC24/MIC 666; nessuno dei
-  due è un dato pediatrico di esposizione misurata. Olney KB, et al. Pediatr Infect Dis J
-  2025;44:962-964 riporta 4 bambini trattati con 17–20 mg/kg al giorno, con AUC24 mediana 378
-  mg·h/L: letta solo nell'abstract.
+Il tetto è 12 mg/kg/die, come nell'adulto, e non i 7 mg/kg della scheda tecnica (SmPC Cubicin e
+USPI FDA, 12-17 anni) né gli 8-10 mg/kg che UpToDate/Lexidrug ricava da modelli PK. La
+giustificazione viene dall'adulto e da una simulazione, non da esposizioni pediatriche misurate:
+nell'adulto l'alta dose contro l'enterococco resistente alla vancomicina (≥ 10 mg/kg) è associata a
+sopravvivenza e clearance microbiologica migliori (Britt NS, et al. Clin Infect Dis
+2017;64:605-613, 911 pazienti, retrospettivo), e la simulazione di Olney KB, et al. J Clin
+Pharmacol 2024;64:860-865 chiede 10-14 mg/kg a quell'età per l'AUC24/MIC 666. Olney KB, et al.
+Pediatr Infect Dis J 2025;44:962-964 riporta 4 bambini trattati con 17-20 mg/kg al giorno, con
+AUC24 mediana 378 mg·h/L; letta solo nell'abstract. Il referto dichiara la provenienza del valore.

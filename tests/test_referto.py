@@ -835,3 +835,71 @@ def test_kp_libero_moltiplica_la_quota_libera():
     # il rapporto non cambia, perché (c x fu) x Kp = (c x Kp) x fu; cambia la concentrazione mostrata
     assert abs(tot['r_sito'] - v['r_sito']) < 1e-9 and tot['c_sito'] > v['c_sito']
     assert not tot.get('sito_libero')
+
+
+def _percorso_amino(fid, paziente, dose_som, picco, valle, tau=24.0):
+    """Percorso minimo di un aminoglicoside fino al referto."""
+    from streamlit.testing.v1 import AppTest
+    at = AppTest.from_function(_harness, args=(fid, [], str(RADICE)), default_timeout=60)
+    at.run()
+    at.sidebar.text_input[0].input("TEST01")
+    at.run()
+    [x for x in at.sidebar.selectbox if x.label == "Sesso biologico"][0].set_value("Maschio")
+    at.run()
+    for k, v in paziente.items():
+        assert _imposta(at, k, v), k
+    assert _imposta(at, "Dose per somministrazione (mg)", dose_som)
+    assert _imposta(at, "Intervallo (h)", tau)
+    assert _imposta(at, "Picco 30 min dopo fine infusione (mg/L)", picco)
+    assert _imposta(at, "Valle prima della dose (mg/L)", valle)
+    if not [w for w in at.number_input if w.label == "MIC (mg/L)"][0].value:
+        _imposta(at, "MIC (mg/L)", 1.0)
+    assert not at.exception, [e.value for e in at.exception]
+    return at, [c.value for c in at.code][0]
+
+
+BAMBINO = {"Età (anni)": 8.0, "Peso (kg)": 26.0, "Altezza (cm)": 128.0, "Creatinina (mg/dL)": 0.4}
+
+
+def test_tetto_nel_referto_di_consulenza():
+    """Gentamicina, 26 kg: +25% porterebbe a 7,7 mg/kg/die, il tetto delle schede è 7,5."""
+    at, testo = _percorso_amino('gentamicin', BAMBINO, 160.0, 5.0, 0.3)
+    assert "- Tetto di dose: 195 mg/die (7,5 mg/kg/die)" in testo
+    assert "Proposta limitata dal tetto di dose" in testo and "200 mg/die" in testo
+    nd = [w for w in at.number_input if w.label.startswith("Nuova dose giornaliera")][0]
+    assert nd.value == 195.0            # la dose proposta si ferma al tetto
+
+
+def test_tetto_dichiarato_anche_quando_non_limita():
+    at, testo = _percorso_amino('gentamicin', BAMBINO, 160.0, 12.0, 0.3)
+    assert "- Tetto di dose: 195 mg/die (7,5 mg/kg/die)" in testo
+    assert "limitata dal tetto" not in testo
+
+
+def test_fibrosi_cistica_nel_referto_di_consulenza():
+    """Tobramicina: 7 mg/kg di norma, 10 mg/kg dichiarando la fibrosi cistica."""
+    at, testo = _percorso_amino('tobramycin', BAMBINO, 160.0, 5.0, 0.3)
+    assert "- Tetto di dose: 182 mg/die (7 mg/kg/die)" in testo
+    [c for c in at.checkbox if c.label == "Fibrosi cistica"][0].set_value(True)
+    at.run()
+    testo = [c.value for c in at.code][0]
+    assert "260 mg/die (10 mg/kg/die)" in testo and "fibrosi cistica" in testo
+
+
+def test_farmaco_senza_tetto_non_cambia():
+    """Il tetto esiste solo per i farmaci che hanno una dose massima nelle schede."""
+    from pigato_bayes import models
+    assert models.tetto_dose_die('vancomycin', 8 * 365, 26.0)[0] is None
+
+
+def test_dose_oltre_il_tetto_resta_possibile_e_tracciata():
+    """Il tetto non vincola: chi compila il referto può superarlo, e il referto lo scrive."""
+    at, _ = _percorso_amino('gentamicin', BAMBINO, 160.0, 5.0, 0.3)
+    nd = [w for w in at.number_input if w.label.startswith("Nuova dose giornaliera")][0]
+    nd.set_value(300.0)
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    testo = [c.value for c in at.code][0]
+    assert "Dose scelta oltre il tetto: 300 mg/die contro 195 mg/die" in testo
+    assert "decisa da chi compila il referto" in testo
+    assert any("oltre il tetto" in w.value for w in at.warning)

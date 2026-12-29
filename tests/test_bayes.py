@@ -292,7 +292,7 @@ def test_tetto_per_eta_e_intervallo():
     """Il tetto segue l'età; i limiti per 24 h si riportano all'intervallo in uso."""
     assert models.tetto_dose('Daptomicina', 30, 3.5)[0] == pytest.approx(42.0)          # 12 mg/kg sotto i 2 mesi
     assert models.tetto_dose('Daptomicina', 200, 7.0)[0] == pytest.approx(98.0)         # 14 mg/kg
-    assert models.tetto_dose('Daptomicina', 15 * 365, 50.0)[0] == pytest.approx(500.0)  # 10 mg/kg dai 12 anni
+    assert models.tetto_dose('Daptomicina', 15 * 365, 50.0)[0] == pytest.approx(600.0)  # 12 mg/kg dai 12 anni
     assert models.tetto_dose('Ciprofloxacina', 8 * 365, 60.0, 8.0)[0] == pytest.approx(400.0)   # tetto assoluto
     assert models.tetto_dose('Ciprofloxacina', 40 * 365, 70.0, 24.0)[0] == pytest.approx(400.0)
     assert models.tetto_dose('Amikacina', 8 * 365, 80.0, 24.0)[0] == pytest.approx(1500.0)      # 1,5 g al giorno

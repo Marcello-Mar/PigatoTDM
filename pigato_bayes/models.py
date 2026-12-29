@@ -623,9 +623,11 @@ TETTI = {
         (4380, {'mgkg_dose': 12.0, 'mgkg_die': 12.0},
          "12 mg/kg nella batteriemia da S. aureus sotto i 7 anni (FDA, SmPC) e fino a 10–12 da "
          "modelli PK a 7–11 anni (UpToDate/Lexidrug)"),
-        (6570, {'mgkg_dose': 10.0, 'mgkg_die': 10.0},
-         "fino a 8–10 mg/kg da modelli PK sopra i 12 anni (UpToDate/Lexidrug); la scheda tecnica "
-         "si ferma a 7"),
+        (6570, {'mgkg_dose': 12.0, 'mgkg_die': 12.0},
+         "12 mg/kg dai 12 anni (scelta del servizio): la scheda tecnica si ferma a 7 e i modelli PK "
+         "arrivano a 8–10 (UpToDate/Lexidrug), ma contro l'enterococco resistente alla vancomicina "
+         "l'adulto giova di dosi sopra i 10 mg/kg (Britt 2017) e la simulazione pediatrica ne chiede "
+         "10–14 a questa età (Olney 2024). Nessun dato pediatrico di esposizione misurata"),
         (None, {'mgkg_dose': 12.0, 'mgkg_die': 12.0},
          "10 mg/kg nella batteriemia da MRSA e fino a 12 nelle infezioni gravi, enterococco "
          "compreso (UpToDate/Lexidrug)"),
@@ -675,29 +677,45 @@ TETTI_FIBROSI = {
 AMINO_INTERVALLO = 24
 
 
+# Nomi dei farmaci nel referto di consulenza (tdm_targets.json) che hanno un tetto
+TETTI_ID = {'daptomycin': 'Daptomicina', 'ciprofloxacin': 'Ciprofloxacina', 'gentamicin': 'Gentamicina',
+            'tobramycin': 'Tobramicina', 'amikacin': 'Amikacina', 'dalbavancin': 'Dalbavancina'}
+
+
 def tetto_dose(farmaco, gg, peso, tau=24.0, fibrosi_cistica=False):
     """
     Dose massima proponibile (mg per somministrazione) e testo della fonte, o (None, "").
 
+    `farmaco` è il nome italiano della TDM bayesiana o l'identificativo del referto di consulenza.
     I limiti per 24 h sono riportati all'intervallo in uso: a intervalli più lunghi di 24 h vale il
     limite per dose, perché negli schemi a intervallo esteso la dose per somministrazione non cambia.
+    Senza peso restano solo i limiti assoluti.
     """
-    bande = TETTI.get(farmaco)
-    if not bande or not peso:
+    nome = TETTI_ID.get(farmaco, farmaco)
+    bande = TETTI.get(nome)
+    if not bande:
         return None, ""
     for limite_gg, lim, fonte in bande:
         if limite_gg is None or gg < limite_gg:
             break
-    if fibrosi_cistica and farmaco in TETTI_FIBROSI and gg < 6570:
-        lim, fonte = TETTI_FIBROSI[farmaco]
+    if fibrosi_cistica and nome in TETTI_FIBROSI and gg < 6570:
+        lim, fonte = TETTI_FIBROSI[nome]
     q = max(float(tau), 1e-6) / 24.0
-    candidati = [lim[k] * peso for k in ('mgkg_dose',) if k in lim]
-    candidati += [lim[k] * peso * q for k in ('mgkg_die',) if k in lim]
+    candidati = [lim[k] * peso for k in ('mgkg_dose',) if k in lim and peso]
+    candidati += [lim[k] * peso * q for k in ('mgkg_die',) if k in lim and peso]
     candidati += [lim[k] for k in ('mg_dose',) if k in lim]
     candidati += [lim[k] * q for k in ('mg_die',) if k in lim]
     if not candidati:
         return None, ""
     return min(candidati), fonte
+
+
+def tetto_dose_die(farmaco, gg, peso, tau=24.0, fibrosi_cistica=False):
+    """Dose massima proponibile per 24 ore, allo stesso intervallo, e testo della fonte."""
+    mg, fonte = tetto_dose(farmaco, gg, peso, tau, fibrosi_cistica)
+    if mg is None:
+        return None, fonte
+    return mg * 24.0 / max(float(tau), 1e-6), fonte
 
 
 VERIFICA = """
@@ -801,6 +819,8 @@ TETTO DI DOSE
   Nella fibrosi cistica valgono i tetti più alti degli aminoglicosidi.
 - Gli aminoglicosidi si somministrano ogni 24 ore: gli intervalli più lunghi servono solo quando la
   valle non scende in tempo.
+- Nel referto di consulenza il tetto non vincola: chi compila può scrivere una dose più alta e il
+  referto riporta la dose scelta, il tetto e che la decisione è di chi compila il referto.
 
 LIVELLI INCOMPATIBILI CON IL MODELLO
 - Il referto avvisa, e non propone aumenti di esposizione, quando un parametro individuale dista più
