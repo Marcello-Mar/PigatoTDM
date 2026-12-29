@@ -29,3 +29,21 @@ Numeri pubblicati
 Pretermine 1200 g, creatinina 0,8 mg/dL: con esponenti 15.5 - senza esponenti 39.4 (inulina, pretermine: mediana 18,83, IQR 15,29-24,99)
 
 AUC, trapezio sull'infusione contro dose/CL: scarto da -14.34 a 0 %; con infusione <= 2 h da -8.52 %
+
+Ceriotti 2008, Tab. 3, media all'eta centrale della fascia (umol/L)
+      eta stampato ricalcolo    scarto
+1  0.5833     22.9     22.87 -0.031600
+2  2.0000     22.5     22.53  0.025973
+3  4.0000     27.6     27.60 -0.003828
+4  6.0000     33.1     33.12  0.019031
+5  8.0000     38.5     38.47 -0.025828
+6 10.0000     43.6     43.58 -0.016447
+7 12.0000     48.5     48.45 -0.046486
+8 14.0000     53.1     53.11  0.006385
+Punti centrali degli intervalli adulti di Ceriotti (Tab. 2): uomini 84 donne 69.5 - sono i valori usati dai 18 anni
+
+FFM, valori di controllo: uomo 70 kg 176 cm 56.13 (56,13); donna 60 kg 163 cm 38.92 (38,92); 10 anni 32 kg 138 cm M 25.4 (25,40) F 24.06 (24,06)
+
+Wilhelm-Bals sui valori mediani della sua tabella: pretermine 1420 g e 62 umol/L -> 18.7 contro inulina 18,8; a termine 3600 g e 53 -> 37.4 contro 35,6 (tre sole misure)
+
+Rhodin 2009, GFR a 1 anno in frazione dell'adulto: serie teorica 90.4 %, serie empirica 84.5 % (articolo: 90%)

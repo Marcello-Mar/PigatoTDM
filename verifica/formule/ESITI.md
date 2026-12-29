@@ -15,12 +15,22 @@ pubblicazioni senza usare codice PIGATO; esito completo in `verifica/formule/esi
 | CKD-EPI 2021 | Inker 2021, NEJM 385:1737-1749, Tab. 2 (PMC8822996) | corretta | 0 |
 | CKD-EPI cistatina 2012 | Inker 2012, NEJM 367:20-29, Tab. 2 (PMC4398023) | corretta | 0 |
 | Schwartz neonatale, k 0,31 | Smeets 2022, JASN 33:1277-1292 (PMC9257816) | corretta; citazione era assente | 0 |
-| **Pretermine peso/creatinina** | Wilhelm-Bals 2019, Pediatr Nephrol (doi 10.1007/s00467-019-04257-z) | **sbagliata: mancavano i due esponenti** | 7e-14% dopo la correzione |
+| **Pretermine peso/creatinina** | Wilhelm-Bals 2019, Pediatr Nephrol (PDF) | **sbagliata: mancavano i due esponenti** | 7e-14% dopo la correzione |
 | Cockcroft-Gault | Cockcroft 1976, Nephron 16:31-41 (solo abstract) | corretta | 0 |
 | BSA di Mosteller | Mosteller 1987, NEJM 317:1098 (solo abstract) | corretta | 2e-14% |
-| FFM Al-Sallami / Janmahasatian | Al-Sallami 2015; Janmahasatian 2005 (solo abstract) | coincide con clinPK | 3e-14% |
-| Creatinina attesa per età | Ceriotti 2008 via clinPK | coincide con clinPK | 0,0012% (interpolazione 15-18 anni) |
+| FFM Al-Sallami / Janmahasatian | Al-Sallami 2015, eq. 6a-6b; Janmahasatian 2005, eq. 20-21 (PDF) | corretta | 3e-14% |
+| Creatinina attesa per età | Ceriotti 2008 (PDF) fino a 15 anni; Johansson 2011 (PDF) oltre | corretta | 0,0012% (raccordo 15-18 anni) |
 | AUC da due livelli | Sawchuk-Zaske 1976 (solo abstract) | corretta, con un limite | 7e-14% |
+
+### Numeri pubblicati riprodotti
+
+| Fonte | Numeri | Scarto |
+| --- | --- | --- |
+| Pierce 2021, Tab. 2 | 10 valori di K | ≤ 0,08 (arrotondamento del paper) |
+| Ceriotti 2008, Tab. 3 | 8 medie di creatinina per fascia d'età (22,9 a 53,1 µmol/L) | ≤ 0,05 µmol/L |
+| Wilhelm-Bals, Tab. 1 | eGFR sulle mediane dei pretermine: 18,7 contro inulina 18,8 | 0,5% |
+| Rhodin 2009 | GFR a 1 anno pari al 90% dell'adulto: 90,4% con la serie teorica | 0,4 punti |
+| Janmahasatian e Al-Sallami | 4 valori di controllo calcolati dal thread dei modelli PK | 0 |
 
 Riprodotti i 10 valori di K stampati in Pierce 2021 (35,7 / 36,0 / 50,8 maschi; 33,1 / 33,3 / 41,4
 femmine; 74,8 / 77,1 maschi cistatina; 76,5 / 68,3 femmine cistatina): scarto massimo 0,08, cioè
@@ -49,19 +59,16 @@ riferimento mapbayr cambia.
 
 ## Valori assunti, da dichiarare
 
-1. **Creatinina attesa per età**: la forma analitica (−2,37330 − 12,91367·ln(età) +
-   23,93581·√età per ≤ 15 anni; rette 9,5471·età − 87,847 e 4,7137·età − 15,347 fra 15 e 18
-   anni; 84 e 69,5 µmol/L nell'adulto) viene da `clinPK::calc_creat`, fonte secondaria. Ceriotti
-   2008 pubblica intervalli di riferimento, non una funzione continua; Junge 2004 dà 0,73-1,18
-   mg/dL nell'uomo e 0,55-1,02 nella donna, intervalli, non le medie 84 e 69,5. Né Ceriotti né
-   Johansson 2011 sono nella raccolta. Ceriotti ha una correzione (Clin Chem 2008;54(7):1261) non
-   ancora letta. La funzione entra nella clearance di Llanos-Paez (gentamicina, amikacina e
-   tobramicina per analogia) come (creatinina attesa/misurata)^0,55.
-2. **FFM**: Al-Sallami e Janmahasatian non sono nella raccolta e i loro abstract non danno
-   coefficienti. L'abstract del congresso PAGE conferma la forma (sigmoide sull'età postnatale con
-   asintoto al modello adulto); i coefficienti coincidono con `clinPK::calc_ffm`, fonte
-   secondaria. Al-Sallami è costruito su dati da 3 a 29 anni: sotto i 3 anni è estrapolazione, e
-   la gentamicina si usa soprattutto lì.
+1. **Creatinina attesa per età, fra 17 e 18 anni**: Johansson 2011 dà l'equazione di Ceriotti
+   fino a 15 anni e due raccordi lineari fra 15 e 17, poi 84 e 69,5 µmol/L dai 18. Fra 17 e 18
+   non c'è equazione: le rette vengono prolungate, e a 18 anni valgono esattamente 84 e 69,5.
+   I due valori adulti sono i punti centrali degli intervalli di Ceriotti (uomini 64-104, donne
+   49-90), anche se Johansson li cita da Junge 2004, i cui intervalli sono diversi. Resta aperta
+   la correzione a Ceriotti (Clin Chem 2008;54(7):1261), non ancora reperita: non si sa che cosa
+   modifichi.
+2. **FFM sotto i 3 anni**: Al-Sallami è costruito su dati da 3 a 29 anni, e nel neonato il
+   fattore maturativo è già al suo asintoto (0,88 nel maschio, 1,11 nella femmina), cioè il
+   modello adulto riscalato. La gentamicina si usa soprattutto lì.
 3. **Schwartz neonatale fra 1 mese e 1 anno**: k 0,31 è ricavata in nati a termine di 0-28 giorni
    (accuratezza entro il 30% nel 74,4% dei casi, su 43 neonati critici), non in lattanti.
 4. **Formula del pretermine oltre i primi giorni di vita**: sviluppata a mediana 3 giorni, 41 dei
@@ -92,7 +99,8 @@ riferimento mapbayr cambia.
   121,2 mL/min per 70 kg, 47,7 settimane e Hill 3,40; la terna in uso non riproduceva il 90% a un
   anno scritto nell'articolo e confrontava una scala per 70 kg con un eGFR indicizzato. Corretta
   dalla PR 17.
-- `_llanos_paez` usa la stessa terna, ma lì fa parte del modello pubblicato della gentamicina:
-  resta in attesa del PDF.
+- `_llanos_paez` usa la stessa terna: confermata sulla Tabella 2 del PDF, dove però l'esponente
+  è 0,75 sulla massa magra mentre la serie empirica di Rhodin è stimata con 0,632. È una scelta
+  degli autori, riprodotta fedelmente dall'app.
 - In dialisi la PR 17 non applica più nessuna correzione quando manca l'altezza: la clearance di
   partenza della daptomicina risulta tre volte più alta. Segnalato.

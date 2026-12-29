@@ -80,3 +80,31 @@ cmin <- with(g, cmax * exp(-ke * (tau - ti)))
 g$err <- 100 * (with(g, ti * (cmax + cmin) / 2 + (cmax - cmin) / ke) * g$ke - 1)
 cat("\nAUC, trapezio sull'infusione contro dose/CL: scarto da", round(min(g$err), 2), "a", round(max(g$err), 2),
     "%; con infusione <= 2 h da", round(min(g$err[g$ti <= 2]), 2), "%\n")
+
+# ---- numeri pubblicati ricalcolabili (PDF letti il 28/12/2026)
+scr_eq <- function(a) -2.37330 - 12.91367 * log(a) + 23.93581 * sqrt(a)
+C <- data.frame(eta = c(7/12, 2, 4, 6, 8, 10, 12, 14),
+                stampato = c(22.9, 22.5, 27.6, 33.1, 38.5, 43.6, 48.5, 53.1))
+C$ricalcolo <- scr_eq(C$eta); C$scarto <- C$ricalcolo - C$stampato
+cat("\nCeriotti 2008, Tab. 3, media all'eta centrale della fascia (umol/L)\n"); print(C, digits = 4)
+cat("Punti centrali degli intervalli adulti di Ceriotti (Tab. 2): uomini", (64 + 104) / 2,
+    "donne", (49 + 90) / 2, "- sono i valori usati dai 18 anni\n")
+
+bmi_f <- function(w, h) 1e4 * w / h^2
+jm <- function(w, h, m) 9270 * w / if (m) 6680 + 216 * bmi_f(w, h) else 8780 + 244 * bmi_f(w, h)
+als <- function(w, h, a, m) jm(w, h, m) *
+  if (m) 0.88 + 0.12 * a^12.7 / (a^12.7 + 13.4^12.7) else 1.11 - 0.11 * a^1.1 / (a^1.1 + 7.1^1.1)
+cat("\nFFM, valori di controllo: uomo 70 kg 176 cm", round(jm(70, 176, TRUE), 2), "(56,13);",
+    "donna 60 kg 163 cm", round(jm(60, 163, FALSE), 2), "(38,92);",
+    "10 anni 32 kg 138 cm M", round(als(32, 138, 10, TRUE), 2), "(25,40) F",
+    round(als(32, 138, 10, FALSE), 2), "(24,06)\n")
+
+wb <- function(g, c) 2.32 * g^0.64 / c^0.62
+cat("\nWilhelm-Bals sui valori mediani della sua tabella: pretermine 1420 g e 62 umol/L ->",
+    round(wb(1420, 62), 1), "contro inulina 18,8; a termine 3600 g e 53 ->", round(wb(3600, 53), 1),
+    "contro 35,6 (tre sole misure)\n")
+
+mat <- function(pma, tm50, hill) pma^hill / (tm50^hill + pma^hill)
+cat("\nRhodin 2009, GFR a 1 anno in frazione dell'adulto: serie teorica",
+    round(100 * mat(40 + 365.25 / 7, 47.7, 3.40), 1), "%, serie empirica",
+    round(100 * mat(40 + 365.25 / 7, 55.4, 3.33), 1), "% (articolo: 90%)\n")
