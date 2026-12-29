@@ -303,7 +303,8 @@ def test_tetto_per_eta_e_intervallo():
     assert models.tetto_dose('Ciprofloxacina', 8 * 365, 60.0, 8.0)[0] == pytest.approx(400.0)   # tetto assoluto
     assert models.tetto_dose('Ciprofloxacina', 40 * 365, 70.0, 24.0)[0] == pytest.approx(400.0)
     assert models.tetto_dose('Amikacina', 8 * 365, 80.0, 24.0)[0] == pytest.approx(1500.0)      # 1,5 g al giorno
-    assert models.tetto_dose('Vancomicina', 8 * 365, 25.0) == (None, "")
+    assert models.tetto_dose('Vancomicina', 8 * 365, 25.0)[0] == pytest.approx(2000.0)   # 80 mg/kg/die
+    assert models.tetto_dose('Metronidazolo', 8 * 365, 25.0) == (None, "")
 
 
 def test_tetto_del_ceftriaxone():

@@ -216,12 +216,16 @@ def render():
             dose_die = dose_som * 24.0 / tau if dose_som else None
         carico = st.checkbox("Previa dose di carico", value=(modalita == "Infusione continua"), key=_k('carico'))
         fibrosi = False
-        if fid in ('gentamicin', 'tobramycin', 'amikacin'):
+        if models.TETTI_ID.get(fid, fid) in models.TETTI_FIBROSI:
             fibrosi = st.checkbox("Fibrosi cistica", key=_k('fibrosi'),
                                   help="Alza il tetto di dose: tobramicina 10 mg/kg (max 600 mg per dose), "
-                                       "amikacina 40 mg/kg.")
+                                       "amikacina 40 mg/kg, piperacillina 600 mg/kg al giorno "
+                                       "(max 24 g).")
         if fid == 'colistin':
             st.caption("Colistimetato: inserisci la dose in MUI al posto dei mg (le etichette del referto useranno MUI).")
+        if fid in models.TETTI_COMPONENTE:
+            st.caption(f"Dose riferita alla componente {models.TETTI_COMPONENTE[fid]}, come nelle schede "
+                       f"PIGATO e nel tetto di dose.")
         if dose_die and peso:
             st.caption(f"Dose giornaliera {ui.n(dose_die, 0)} {unita_dose}/die = {ui.n(dose_die / peso, 1)} {unita_dose}/kg/die")
 

@@ -268,7 +268,7 @@ def test_cambio_azione_aggiorna_la_dose():
                  "Dose per somministrazione (mg)": 600.0, "Intervallo (h)": 12.0}.items():
         _imposta(at, k, v)
     nd = [w for w in at.number_input if w.label.startswith("Nuova dose")][0]
-    assert nd.value == 1500.0                                  # 1200 mg/die +25%
+    assert nd.value == 1200.0           # +25% darebbe 1500, il tetto delle schede è 1200 mg/die
     az = [s for s in at.selectbox if s.label.startswith("Azione")][0]
     az.set_value("MANTIENI")
     at.run()
@@ -424,8 +424,10 @@ def test_regole_identiche_a_gatti_2022_tabella1():
         assert R[f]['tox'] == tox
 
 
+# A 8 h la proposta di 750 mg/die supera il tetto delle schede (18 mg/kg/die, 720 mg su 40 kg):
+# il referto si ferma al tetto, lo dichiara e scrive quale dose servirebbe per il target.
 @pytest.mark.parametrize("tau,azione,regime", [(12, "ACCORCIA INTERVALLO", "200 mg ogni 8 h (600 mg/die)"),
-                                               (8, "AUMENTA", "250 mg ogni 8 h (750 mg/die)")])
+                                               (8, "AUMENTA", "225 mg ogni 8 h (700 mg/die)")])
 def test_voriconazolo_cmin_bassa(tau, azione, regime):
     from streamlit.testing.v1 import AppTest
     at = AppTest.from_function(_harness, args=('voriconazole', [('23/11/2026', 0.6)], str(RADICE)), default_timeout=60)
@@ -886,10 +888,18 @@ def test_fibrosi_cistica_nel_referto_di_consulenza():
     assert "260 mg/die (10 mg/kg/die)" in testo and "fibrosi cistica" in testo
 
 
-def test_farmaco_senza_tetto_non_cambia():
-    """Il tetto esiste solo per i farmaci che hanno una dose massima nelle schede."""
+def test_farmaco_senza_dose_nelle_schede_non_ha_tetto():
+    """Il tetto esiste solo dove le schede danno una dose: aztreonam-avibactam non ne ha in pediatria."""
     from pigato_bayes import models
-    assert models.tetto_dose_die('vancomycin', 8 * 365, 26.0)[0] is None
+    assert models.tetto_dose_die('avibactam-aztreonam', 8 * 365, 26.0)[0] is None
+    assert models.tetto_dose_die('avibactam-aztreonam', 40 * 365, 70.0)[0] == pytest.approx(6000.0)
+
+
+def test_tutti_i_farmaci_del_referto_hanno_un_tetto_nell_adulto():
+    """Ogni farmaco del referto ha una dose massima nell'adulto."""
+    from pigato_bayes import models
+    senza = [fid for fid in AGENTI if models.tetto_dose_die(fid, 40 * 365, 70.0)[0] is None]
+    assert senza == []
 
 
 def test_dose_oltre_il_tetto_resta_possibile_e_tracciata():
