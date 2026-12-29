@@ -498,7 +498,13 @@ def _penetrazione(pen_mol, sede, eta, PEN):
         return None, "Nessun dato di penetrazione nel dataset PIGATO per questa molecola."
     s = pen_mol['sites'].get(sede)
     if not s or (not s.get('kp') and not s.get('ped_kp')):
-        return None, "Nessun dato di penetrazione per questa sede (No data)."
+        if not s:
+            return None, "Nessun dato di penetrazione per questa sede."
+        # la voce senza Kp può dire perché il dato manca: è il caso in cui serve di più
+        q = PEN['quality_it'].get(s.get('q'), s.get('q'))
+        ped = eta is not None and eta < 18 and s.get('ped_text_it')
+        testo = (s.get('ped_text_it') if ped else s.get('text_it')) or ''
+        return None, f"Nessun dato di penetrazione per questa sede (evidenza: {q}). " + testo
     ped = eta is not None and eta < 18 and s.get('ped_kp')
     kpd = s['ped_kp'] if ped else s['kp']
     q = PEN['quality_it'].get(s.get('q'), s.get('q'))

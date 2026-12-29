@@ -812,3 +812,13 @@ def test_base_del_kp_scritta_in_chiaro():
     libero = {'sites': {'cns': {'kp': {'min': 0.1, 'typ': 0.2, 'max': 0.7, 'basis': 'free'}, 'q': 'measured'}}}
     kp, info = rp._penetrazione(libero, 'cns', 6.0, pen)
     assert kp == 0.2 and "base quota libera nel sito su quota libera nel plasma" in info
+
+
+def test_voce_senza_kp_porta_comunque_il_suo_testo():
+    """Dove il Kp manca, il referto dice perché manca invece della sola frase fissa."""
+    pen = json.loads((RADICE / 'pigato_bayes/data/penetration.json').read_text())
+    kp, info = rp._penetrazione(pen['molecules']['Ciprofloxacin'], 'abdomen', 40.0, pen)
+    assert kp is None and "evidenza: nessun dato" in info
+    assert "liquido peritoneale" in info
+    kp, info = rp._penetrazione({'sites': {}}, 'bone', 40.0, pen)
+    assert kp is None and info == "Nessun dato di penetrazione per questa sede."
