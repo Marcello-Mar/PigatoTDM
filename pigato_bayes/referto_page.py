@@ -233,11 +233,12 @@ def render():
         sedi = ["sistemico"] + list(PEN['site_labels'])
         etich = {"sistemico": "Sangue / sistemica", **PEN['site_labels']}
         sede = a.selectbox("Sede", sedi, format_func=lambda s: etich[s], key=_k('sede'))
-        kp, kp_info = None, None
+        kp, kp_info, kp_base = None, None, None
         if sede != "sistemico":
-            kp, kp_info = _penetrazione(pen_mol, sede, eta, PEN)
+            kp, kp_info, kp_base = _penetrazione(pen_mol, sede, eta, PEN)
             kp = b.number_input("Rapporto sito/plasma (Kp)", 0.0, 200.0, value=kp, step=0.05, key=_k(f'kp_{sede}'),
-                                help="Kp armonizzato PIGATO = C(sito, totale)/C(plasma, totale). Modificabile.")
+                                help="Kp PIGATO: " + (BASE_KP.get(kp_base) or "rapporto sito/plasma")
+                                     + ". Modificabile.")
             if kp_info:
                 st.caption(kp_info)
         a, b = st.columns(2, vertical_alignment="bottom")
@@ -275,7 +276,8 @@ def render():
     # ---------------- Valutazione ----------------
     ui.passo("Passo 6")
     st.markdown("### Valutazione e proposta")
-    val = _valuta(tipo, regola, lv, mic, kp, sede, dose_die, BP, gruppo, fid, eta, alb)
+    val = _valuta(tipo, regola, lv, mic, kp, sede, dose_die, BP, gruppo, fid, eta, alb,
+                  kp_libero=kp_base == 'free')
     if val.get('errore'):
         st.info(val['errore'])
         return
@@ -490,21 +492,22 @@ def _input_livelli(tipo, regola, modalita, tau, tinf, nome):
 # Che cosa rapporta il Kp della fonte: il referto moltiplica la concentrazione totale per il Kp e
 # per la frazione libera, quindi un Kp libero/libero è già il rapporto fra le quote libere.
 BASE_KP = {'total': "concentrazione totale nel sito su totale nel plasma",
-           'free': "quota libera nel sito su quota libera nel plasma"}
+           'free': "quota libera nel sito su quota libera nel plasma",
+           'urinary': "indice urinario direzionale, non un rapporto tissutale"}
 
 
 def _penetrazione(pen_mol, sede, eta, PEN):
     if not pen_mol:
-        return None, "Nessun dato di penetrazione nel dataset PIGATO per questa molecola."
+        return None, "Nessun dato di penetrazione nel dataset PIGATO per questa molecola.", None
     s = pen_mol['sites'].get(sede)
     if not s or (not s.get('kp') and not s.get('ped_kp')):
         if not s:
-            return None, "Nessun dato di penetrazione per questa sede."
+            return None, "Nessun dato di penetrazione per questa sede.", None
         # la voce senza Kp può dire perché il dato manca: è il caso in cui serve di più
         q = PEN['quality_it'].get(s.get('q'), s.get('q'))
         ped = eta is not None and eta < 18 and s.get('ped_text_it')
         testo = (s.get('ped_text_it') if ped else s.get('text_it')) or ''
-        return None, f"Nessun dato di penetrazione per questa sede (evidenza: {q}). " + testo
+        return None, f"Nessun dato di penetrazione per questa sede (evidenza: {q}). " + testo, None
     ped = eta is not None and eta < 18 and s.get('ped_kp')
     kpd = s['ped_kp'] if ped else s['kp']
     q = PEN['quality_it'].get(s.get('q'), s.get('q'))
@@ -513,10 +516,11 @@ def _penetrazione(pen_mol, sede, eta, PEN):
     info = (f"Kp tipico {ui.n(kpd['typ'], 2)} (intervallo {ui.n(kpd['min'], 2)}–{ui.n(kpd['max'], 2)}; base "
             f"{base}; dato {fonte}; evidenza: {q}). "
             + ((s.get('ped_text_it') if ped else s.get('text_it')) or ''))
-    return float(kpd['typ']), info
+    return float(kpd['typ']), info, kpd.get('basis')
 
 
-def _valuta(tipo, regola, lv, mic, kp, sede, dose_die, BP, gruppo, fid, eta=None, albumina=None):
+def _valuta(tipo, regola, lv, mic, kp, sede, dose_die, BP, gruppo, fid, eta=None, albumina=None,
+            kp_libero=False):
     v = {'azione': 'MANTIENI', 'pct': 0, 'righe': [], 'tox': None}
     urinario = sede == 'urine'
     pediatrico = eta is not None and eta < 18
@@ -536,8 +540,14 @@ def _valuta(tipo, regola, lv, mic, kp, sede, dose_die, BP, gruppo, fid, eta=None
         v['fu'] = fu
         v['r_plasma'] = c_rif / mic
         if kp is not None:
-            v['c_sito'] = c * kp
-            v['r_sito'] = v['c_sito'] * (fu or 1) / mic
+            if kp_libero:
+                # Kp libero/libero: si moltiplica la quota libera del plasma, non la totale
+                v['c_sito'] = c_rif * kp
+                v['r_sito'] = v['c_sito'] / mic
+                v['sito_libero'] = True
+            else:
+                v['c_sito'] = c * kp
+                v['r_sito'] = v['c_sito'] * (fu or 1) / mic
         rif = min(v['r_plasma'], v['r_sito']) if v.get('r_sito') is not None else v['r_plasma']
         v['r_decisione'] = rif
         v['base'] = 'sito' if (v.get('r_sito') is not None and v['r_sito'] < v['r_plasma']) else 'plasma'
@@ -744,8 +754,10 @@ def _mostra_valutazione(v, regola, regime=""):
     if v.get('auc') is not None:
         voci.append({'k': "AUC24", 'v': ui.n(v['auc'], 0), 'u': "mg·h/L"})
     if v.get('c_sito') is not None:
-        voci.append({'k': "Concentrazione al sito", 'v': ui.n(v['c_sito'], 1), 'u': "mg/L"})
-        voci.append({'k': "C sito/MIC", 'v': _fmt_ratio(v['r_sito'])})
+        libero_sito = v.get('sito_libero')
+        voci.append({'k': "Concentrazione libera al sito" if libero_sito else "Concentrazione al sito",
+                     'v': ui.n(v['c_sito'], 1), 'u': "mg/L"})
+        voci.append({'k': "fC sito/MIC" if libero_sito else "C sito/MIC", 'v': _fmt_ratio(v['r_sito'])})
     if voci:
         ui.schede(voci)
     if v.get('comp'):
@@ -879,8 +891,12 @@ def _componi_referto(nome, etich, sede, patogeno, azione, regola, lv, modalita, 
         else:
             ped = " (dato pediatrico)" if (eta is not None and eta < 18 and pen_mol and
                                            pen_mol['sites'].get(sede, {}).get('ped_kp')) else ""
-            righe.append(f"- Concentrazione nel sito di interesse ({SEDE_PROSA.get(sede, sede_txt.lower())}, penetrazione mediana "
-                         f"{ui.n(kp * 100, 0)}%{ped}): stimata intorno a {ui.n(v['c_sito'], 1 if v['c_sito'] < 10 else 0)} mg/L")
+            libero_sito = v.get('sito_libero')
+            quota = " della quota libera" if libero_sito else ""
+            righe.append(f"- Concentrazione{' libera' if libero_sito else ''} nel sito di interesse "
+                         f"({SEDE_PROSA.get(sede, sede_txt.lower())}, penetrazione mediana "
+                         f"{ui.n(kp * 100, 0)}%{quota}{ped}): stimata intorno a "
+                         f"{ui.n(v['c_sito'], 1 if v['c_sito'] < 10 else 0)} mg/L")
     if v.get('auc') is not None:
         righe.append(f"- AUC24 stimata: {ui.n(v['auc'], 0)} mg·h/L")
     if v.get('comp'):
