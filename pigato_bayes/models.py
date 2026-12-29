@@ -605,6 +605,105 @@ def prior_amino(farmaco, modello, sesso, gg, peso, altezza, crea, crrt, Sc, Qef,
                 note=note, fuori_range=fuori)
 
 
+# ============================================================
+# CEFTRIAXONE
+# ============================================================
+
+# Hartman SJF, et al. Clin Pharmacokinet 2021;60(10):1361-1372 (PMC8505376), Tabella 2.
+# 45 bambini in terapia intensiva, 0,08–16,67 anni, peso 3,8–75 kg (mediana 14), 205
+# concentrazioni totali e 43 libere, dose 100 mg/kg/die in 30 minuti. Esclusi ECMO e terapia
+# sostitutiva renale.
+# Due compartimenti stimati sulla concentrazione TOTALE:
+#   CL = 0,708 × (peso/14)^0,67 × (eGFR/85,22)^0,575 L/h
+#   V1 = 2,8 × (peso/14)^1,28 L;  Q = 1,77 L/h;  V2 = 2,9 L
+# Q e V2 non sono scalati sul peso: la tabella non dà alcuna equazione per loro, e la somma
+# V1(14 kg) + V2 = 5,7 L riproduce lo 0,407 L/kg di Vd totale che la discussione riporta.
+# IIV ed errore residuo sono VARIANZE, non SD, per due prove indipendenti:
+#   1. la tabella pubblica una matrice a blocco CL–V1 con elemento fuori diagonale 0,178; con
+#      0,135 e 0,427 letti come SD la matrice non è definita positiva (determinante negativo),
+#      quindi i due valori in diagonale sono varianze e lo 0,178 è una covarianza
+#      (correlazione 0,74);
+#   2. la PTA pubblicata nella Figura 3 si riproduce solo con le varianze (vedi verifica/cef).
+# Quindi omega = √0,135 = 0,367 su CL e √0,427 = 0,653 su V1; errore proporzionale su scala
+# lineare con SD √0,0596 = 0,244.
+# Il legame proteico del modello (Bmax 223 × (albumina/27), Kd 30,3 mg/L) non entra nella
+# stima, che è tutta sulla totale: serve solo a ricavare la libera dalla totale. L'app usa per
+# quello la sua unica equazione, quella di Tang 2026 in rules.LEGAME, che è validata su 176
+# coppie totale/libera pediatriche; quella di Hartman è stimata su 43 sole valli e gli autori
+# stessi la dichiarano imprecisa.
+HARTMAN_CEF = {
+    'CL': 0.708, 'peso_ref': 14.0, 'peso_exp': 0.67,
+    'egfr_ref': 85.22, 'egfr_exp': 0.575,
+    'V1': 2.8, 'V1_exp': 1.28, 'Q': 1.77, 'V2': 2.9,
+    'alb_ref': 27.0,
+    'omega': {'CL': 0.135 ** 0.5, 'V1': 0.427 ** 0.5, 'Q': 0.0, 'V2': 0.0},
+    'sigma_var': 0.0596, 'sigma_prop': 0.0596 ** 0.5,
+    'eta_min': 0.08, 'eta_max': 16.67, 'peso_min': 3.8, 'peso_max': 75.0,
+}
+
+
+def prior_ceftriaxone(sesso, gg, peso, altezza, crea, crrt, Sc, Qef, egfr=None, **_):
+    """Prior di popolazione del ceftriaxone (Hartman 2021). Stima sulla concentrazione totale."""
+    h = HARTMAN_CEF
+    eta = gg / 365.25
+    note = []
+    fuori = False
+
+    eg_ckid = renal.schwartz_ckid_2012(altezza, crea)
+    eg = eg_ckid or egfr or h['egfr_ref']
+    fw = peso / h['peso_ref']
+    par = {'CL': h['CL'] * fw ** h['peso_exp'] * (eg / h['egfr_ref']) ** h['egfr_exp'],
+           'V1': h['V1'] * fw ** h['V1_exp'], 'Q': h['Q'], 'V2': h['V2']}
+
+    if eg_ckid:
+        note.append("eGFR ricalcolato con l'equazione di Schwartz 2012 sulla sola creatinina "
+                    f"(42,3 × (altezza in metri/creatinina)^0,79 = {eg:.0f} mL/min/1,73 m²), quella usata da "
+                    "Hartman: il modello è costruito su quella scala, non su quella della formula bedside "
+                    "del 2009 che l'app usa altrove.")
+    elif egfr:
+        note.append("Altezza o creatinina mancanti: usato l'eGFR calcolato dall'app, che viene da una formula "
+                    "diversa da quella di Hartman (Schwartz 2012 sulla sola creatinina). Assunzione dichiarata.")
+    else:
+        note.append("eGFR non disponibile: usato il valore di riferimento del modello (85,22 mL/min/1,73 m²), "
+                    "che è la mediana della sua popolazione di bambini critici, non un valore normale.")
+
+    note.append("Q e V2 non sono scalati sul peso, come nel modello pubblicato: la Tabella 2 non dà "
+                "un'equazione per i due parametri e la somma V1 + V2 a 14 kg riproduce il volume di "
+                "distribuzione totale che gli autori riportano. Nel bambino molto piccolo il volume "
+                "periferico resta quindi quello del paziente tipo.")
+    note.append("Variabilità individuale stimata su CL e V1; la correlazione fra le due che l'articolo "
+                "pubblica (0,74, dalla matrice a blocco) non è modellata.")
+    note.append("Il modello è stimato sulla concentrazione totale, che è quella che il laboratorio dosa. "
+                "La libera è ricavata dalla totale con l'equazione di legame saturabile dell'app "
+                "(Tang 2026), non con quella interna al modello di Hartman (Bmax 223 × albumina/27, "
+                "Kd 30,3): quest'ultima è stimata su 43 sole valli e gli autori la dichiarano imprecisa. "
+                "Di conseguenza la copertura calcolata qui è più bassa di quella stampata nell'articolo "
+                "(a MIC 2 mg/L, 41% contro 61% con 100 mg/kg/die).")
+
+    if eta > h['eta_max']:
+        fuori = True
+        note.append(f"Età oltre la popolazione del modello (fino a {h['eta_max']:.1f} anni).")
+    elif eta < h['eta_min']:
+        fuori = True
+        note.append("Età sotto la popolazione del modello (il più piccolo aveva 29 giorni).")
+    if peso > h['peso_max']:
+        fuori = True
+        note.append(f"Peso oltre il campo osservato (fino a {h['peso_max']:.0f} kg).")
+    if eg > 120:
+        note.append("Sopra 120 mL/min/1,73 m² la coorte aveva 6 bambini soli, tutti sotto i 23 kg: gli "
+                    "autori scrivono di non trarre conclusioni di dose da quell'estrapolazione.")
+    if crrt:
+        CLEC = Sc * Qef
+        par['CL'] += CLEC
+        note.append(f"CRRT: CL extracorporea = Sc × Qef = {CLEC:.3f} L/h aggiunta. Hartman esclude dalla "
+                    "coorte i bambini in terapia sostitutiva renale, quindi è un'estrapolazione.")
+
+    nome = (f"Hartman SJF, et al. Clin Pharmacokinet 2021;60:1361-1372 [0,08–16,67 anni, terapia "
+            f"intensiva; eGFR {eg:.0f} mL/min/1,73 m²]")
+    return dict(par=par, omega=dict(h['omega']), sigma_prop=h['sigma_prop'], sigma_add=0.0,
+                errore='lineare', t_inf=0.5, nome=nome, note=note, fuori_range=fuori)
+
+
 VERIFICA = """
 Fonti e scelte dei modelli di popolazione
 Ogni modello è confrontato voce per voce con l'articolo originale (parametri, unità, covariate,
@@ -676,6 +775,31 @@ DALBAVANCINA
   IIV 22/17,3/55,9/30,1%; b proporzionale 0,144). Il peso di riferimento di 70 kg è assunto.
 - Soglia: fAUC24/MIC 111,1 (Cojutti 2021) alla MIC 0,25 mg/L, breakpoint EUCAST v16.1 per
   Staphylococcus spp., con frazione libera 0,07: 16,53 mg/L.
+
+CEFTRIAXONE
+- 0,08–16,67 anni, terapia intensiva: Hartman 2021, Tabella 2 (PMC8505376), due compartimenti
+  sulla concentrazione totale, che è quella che il laboratorio dosa. CL 0,708 L/h a 14 kg con
+  esponente 0,67 sul peso e 0,575 sull'eGFR, V1 2,8 L con esponente 1,28, Q 1,77 L/h e V2 2,9 L
+  non scalati sul peso, come nella tabella: la somma V1 + V2 a 14 kg riproduce lo 0,407 L/kg di
+  volume di distribuzione totale che la discussione riporta.
+- L'eGFR è calcolato con l'equazione di Schwartz 2012 sulla sola creatinina, 42,3 ×
+  (altezza in metri/creatinina)^0,79, quella citata dagli autori, e non con la formula bedside
+  del 2009 usata altrove nell'app: il modello è costruito su quella scala.
+- IIV ed errore residuo della Tabella 2 sono varianze, non SD: la tabella pubblica una matrice a
+  blocco CL–V1 con elemento 0,178, e con 0,135 e 0,427 letti come SD quella matrice non sarebbe
+  definita positiva. Quindi omega 0,367 su CL e 0,653 su V1, errore proporzionale 0,244 su scala
+  lineare. La lettura è confermata dalla PTA pubblicata, che si riproduce solo così.
+  Semplificazione: la correlazione 0,74 fra CL e V1 non è modellata.
+- La frazione libera non viene dal legame interno al modello di Hartman (Bmax 223 ×
+  albumina/27, Kd 30,3 mg/L) ma dall'unica equazione di legame dell'app, quella di Tang 2026,
+  validata su 176 coppie totale/libera pediatriche con errore medio +7,9%; quella di Hartman è
+  stimata su 43 sole valli e gli autori la dichiarano imprecisa. Il legame non entra nella
+  stima, tutta sulla totale: cambia solo la libera stampata. Con l'equazione dell'app la
+  copertura risulta più bassa di quella dell'articolo: a MIC 0,5 mg/L 92,7% contro 96,8% e a
+  MIC 2,0 mg/L 41,1% contro 60,8% con 100 mg/kg/die.
+- Sopra 120 mL/min/1,73 m² di eGFR e sopra 25 kg la coorte ha pochi pazienti e gli autori
+  escludono di trarne indicazioni di dose. La terapia sostitutiva renale era criterio di
+  esclusione: con CRRT la clearance extracorporea aggiunta è un'estrapolazione.
 
 AMINOGLICOSIDI
 - Gentamicina: Llanos-Paez 2017, Tabella 2 (PMC5527572): massa magra di Al-Sallami con esponente

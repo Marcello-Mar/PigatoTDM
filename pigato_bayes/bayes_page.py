@@ -1,5 +1,5 @@
 """
-Modulo TDM bayesiana: daptomicina, ciprofloxacina, dalbavancina, aminoglicosidi.
+Modulo TDM bayesiana: daptomicina, ciprofloxacina, ceftriaxone, dalbavancina, aminoglicosidi.
 
 Flusso: scelta della molecola (vincolante per la sessione) → dati biometrici →
 dosi e livelli → MAP bayesiano → risultati, proposta, referto → registrazione
@@ -14,7 +14,7 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
-from . import charts, models, renal, storage, ui
+from . import charts, models, renal, rules, storage, ui
 from .pk_engine import (conc, emivite, mappa_bayesiana, metriche_finestra, tempo_sotto_soglia,
                         volume_stazionario)
 
@@ -24,6 +24,7 @@ P = 'b'   # prefisso delle chiavi dei widget
 FARMACI = {
     'Daptomicina': "Lipopeptide · Soraluce, Wei/Bradley, Ye, Lim",
     'Ciprofloxacina': "Fluorochinolone · Hirt, Rajagopalan, Forrest",
+    'Ceftriaxone': "Cefalosporina · Hartman",
     'Dalbavancina': "Lipoglicopeptide · Mariani, Cojutti, Baiardi",
     'Gentamicina': "Aminoglicoside · Llanos-Paez",
     'Amikacina': "Aminoglicoside · Alhadab, Llanos-Paez",
@@ -31,7 +32,7 @@ FARMACI = {
 }
 AMINO = ('Gentamicina', 'Amikacina', 'Tobramicina')
 
-WIDGETS = ['eta_unita', 'eta_val', 'peso', 'altezza', 'crea', 'cys', 'muscolo', 'steroidi', 'eg', 'mic', 'crrt', 'sc', 'qef',
+WIDGETS = ['eta_unita', 'eta_val', 'peso', 'altezza', 'crea', 'alb', 'cys', 'muscolo', 'steroidi', 'eg', 'mic', 'crrt', 'sc', 'qef',
            'dialisi', 'modello', 'editor_dosi', 'editor_livelli', 'codice', 'sesso']
 
 
@@ -193,6 +194,15 @@ def render():
             mic = c.number_input("MIC (mg/L)", 0.001, 64.0, value=None, step=0.001,
                                  format="%.4f", key=_k('mic'))
 
+        alb = None
+        if farmaco == 'Ceftriaxone':
+            alb = st.number_input("Albumina (g/dL)", 0.5, 6.0, value=None, step=0.1, format="%.1f",
+                                  key=_k('alb'),
+                                  help="Serve a ricavare la concentrazione libera dalla totale: il legame del "
+                                       "ceftriaxone è saturabile e la frazione libera sale quando l'albumina "
+                                       "scende. Vuota = 2,7 g/dL, la mediana della coorte del modello, "
+                                       "dichiarata nei risultati.")
+
         a, b, c = st.columns(3, vertical_alignment="bottom")
         eg_sett = None
         if eta is not None and eta < 2:
@@ -242,6 +252,8 @@ def render():
         mancano.append("altezza (massa magra)")
     if farmaco == 'Ciprofloxacina' and modello and modello.startswith('Forrest') and not altezza:
         mancano.append("altezza (BSA)")
+    if farmaco == 'Ceftriaxone' and not altezza:
+        mancano.append("altezza (eGFR di Schwartz 2012, la formula del modello)")
     if mancano:
         st.warning("Campi da compilare: " + ", ".join(mancano) + ".")
 
@@ -324,7 +336,7 @@ def render():
                      "Togli la riga oppure riporta il valore misurato.")
         else:
             _calcola(farmaco, codice, sesso, gg, eta, peso, altezza, crea_mod, eg_sett, eg, mic, crrt, Sc, Qef,
-                     dialisi, modello, storia, livelli, t_ult_storico)
+                     dialisi, modello, storia, livelli, t_ult_storico, alb)
             if st.session_state.get(_k('risultati')):
                 st.session_state[_k('risultati')]['firma_input'] = firma_input
 
@@ -361,13 +373,15 @@ def _prior(farmaco, sesso, gg, peso, altezza, crea, eg_sett, eg, crrt, Sc, Qef, 
         return models.prior_dapto(sesso, gg, peso, crea, crrt, Sc, Qef, dialisi, egfr=egv, altezza=altezza)
     if farmaco == 'Ciprofloxacina':
         return models.prior_cipro(sesso, gg, peso, crea, crrt, Sc, Qef, altezza=altezza, egfr=egv, modello=modello)
+    if farmaco == 'Ceftriaxone':
+        return models.prior_ceftriaxone(sesso, gg, peso, altezza, crea, crrt, Sc, Qef, egfr=egv)
     if farmaco == 'Dalbavancina':
         return models.prior_dalba(peso, modello)
     return models.prior_amino(farmaco, modello, sesso, gg, peso, altezza, crea, crrt, Sc, Qef, eg_sett=eg_sett)
 
 
 def _calcola(farmaco, codice, sesso, gg, eta, peso, altezza, crea, eg_sett, eg, mic, crrt, Sc, Qef,
-             dialisi, modello, storia, livelli, t_ult_storico):
+             dialisi, modello, storia, livelli, t_ult_storico, alb=None):
     t0 = min(s['dt'] for s in storia)
     dt_val = max(l['dt'] for l in livelli).strftime('%Y-%m-%d %H:%M')
     for s in storia:
@@ -432,7 +446,7 @@ def _calcola(farmaco, codice, sesso, gg, eta, peso, altezza, crea, eg_sett, eg, 
     st.session_state[_k('risultati')] = dict(
         farmaco=farmaco, codice=codice, sesso=sesso, gg=gg, eta=eta, peso=peso, altezza=altezza, crea=crea,
         eg_sett=eg_sett, egfr_valore=eg['valore'] if eg else None, egfr_formula=eg.get('etichetta') if eg else None,
-        egfr_tutte=eg['tutte'] if eg else {}, mic=mic, crrt=crrt, Sc=Sc, Qef=Qef, dialisi=dialisi, modello=modello,
+        egfr_tutte=eg['tutte'] if eg else {}, mic=mic, crrt=crrt, Sc=Sc, Qef=Qef, dialisi=dialisi, modello=modello, alb=alb,
         storia=storia, livelli=livelli, t0=t0.strftime('%Y-%m-%d %H:%M'), dt_val=dt_val,
         t_ult_storico=t_ult_storico, prior=pr, par=par, descr=descr, avvisi_map=avvisi_map, auc24=auc24, cmax24=cmax24, cmin24=cmin24,
         vss=vss, thalf=thalf, tau_med=tau_med, auc24_ss=auc24_ss, cmax_ss=cmax_ss, cmin_ss=cmin_ss,
@@ -472,6 +486,9 @@ def _mostra_risultati(R, sto):
     soglie = []
     if farmaco == 'Daptomicina':
         soglie = [(models.PD_DAPTO['Cmin_tox'], "Cmin 24,3 mg/L (CPK, Bhavnani 2010)", charts.DANGER)]
+    elif farmaco == 'Ceftriaxone':
+        # la curva è la concentrazione totale: la soglia di Le Turnier è sulla totale
+        soglie = [(rules.REGOLE['ceftriaxone']['tox'], "Valle totale 100 mg/L (Le Turnier 2019)", charts.DANGER)]
     fig = charts.profilo(farmaco, storia, livelli, par, pr['par'], pr['t_inf'], R['t_ult_storico'], soglie)
     st.plotly_chart(fig, width="stretch", theme=None)
 
@@ -480,6 +497,8 @@ def _mostra_risultati(R, sto):
         blocco = _pannello_dapto(R, cima)
     elif farmaco == 'Ciprofloxacina':
         blocco = _pannello_cipro(R, cima)
+    elif farmaco == 'Ceftriaxone':
+        blocco = _pannello_ceftriaxone(R, cima)
     elif farmaco == 'Dalbavancina':
         blocco = _pannello_dalba(R, t0, cima)
     else:
@@ -636,6 +655,66 @@ def _pannello_cipro(R, cima=None):
     st.caption("Nessuna soglia AUC di neurotossicità validata per i fluorochinoloni.")
     return (f"A regime: AUC24/MIC {ui.n(ratio, 0)} (target ≥125); Cmax {ui.n(cmax, 2)} mg/L "
             f"(Cmax/MIC {ui.n(cmax / mic, 1)}); Cmin {ui.n(cmin, 2)} mg/L\n"
+            f"Proposta: {testo}\n")
+
+
+def _pannello_ceftriaxone(R, cima=None):
+    """
+    Il modello stima la concentrazione totale, che è quella dosata in laboratorio. La libera si
+    ricava dalla totale con l'equazione di legame saturabile dell'app, la stessa del referto.
+    Target: frazione libera ≥ 4 × MIC per tutto l'intervallo (Guilhaumou 2019, la fonte dei
+    target del referto; è anche il target più stringente di Hartman). Soglia di tossicità: valle
+    totale > 100 mg/L (Le Turnier 2019), debole e non validata nel bambino.
+    """
+    mic = R['mic']
+    cmin = R.get('cmin_ss', R['cmin24'])          # valle TOTALE a regime
+    cmax = R.get('cmax_ss', R['cmax24'])
+    alb_gl = R['alb'] * 10.0 if R.get('alb') else None
+    cu, fu, alb_usata, assunta = rules.concentrazione_libera(cmin, alb_gl, 'ceftriaxone')
+    bersaglio = 4.0 * mic
+    ok = cu >= bersaglio
+    tossico = cmin > rules.REGOLE['ceftriaxone']['tox']
+    ui.schede([
+        {'k': "Valle libera a regime (≥ 4 × MIC)", 'v': ui.n(cu, 2), 'u': "mg/L",
+         's': f"bersaglio {ui.n(bersaglio, 2)} mg/L", 'stato': 'ok' if ok else 'ko'},
+        {'k': "Valle totale a regime", 'v': ui.n(cmin, 1), 'u': "mg/L",
+         's': f"frazione libera {ui.n(fu * 100, 1)}%", 'stato': 'ko' if tossico else 'ok'},
+        {'k': "Picco totale a regime", 'v': ui.n(cmax, 1), 'u': "mg/L"},
+    ])
+    dose = R['storia'][-1]['dose']
+    tau = R['tau_med'] or 24
+    if tossico:
+        f, azione = 0.75, "RIDUCI"
+    elif not ok:
+        # il legame è saturabile, quindi la libera non è proporzionale alla dose: il fattore si
+        # cerca sulla totale che dà la libera bersaglio
+        ct_bersaglio = rules.totale_per_libera(bersaglio, alb_gl, 'ceftriaxone')
+        f, azione = ct_bersaglio / cmin if cmin else 1.0, "AUMENTA"
+    else:
+        f, azione = 1.0, "MANTIENI"
+    testo = (f"{azione}: {ui.n(dose * f, 0)} mg ({ui.n(dose * f / R['peso'], 1)} mg/kg) ogni {ui.n(tau, 0)} h")
+    motivi = [f"Valle libera a regime {ui.n(cu, 2)} mg/L (bersaglio 4 × MIC = {ui.n(bersaglio, 2)} mg/L)",
+              f"Valle totale a regime {ui.n(cmin, 1)} mg/L, frazione libera {ui.n(fu * 100, 1)}% "
+              f"con albumina {ui.n(alb_usata / 10.0, 1)} g/dL" + (" assunta" if assunta else ""),
+              f"Con le dosi già somministrate: valle totale {ui.n(R['cmin24'], 1)} mg/L"]
+    if azione == "AUMENTA":
+        motivi.append("Il legame è saturabile: la libera cresce più che in proporzione alla dose, quindi il "
+                      "fattore è calcolato invertendo l'equazione di legame, non dal rapporto fra le libere.")
+    ui.proposta(
+        azione + (f" {'+' if f > 1 else '−'}{ui.n(abs(f - 1) * 100, 0)}%" if azione != "MANTIENI" else ""),
+        f"{ui.n(dose * f, 0)} mg ({ui.n(dose * f / R['peso'], 1)} mg/kg) ogni {ui.n(tau, 0)} h",
+        motivi=motivi,
+        allerte=["Valle totale oltre 100 mg/L" if tossico else ""], dove=cima)
+    if assunta:
+        st.caption("Albumina non inserita: usata la mediana della coorte di Hartman, 2,7 g/dL. Con "
+                   "un'albumina più bassa la frazione libera sale e la valle libera è più alta di quella "
+                   "stampata qui.")
+    st.caption("Soglia di tossicità: valle totale > 100 mg/L (Le Turnier 2019, 196 adulti trattati ad alte "
+               "dosi per infezione del SNC, OR 4,06, sensibilità 40% e specificità 85% su un esito "
+               "composito). Non è validata nel bambino.")
+    return (f"A regime: valle libera {ui.n(cu, 2)} mg/L (bersaglio 4 × MIC {ui.n(bersaglio, 2)}); valle totale "
+            f"{ui.n(cmin, 1)} mg/L (soglia 100), frazione libera {ui.n(fu * 100, 1)}%; picco totale "
+            f"{ui.n(cmax, 1)} mg/L. Con le dosi già somministrate: valle totale {ui.n(R['cmin24'], 1)} mg/L\n"
             f"Proposta: {testo}\n")
 
 

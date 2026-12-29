@@ -1,5 +1,5 @@
 """
-Modulo TDM bayesiana: percorso completo per i 6 farmaci e casi limite.
+Modulo TDM bayesiana: percorso completo per i 7 farmaci e casi limite.
 Eseguire con:  python -m pytest tests -q
 """
 
@@ -65,6 +65,13 @@ CASI = {
                              [(0, 400, 1.0), (12, 400, 1.0)], [(13.5, 4.5), (23.5, 1.4)], "Nessuna", False, None),
     'cipro_rajagopalan': ('Ciprofloxacina', models.CIPRO_MODELLI[1], 4 * 365, 16.0, 102.0, 0.3, 0.5,
                           [(0, 160, 1.0), (8, 160, 1.0)], [(9.5, 2.5)], "Nessuna", False, None),
+    'cef_bambino_critico': ('Ceftriaxone', None, int(2.53 * 365.25), 14.0, 93.0, 0.40, 0.5,
+                            [(0, 1400, 0.5), (24, 1400, 0.5), (48, 1400, 0.5)], [(49, 210.0), (71.5, 35.0)],
+                            "Nessuna", False, None),
+    'cef_adolescente': ('Ceftriaxone', None, 15 * 365, 50.0, 165.0, 0.8, 1.0,
+                        [(0, 2000, 0.5), (24, 2000, 0.5)], [(47.5, 28.0)], "Nessuna", False, None),
+    'cef_lattante': ('Ceftriaxone', None, 120, 5.5, 60.0, 0.25, 0.5,
+                     [(0, 550, 0.5), (24, 550, 0.5)], [(47.5, 25.0)], "Nessuna", False, None),
 }
 for i, m in enumerate(models.DALBA_MODELLI):
     CASI[f'dalba_{i}'] = ('Dalbavancina', m, 10 * 365, 30.0, 138.0, 0.45, 0.25,
