@@ -237,15 +237,12 @@ def render():
             mic_def = float(r_bp) if r_bp is not None else None
             if sede == 'cns' and bpg.get('R_men') is not None:
                 st.caption(f"Sede SNC: applicato il breakpoint EUCAST per meningite (R > {ui.n(bpg['R_men'], 3)}).")
-            st.caption((f"EUCAST v16.1, {BP['gruppi'][gruppo]}" if gruppo != 'pkpd' else f"{BP['gruppi'][gruppo]}")
+            st.caption(f"EUCAST v16.1, {BP['gruppi'][gruppo]}"
                        + f": S ≤ {ui.n(bpg.get('S'), 3) if bpg.get('S') else '— (solo I)'}"
                        f", R > {ui.n(bpg.get('R'), 3) if bpg.get('R') else 'N/D'}"
                        + (f", ATU {ui.n(bpg['ATU'], 3)}" if bpg.get('ATU') else "")
                        + (f". {bpg['nota']}" if bpg.get('nota') else "")
                        + ". In empirica si usa la massima MIC ancora S/I.")
-            if gruppo == 'pkpd':
-                st.caption("Questi valori non sono più nelle tabelle EUCAST (ultima versione pubblicata: v14.0, 2024-01-01). "
-                           "EUCAST avverte di non usarli al posto dei breakpoint clinici di specie quando questi mancano.")
         mic = d.number_input("MIC (mg/L)", 0.0005, 512.0, value=mic_def, step=0.001, format="%.4f",
                              key=_k(f"mic_{gruppo}_{empirica}_{sede == 'cns'}"))
         mic_le = d.checkbox("Riportata come ≤", value=empirica, key=_k(f"micle_{empirica}"))
@@ -308,7 +305,7 @@ def render():
                           disabled=not bib, help="Fonti delle regole applicate (ECPA, linee guida, EUCAST).")
     referto = _componi_referto(nome, etich, sede, patogeno, azione, regola, lv, modalita, dose_die, unita_dose,
                                carico, peso, eg, rrt, kp, val, mic, mic_le, empirica, commento, ricontrollo, pen_mol, eta,
-                               gruppo=gruppo, bibliografia=bib if con_bib else ())
+                               bibliografia=bib if con_bib else ())
     st.markdown("### Referto")
     st.code(referto, language='text', wrap_lines=True)
     st.download_button("Scarica il referto (.txt)", data=referto.encode('utf-8'),
@@ -736,7 +733,7 @@ TIPO_PROSA = {'Cmin (valle)': 'valle', 'Cmin': 'valle'}
 
 
 def _componi_referto(nome, etich, sede, patogeno, azione, regola, lv, modalita, dose_die, unita, carico, peso,
-                     eg, rrt, kp, v, mic, mic_le, empirica, commento, ricontrollo, pen_mol, eta, gruppo=None,
+                     eg, rrt, kp, v, mic, mic_le, empirica, commento, ricontrollo, pen_mol, eta,
                      bibliografia=()):
     sede_txt = etich[sede] if sede != 'sistemico' else "Sistemica"
     titolo = " — ".join(x for x in (nome.upper(), sede_txt, patogeno or None, azione) if x)
@@ -791,8 +788,7 @@ def _componi_referto(nome, etich, sede, patogeno, azione, regola, lv, modalita, 
     if mic:
         righe.append(f"- MIC del patogeno di interesse: {'≤' if mic_le else ''}{ui.n(mic, 3)} mg/L"
                      + (f" ({patogeno})" if patogeno else "")
-                     + ((" — terapia empirica, breakpoint PK/PD non specie-correlati (EUCAST v14.0, non più in tabella)"
-                         if gruppo == 'pkpd' else " — terapia empirica, breakpoint EUCAST v16.1") if empirica else ""))
+                     + (" — terapia empirica, breakpoint EUCAST v16.1" if empirica else ""))
     righe += ["", "Commento:", "", commento.strip(), ""]
     if ricontrollo:
         righe.append(f"Ricontrolla dosaggio {ricontrollo}.")

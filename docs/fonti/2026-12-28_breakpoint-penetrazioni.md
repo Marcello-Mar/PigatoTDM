@@ -159,9 +159,16 @@ Totale: 107 voci specie-correlate. Nessun valore S o R diverso da quello pubblic
   corrisponde alla nota 13 di EUCAST, "mai riportare S, solo I".
 - I breakpoint di meningite (`R_men`) coincidono con le righe dedicate del foglio.
 
-### Gruppo PK/PD
+### Gruppo PK/PD (tolto)
 
-| Farmaco | Valori nella scheda | Foglio di origine |
+I 19 valori erano quelli del foglio nascosto intestato v14.0 (01/01/2024), non della v16.1, e
+coincidevano con quel foglio. Il foglio *PK/PD cut-off values* dice che EUCAST li ha tolti dalle
+tabelle cliniche e avverte di non usarli al posto dei breakpoint clinici di specie quando questi
+mancano. 29/12/2026, scelta di Marcello: il gruppo è stato tolto dalla scheda e dal referto, così
+che nell'app si possa scegliere solo un gruppo di patogeni con un breakpoint clinico vero. Questi
+erano i valori rimossi:
+
+| Farmaco | Valore rimosso | Foglio di origine |
 | --- | --- | --- |
 | piperacillin-tazobactam | S ≤ 8 / R > 16 | PK/PD breakpoints, v14.0 (01/01/2024) |
 | meropenem | S ≤ 2 / R > 8 | PK/PD breakpoints, v14.0 (01/01/2024) |
@@ -183,11 +190,6 @@ Totale: 107 voci specie-correlate. Nessun valore S o R diverso da quello pubblic
 | amikacin | S ≤ 1 / R > 1 | PK/PD breakpoints, v14.0 (01/01/2024) |
 | tobramycin | S ≤ 0,5 / R > 0,5 | PK/PD breakpoints, v14.0 (01/01/2024) |
 
-I 19 valori coincidono, ma non vengono dalla v16.1: stanno in un foglio nascosto dentro lo
-stesso file, intestato v14.0. Il foglio *PK/PD cut-off values* dice che EUCAST li ha tolti dalle
-tabelle cliniche e avverte di non usarli al posto dei breakpoint clinici di specie quando questi
-mancano. Nella scheda il gruppo è stato rinominato e il referto lo dichiara; se tenerlo o
-toglierlo è una scelta aperta.
 
 ## Penetrazioni tissutali
 
