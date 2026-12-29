@@ -175,8 +175,13 @@ def arrotonda_dose(mg):
         return mg
     if mg >= 4000:
         passo = 500
-    elif mg >= 1000:
+    elif mg >= 2000:
         passo = 250
+    elif mg >= 1000:
+        # 29/12/2026, scelta di Marcello: con il passo di 250 mg una variazione del 25% proposta
+        # in questa fascia veniva applicata fra il 14% e il 33%; con 100 mg lo scarto resta entro
+        # il 5%, come nelle altre fasce.
+        passo = 100
     elif mg >= 200:
         passo = 25
     elif mg >= 50:
@@ -190,9 +195,11 @@ def auc_da_due_livelli(c1, t1, c2, t2, tau, tinf):
     """
     AUC su un intervallo (Sawchuk-Zaske, 1 cmt): C1 e C2 prelevati in fase di
     eliminazione ai tempi t1 < t2 (h dall'inizio dell'infusione).
-    Restituisce (AUC24, Cmax a fine infusione, Cmin a fine intervallo, ke).
+    Restituisce (AUC24, Cmax a fine infusione, Cmin a fine intervallo, ke), oppure None se un
+    prelievo cade durante l'infusione o i livelli non scendono. La fase di infusione è un trapezio
+    lineare: sottostima l'AUC esatta (dose/CL) di meno del 9% con infusioni fino a 2 h.
     """
-    if not (c1 > 0 and c2 > 0 and t2 > t1 and tau > 0):
+    if not (c1 > 0 and c2 > 0 and t2 > t1 and t1 >= tinf and tau > 0):
         return None
     ke = math.log(c1 / c2) / (t2 - t1)
     if ke <= 0:
@@ -203,9 +210,12 @@ def auc_da_due_livelli(c1, t1, c2, t2, tau, tinf):
     return auc_tau * 24.0 / tau, cmax, cmin, ke
 
 
-def descrivi_rene(egfr):
+def descrivi_rene(egfr, eta_anni=None):
+    """Sotto i 2 anni il filtrato è fisiologicamente basso: le fasce dell'adulto non si applicano."""
     if egfr is None:
         return None
+    if eta_anni is not None and eta_anni < 2:
+        return "funzionalità renale stimata, da rapportare ai valori attesi per l'età"
     if egfr < 30:
         return "funzionalità renale gravemente ridotta"
     if egfr < 60:

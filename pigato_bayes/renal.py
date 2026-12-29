@@ -8,8 +8,12 @@ stesso numero sullo stesso paziente.
 Riferimenti
   Schwartz GJ, et al. J Am Soc Nephrol 2009;20:629-637 (bedside, k=0.413)
   Pierce CB, et al. Kidney Int 2021;99:948-956 (CKiD U25)
-  Schwartz neonatale k=0.31 (<1 anno), come in PIGATO TDM
-  Wilhelm-Bals, stima peso/creatinina nel pretermine, come in PIGATO TDM
+  Smeets NJL, et al. J Am Soc Nephrol 2022;33:1277-1292 (Schwartz neonatale, k=0.31; nati a
+    termine, 0-28 giorni: da 1 mese a 1 anno è un'estrapolazione)
+  Wilhelm-Bals A, et al. Pediatr Nephrol 2020 (doi:10.1007/s00467-019-04257-z), pretermine:
+    2,32 x peso(g)^0,64 / creatinina(µmol/L)^0,62; 44 neonati, mediana 3 giorni di vita, 36 fra
+    28 e 32 settimane e 3 soli nati a termine (oltre i primi giorni, e nel nato a termine, è
+    un'estrapolazione; R² 0,52, che scende a 0,38 corretto per l'ottimismo)
   Cockcroft DW, Gault MH. Nephron 1976;16:31-41
   Inker LA, et al. N Engl J Med 2021;385:1737-1749 (CKD-EPI 2021)
   Pierce CB, et al. Kidney Int 2021;99:948-956, tab. 2 (CKiD U25 cistatina C)
@@ -17,9 +21,10 @@ Riferimenti
   Mosteller RD. N Engl J Med 1987;317:1098 (BSA)
   Al-Sallami HS, et al. Clin Pharmacokinet 2015;54:1169-1178 (FFM pediatrica)
   Janmahasatian S, et al. Clin Pharmacokinet 2005;44:1051-1065 (FFM adulto)
-  Ceriotti F, et al. Clin Chem 2008;54:559-566 (creatinina attesa per età;
-    forma analitica come implementata in clinPK::calc_creat, con
-    interpolazione 15-18 anni da Johansen A, et al. Ther Drug Monit 2011)
+  Ceriotti F, et al. Clin Chem 2008;54:559-566 (creatinina attesa per età). La forma analitica
+    viene da clinPK::calc_creat (fonte secondaria), che cita Junge W, et al. Clin Chim Acta 2004
+    e, per l'interpolazione 15-18 anni e i valori adulti, Johansson ÅM, et al. Ther Drug Monit
+    2011;33:711-718
 """
 
 import math
@@ -73,9 +78,14 @@ def schwartz_neonatale(altezza_cm, scr_mgdl, eta_anni):
 
 
 def pretermine_peso_creatinina(peso_kg, scr_mgdl, eg_sett):
+    """Wilhelm-Bals: peso in grammi, creatinina in µmol/L, entrambi con esponente.
+
+    Equazione verificata sul PDF il 28/12/2026. Nei nati a termine poggia su tre sole misure
+    di clearance dell'inulina.
+    """
     if not (peso_kg and scr_mgdl and eg_sett) or eg_sett >= 37:
         return None
-    return 2.32 * (peso_kg * 1000.0) / (scr_mgdl * MGDL_TO_UMOL)
+    return 2.32 * (peso_kg * 1000.0) ** 0.64 / (scr_mgdl * MGDL_TO_UMOL) ** 0.62
 
 
 def cockcroft_gault(eta_anni, peso_kg, scr_mgdl, sesso):
@@ -214,6 +224,7 @@ def egfr_scelta(eta_anni, sesso, peso_kg, altezza_cm, scr_mgdl, eg_sett=None, cy
         # ripiego: prima stima disponibile nell'ordine di preferenza
         for k in ("ckid", "schwartz", "ckdepi", "neonatale", "pretermine"):
             if k in tutte:
+                nota = f"{nota}. Non calcolabile con i dati inseriti: usata {ETICHETTE[k]}"
                 chiave = chiave_cr = k
                 break
         else:
@@ -239,6 +250,10 @@ def egfr_scelta(eta_anni, sesso, peso_kg, altezza_cm, scr_mgdl, eg_sett=None, cy
             avvisi.append("Massa muscolare ridotta: la stima da creatinina sovrastima il filtrato (anche di "
                           "più volte). Dosare la cistatina C; con farmaci a basso indice terapeutico dare più "
                           "peso ai livelli che all'eGFR.")
+    if chiave in ("neonatale", "pretermine") and eta_anni * 365.25 > 28:
+        avvisi.append("Oltre i 28 giorni di vita questa formula è un'estrapolazione: è stata sviluppata "
+                      + ("in pretermine nei primi giorni di vita." if chiave == "pretermine"
+                         else "in nati a termine di 0–28 giorni."))
     if glucocorticoidi and chiave in CISTATINA:
         avvisi.append("Glucocorticoidi sistemici: aumentano la cistatina C indipendentemente dal filtrato, "
                       "quindi questa stima può sottostimare la funzione renale.")

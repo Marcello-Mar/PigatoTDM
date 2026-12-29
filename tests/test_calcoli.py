@@ -27,6 +27,33 @@ def test_schwartz_e_ckid():
     assert renal.schwartz_neonatale(50, 0.4, 0.1) == approx(0.31 * 50 / 0.4)
 
 
+def test_pretermine_wilhelm_bals():
+    # 2,32 × peso(g)^0,64 / creatinina(µmol/L)^0,62; inulina misurata nei pretermine dello studio:
+    # mediana 18,8, intervallo interquartile 15,3–25,0
+    v = renal.pretermine_peso_creatinina(1.2, 0.8, 29)
+    assert v == approx(2.32 * 1200 ** 0.64 / 70.72 ** 0.62)
+    assert 15 < v < 25
+    assert renal.pretermine_peso_creatinina(3.0, 0.8, 37) is None
+
+
+def test_formule_neonatali_oltre_28_giorni_avvisano():
+    def avviso(giorni, eg=None):
+        r = renal.egfr_scelta(giorni / 365.25, "Maschio", 3.0, 50, 0.5, eg)
+        return any("estrapolazione" in a for a in r['avvisi'])
+    assert not avviso(10) and not avviso(10, 30)
+    assert avviso(60) and avviso(60, 30)
+
+
+def test_formula_di_ripiego_dichiarata():
+    r = renal.egfr_scelta(20, "Maschio", 70, None, 1.0)       # senza altezza CKiD U25 non si calcola
+    assert r['chiave'] == "ckdepi" and "usata CKD-EPI 2021" in r['nota']
+
+
+def test_funzione_renale_descritta_solo_dai_2_anni():
+    assert "gravemente" in rules.descrivi_rene(20, 10)
+    assert "attesi per l'età" in rules.descrivi_rene(20, 0.02)
+
+
 def test_ckd_epi_2021_valori_noti():
     # Inker 2021: uomo 50 anni, Scr 1,0 → ~92; donna 50 anni, Scr 0,7 → ~105
     assert renal.ckd_epi_2021(50, 1.0, "Maschio") == approx(91.7, abs=0.5)
@@ -263,9 +290,20 @@ def test_sawchuk_zaske_contro_simulazione():
     assert auc24 == approx(D / CL * 24 / tau, rel=0.01)
 
 
+def test_auc_non_calcolata_se_il_picco_e_in_infusione():
+    assert rules.auc_da_due_livelli(30, 0.5, 10, 11.5, 12, 1.0) is None
+    assert rules.auc_da_due_livelli(30, 1.0, 10, 11.5, 12, 1.0) is not None
+
+
 def test_arrotonda_dose():
     assert rules.arrotonda_dose(16100) == 16000
-    assert rules.arrotonda_dose(1130) == 1250
+    assert rules.arrotonda_dose(1130) == 1100
+    assert rules.arrotonda_dose(2250) == 2250
+    # una variazione proposta del 25% non deve discostarsi di più del 6% una volta arrotondata
+    for dose in range(200, 20001, 50):
+        for pct in (-50, -25, 25, 50):
+            nuova = rules.arrotonda_dose(dose * (1 + pct / 100))
+            assert abs(nuova / (dose * (1 + pct / 100)) - 1) < 0.06, (dose, pct, nuova)
     assert rules.arrotonda_dose(612) == 600
     assert rules.arrotonda_dose(73) == 75
 
