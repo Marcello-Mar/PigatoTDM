@@ -296,8 +296,9 @@ def creatinina_attesa_umol(eta_anni, sesso):
     fino a 15 anni l'equazione di Ceriotti 2008, fra 15 e 17 due raccordi lineari degli autori,
     dai 18 anni 84 µmol/L negli uomini e 69,5 nelle donne, che Johansson cita da Junge 2004.
     Quei due valori non sono le medie stampate da Junge (81 e 69 µmol/L con metodo enzimatico):
-    sono i punti centrali dei suoi intervalli di riferimento, e vanno tenuti perché il modello di
-    Johansson è costruito su di essi. Fra 17 e 18 anni l'articolo non dà un'equazione: qui le due
+    sono i punti centrali degli intervalli adulti della Tabella 2 di Ceriotti (64–104 negli uomini,
+    49–90 nelle donne), quindi la provenienza più probabile è Ceriotti e non Junge, che Johansson
+    cita. Vanno tenuti perché il modello di Johansson è costruito su di essi. Fra 17 e 18 anni l'articolo non dà un'equazione: qui le due
     rette vengono prolungate fino a 18, dove valgono esattamente 84 e 69,5 (assunzione).
     """
     a = max(eta_anni, 0.05)
@@ -325,6 +326,10 @@ def pma_settimane(eta_giorni, eg_sett=None):
 # teorica richiede la massa grassa normale, di cui l'articolo non pubblica la frazione di grasso,
 # e applicarla al peso totale mescolerebbe due scale. È anche la serie che Llanos-Paez 2017 usa
 # nel modello della gentamicina (models._llanos_paez), con la FFM di Al-Sallami.
+# Nota sull'esponente: _llanos_paez applica a questa stessa serie l'esponente 0,75 sulla massa
+# magra, non lo 0,632 con cui Rhodin l'ha stimata. È una scelta degli autori di Llanos-Paez e
+# l'app la riproduce fedelmente, perché la loro clearance di 5,77 L/h è stimata con quella
+# formula; qui, dove il GFR atteso serve per sé, si usa l'esponente della serie.
 GFR_MATURO = 112.0      # mL/min per 70 kg di massa magra
 GFR_PMA50 = 55.4        # settimane di età postmestruale
 GFR_HILL = 3.33
