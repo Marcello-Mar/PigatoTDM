@@ -601,6 +601,38 @@ def test_ricontrollo_tabelle_gatti_pea(fid, eta, azione, tox, atteso):
     assert testo.startswith(atteso) and assunto is None
 
 
+def test_ricontrollo_sottoesposto_dai_controlli_successivi():
+    for fid in ('meropenem', 'fosfomycin'):
+        assert rules.ricontrollo(_AG[fid], 8, 'AUMENTA', primo=False)[0].startswith('fra 48 ore')
+    assert rules.chiede_primo_controllo(_AG['meropenem'], 8)
+    assert not rules.chiede_primo_controllo(_AG['meropenem'], 40)
+    assert not rules.chiede_primo_controllo(_AG['linezolid'], 8)
+
+
+def test_primo_controllo_nel_referto():
+    from streamlit.testing.v1 import AppTest
+    at = AppTest.from_function(_harness, args=('meropenem', [('23/11/2026', 2.0)], str(RADICE)), default_timeout=60)
+    at.run()
+    at.sidebar.text_input[0].input("TEST01")
+    at.run()
+    [x for x in at.sidebar.selectbox if x.label == "Sesso biologico"][0].set_value("Maschio")
+    at.run()
+    for k, v in {"Età (anni)": 8.0, "Peso (kg)": 26.0, "Altezza (cm)": 128.0, "Creatinina (mg/dL)": 0.4,
+                 "Dose giornaliera (mg/die)": 3000.0, "MIC (mg/L)": 2.0}.items():
+        assert _imposta(at, k, v), k
+    assert not at.exception, [e.value for e in at.exception]
+    casella = lambda: [c for c in at.checkbox if c.label.startswith("Primo controllo")][0]
+    assert casella().value is True and "Ricontrolla dosaggio fra 24 ore" in at.code[0].value
+    # registrare la consulenza non cambia il referto appena scritto
+    [b for b in at.button if b.label.startswith("Registra")][0].click()
+    at.run()
+    assert casella().value is True and "fra 24 ore" in at.code[0].value
+    assert at.session_state['storico_referto']['monitoraggi'][0]['primo_controllo'] is True
+    casella().uncheck()
+    at.run()
+    assert "Ricontrolla dosaggio fra 48 ore" in at.code[0].value
+
+
 def test_ricontrollo_senza_tempo_pediatrico_dichiarato():
     for fid in ('levofloxacin', 'ciprofloxacin', 'dalbavancin'):
         assert 'adulto' in rules.ricontrollo(_AG[fid], 8)[1]

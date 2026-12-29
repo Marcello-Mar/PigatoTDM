@@ -296,8 +296,8 @@ def descrivi_rene(egfr, eta_anni=None):
 _R_48_72 = "fra 48–72 ore con eventuale nuova consulenza TDM"
 _R_48 = "fra 48 ore con eventuale nuova consulenza TDM"
 _R_24 = "fra 24 ore con eventuale nuova consulenza TDM"
-# La nota ** delle tabelle 1 e 3 anticipa a 24 h dopo una sottoesposizione al primo controllo. L'app non
-# sa se è il primo, quindi anticipa a ogni sottoesposizione (scelta prudente, più stretta della fonte).
+# La nota ** delle tabelle 1 e 3 anticipa a 24 h dopo una sottoesposizione al primo controllo ('ped_sotto');
+# dai controlli successivi vale il tempo ordinario.
 _RIC_BETA = {'ped': _R_48, 'adulto': _R_48_72, 'ped_sotto': _R_24, 'aki': _R_24}
 _RIC_AZOLI = {'ped': "fra 3–4 giorni (due volte a settimana)", 'adulto': "fra 3–4 giorni (due volte a settimana)",
               'sopra': "fra 24–48 ore con eventuale nuova consulenza TDM"}
@@ -318,7 +318,13 @@ RICONTROLLO = {
 }
 
 
-def ricontrollo(ag, eta=None, azione=None, tossico=False, aki=False):
+def chiede_primo_controllo(ag, eta):
+    """Il tempo dipende dall'essere al primo controllo solo dove la fonte lo distingue."""
+    r = RICONTROLLO.get(ag['id']) or (_RIC_BETA if 'β-lactam' in ag.get('g', '') else {})
+    return bool(r.get('ped_sotto')) and eta is not None and eta < 18
+
+
+def ricontrollo(ag, eta=None, azione=None, tossico=False, aki=False, primo=True):
     """
     Tempo di ricontrollo proposto. Restituisce (testo, assunto): assunto è la riga da dichiarare
     nel referto quando la fonte non dà un tempo per quell'età, altrimenti None.
@@ -332,7 +338,7 @@ def ricontrollo(ag, eta=None, azione=None, tossico=False, aki=False):
         return r['aki'], None
     if r.get('sopra') and (tossico or azione in ('RIDUCI', 'SOSPENDI')):
         return r['sopra'], None
-    if pediatrico and r.get('ped_sotto') and azione == 'AUMENTA':
+    if pediatrico and primo and r.get('ped_sotto') and azione == 'AUMENTA':
         return r['ped_sotto'], None
     if pediatrico and r.get('ped_assunto'):
         return r['adulto'], "tempo di ricontrollo dell'adulto, la fonte non ne dà uno pediatrico"

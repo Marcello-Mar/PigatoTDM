@@ -302,7 +302,14 @@ def render():
         nd = b.number_input(f"Nuova dose giornaliera ({unita_dose}/die)", 0.0, 100000.0,
                             value=float(nd_def) if nd_def else None,
                             step=0.5 if unita_dose == "MUI" else 50.0, key=_k(f'nuova_{firma}_{azione}'))
-        tim_def, tim_assunto = rules.ricontrollo(ag, eta, val['azione'], bool(val.get('tox')), aki)
+        primo = None
+        if rules.chiede_primo_controllo(ag, eta):
+            # proposta iniziale: è il primo se lo storico non ha consulenze; poi decide l'operatore
+            st.session_state.setdefault(_k('primo'), not sto.get('monitoraggi'))
+            primo = st.checkbox("Primo controllo TDM di questa terapia", key=_k('primo'),
+                                help="Se il livello è basso al primo controllo il ricontrollo è a 24 ore, "
+                                     "dai successivi a 48 ore.")
+        tim_def, tim_assunto = rules.ricontrollo(ag, eta, val['azione'], bool(val.get('tox')), aki, primo is not False)
         ricontrollo = st.text_input("Ricontrollo", value=tim_def, key=_k(f'ricontrollo_{tim_def}'),
                                     help=ag.get('tim_it') or ag['tim'])
         if ricontrollo != tim_def:
@@ -341,7 +348,7 @@ def render():
             'eta_giorni': gg, 'peso': peso, 'altezza': altezza, 'creatinina': crea, 'eg_sett': eg_sett,
             'cistatina': cys, 'muscolo_ridotto': bool(musc), 'glucocorticoidi': bool(ster),
             'egfr_valore': eg['valore'] if eg else None, 'egfr_formula': eg.get('etichetta') if eg else None,
-            'albumina': albumina, 'aki_sepsi_48h': aki,
+            'albumina': albumina, 'aki_sepsi_48h': aki, 'primo_controllo': primo,
             'rrt': rrt, 'modalita': modalita, 'dose_die': dose_die, 'dose_somministrazione': dose_som,
             'intervallo_h': tau, 'infusione_h': tinf, 'carico': carico,
             'livelli': lv.get('registro', []), 'sede': sede, 'kp': kp, 'gruppo': gruppo, 'patogeno': patogeno,
