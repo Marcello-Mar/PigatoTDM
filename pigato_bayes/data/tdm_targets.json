@@ -1231,6 +1231,120 @@
    "inc_it": [
     "Dose di carico + infusione in 3 h o continua per un rapido target congiunto; ARC → dose standard/alta"
    ]
+  },
+  {
+   "d": "Cefazolin",
+   "g": "Traditional β-lactam",
+   "ind": "Methicillin-susceptible S. aureus; streptococci; E. coli and Klebsiella spp. from the urinary tract",
+   "tgt": [
+    "Free Css or Cmin 4–8 × MIC (total 40–80 mg/L at MIC 2 with normal albumin)"
+   ],
+   "tox": "No validated threshold; total Cmin or Css > 100 mg/L assumed as the upper limit",
+   "dec": [
+    "−50% if free Css/Cmin > 10 × MIC",
+    "−25% if free Css/Cmin 8–10 × MIC"
+   ],
+   "inc": [
+    "+50% if free Css/Cmin < 2 × MIC",
+    "+25% if free Css/Cmin 2–4 × MIC"
+   ],
+   "tim": "First ECPA 24–48 h; reassess 24 h ICU / 48 h haematology & paediatrics / 72 h other",
+   "drv": "Renal function — ARC → under; renal failure / high-intensity CRRT → over. Albumin — saturable binding, the free fraction rises when albumin falls",
+   "it": "Cefazolina",
+   "id": "cefazolin",
+   "g_it": "β-lattamico tradizionale",
+   "ind_it": "S. aureus meticillino-sensibile; streptococchi; E. coli e Klebsiella spp. di origine urinaria",
+   "tox_it": "Nessuna soglia validata; limite superiore assunto: Cmin o Css totale > 100 mg/L",
+   "tim_it": "Prima ECPA a 24–48 h; rivalutare a 24 h in TI / 48 h in ematologia e pediatria / 72 h negli altri",
+   "drv_it": "Funzione renale — ARC → sottoesposizione; insufficienza renale / CRRT ad alta intensità → sovraesposizione. Albumina — legame saturabile, la frazione libera cresce quando l’albumina scende",
+   "tgt_it": [
+    "Css o Cmin libera 4–8 × MIC (40–80 mg/L totali alla MIC 2 con albumina normale)"
+   ],
+   "dec_it": [
+    "−50% se Css/Cmin libera > 10 × MIC",
+    "−25% se Css/Cmin libera 8–10 × MIC"
+   ],
+   "inc_it": [
+    "+50% se Css/Cmin libera < 2 × MIC",
+    "+25% se Css/Cmin libera 2–4 × MIC"
+   ],
+   "src": "Guilhaumou R, et al. Crit Care 2019;23:104 (SFPT/SFAR, tab. 2) · legame proteico e dati pediatrici per agente; le fasce di aggiustamento sono quelle ECPA di Gatti 2022, applicate per analogia"
+  },
+  {
+   "d": "Ceftriaxone",
+   "g": "Traditional β-lactam",
+   "ind": "Enterobacterales; S. pneumoniae; H. influenzae; bacterial meningitis",
+   "tgt": [
+    "Free Cmin 4–8 × MIC (total 35–70 mg/L at MIC 0.5 with normal albumin)"
+   ],
+   "tox": "Total Cmin > 100 mg/L (adverse events, mainly neurological)",
+   "dec": [
+    "−50% if free Css/Cmin > 10 × MIC",
+    "−25% if free Css/Cmin 8–10 × MIC"
+   ],
+   "inc": [
+    "+50% if free Css/Cmin < 2 × MIC",
+    "+25% if free Css/Cmin 2–4 × MIC"
+   ],
+   "tim": "First ECPA 24–48 h; reassess 24 h ICU / 48 h haematology & paediatrics / 72 h other",
+   "drv": "Renal function and albumin — saturable binding; biliary elimination partly spares renal failure",
+   "it": "Ceftriaxone",
+   "id": "ceftriaxone",
+   "g_it": "β-lattamico tradizionale",
+   "ind_it": "Enterobacterales; S. pneumoniae; H. influenzae; meningite batterica",
+   "tox_it": "Cmin totale > 100 mg/L (eventi avversi, soprattutto neurologici)",
+   "tim_it": "Prima ECPA a 24–48 h; rivalutare a 24 h in TI / 48 h in ematologia e pediatria / 72 h negli altri",
+   "drv_it": "Funzione renale e albumina — legame saturabile; l’eliminazione biliare compensa in parte l’insufficienza renale",
+   "tgt_it": [
+    "Cmin libera 4–8 × MIC (35–70 mg/L totali alla MIC 0,5 con albumina normale)"
+   ],
+   "dec_it": [
+    "−50% se Css/Cmin libera > 10 × MIC",
+    "−25% se Css/Cmin libera 8–10 × MIC"
+   ],
+   "inc_it": [
+    "+50% se Css/Cmin libera < 2 × MIC",
+    "+25% se Css/Cmin libera 2–4 × MIC"
+   ],
+   "src": "Guilhaumou R, et al. Crit Care 2019;23:104 (SFPT/SFAR, tab. 2) · legame proteico e dati pediatrici per agente; le fasce di aggiustamento sono quelle ECPA di Gatti 2022, applicate per analogia"
+  },
+  {
+   "d": "Oxacillin",
+   "g": "Traditional β-lactam",
+   "ind": "Methicillin-susceptible S. aureus",
+   "tgt": [
+    "Free Css or Cmin 4–8 × MIC (total 20–50 mg/L at MIC 0.5, free fraction assumed 10%)"
+   ],
+   "tox": "No validated threshold; hepatotoxicity is not concentration-related",
+   "dec": [
+    "−50% if free Css/Cmin > 10 × MIC",
+    "−25% if free Css/Cmin 8–10 × MIC"
+   ],
+   "inc": [
+    "+50% if free Css/Cmin < 2 × MIC",
+    "+25% if free Css/Cmin 2–4 × MIC"
+   ],
+   "tim": "First ECPA 24–48 h; reassess 24 h ICU / 48 h haematology & paediatrics / 72 h other",
+   "drv": "Renal function; albumin raises the free fraction but no binding model is published",
+   "it": "Oxacillina",
+   "id": "oxacillin",
+   "g_it": "β-lattamico tradizionale",
+   "ind_it": "S. aureus meticillino-sensibile",
+   "tox_it": "Nessuna soglia validata; l’epatotossicità non dipende dalla concentrazione",
+   "tim_it": "Prima ECPA a 24–48 h; rivalutare a 24 h in TI / 48 h in ematologia e pediatria / 72 h negli altri",
+   "drv_it": "Funzione renale; l’albumina bassa aumenta la frazione libera, ma nessun modello di legame è pubblicato",
+   "tgt_it": [
+    "Css o Cmin libera 4–8 × MIC (20–50 mg/L totali alla MIC 0,5, frazione libera assunta 10%)"
+   ],
+   "dec_it": [
+    "−50% se Css/Cmin libera > 10 × MIC",
+    "−25% se Css/Cmin libera 8–10 × MIC"
+   ],
+   "inc_it": [
+    "+50% se Css/Cmin libera < 2 × MIC",
+    "+25% se Css/Cmin libera 2–4 × MIC"
+   ],
+   "src": "Guilhaumou R, et al. Crit Care 2019;23:104 (SFPT/SFAR, tab. 2) · legame proteico e dati pediatrici per agente; le fasce di aggiustamento sono quelle ECPA di Gatti 2022, applicate per analogia"
   }
  ],
  "auc_targets": [

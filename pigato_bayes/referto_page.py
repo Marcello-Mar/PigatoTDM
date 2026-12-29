@@ -60,7 +60,7 @@ def _widget_da_json(dati):
         st.session_state[_k('eta_unita')] = 'Anni'
         st.session_state[_k('eta_val')] = round(ult['eta_giorni'] / 365.25, 2)
     for campo, w in (('peso', 'peso'), ('altezza', 'altezza'), ('creatinina', 'crea'), ('eg_sett', 'eg'),
-                     ('cistatina', 'cys')):
+                     ('cistatina', 'cys'), ('albumina', 'alb')):
         if ult.get(campo) is not None:
             st.session_state[_k(w)] = float(ult[campo])
     for campo, w in (('muscolo_ridotto', 'muscolo'), ('glucocorticoidi', 'steroidi')):
@@ -162,6 +162,13 @@ def render():
         eta = gg / 365.25 if gg is not None else None
         rrt = c.selectbox("Depurazione extrarenale", ["Nessuna", "CRRT", "Emodialisi intermittente",
                                                       "Dialisi peritoneale"], key=_k('rrt'))
+        alb = None
+        if regola.get('fu_sat') or regola.get('analita') == 'oxacillina':
+            alb = st.number_input("Albumina (g/L)", 5.0, 60.0, value=None, step=0.1, format="%.1f",
+                                  key=_k('alb'),
+                                  help="Serve a stimare la frazione libera dalla concentrazione totale. "
+                                       "Se manca, il referto usa l'albumina di riferimento del modello e lo "
+                                       "dichiara. Attenzione all'unità: 3,5 g/dL sono 35 g/L.")
         cys, musc, ster = ui.campi_cistatina(_k)
         eg_sett = None
         if eta is not None and eta < 1:
@@ -234,6 +241,10 @@ def render():
         if empirica and gruppo != "—":
             bpg = gruppi_bp.get(gruppo, {})
             r_bp = bpg.get('R_men') if (sede == 'cns' and bpg.get('R_men') is not None) else bpg.get('R')
+            if r_bp is None and bpg.get('ecoff') is not None:
+                r_bp = bpg['ecoff']
+                st.caption(f"EUCAST non pubblica un breakpoint di MIC per questo gruppo: in empirica si usa "
+                           f"l'ECOFF {ui.n(bpg['ecoff'], 3)} mg/L, dichiarato come tale nel referto.")
             mic_def = float(r_bp) if r_bp is not None else None
             if sede == 'cns' and bpg.get('R_men') is not None:
                 st.caption(f"Sede SNC: applicato il breakpoint EUCAST per meningite (R > {ui.n(bpg['R_men'], 3)}).")
@@ -252,7 +263,7 @@ def render():
     # ---------------- Valutazione ----------------
     ui.passo("Passo 6")
     st.markdown("### Valutazione e proposta")
-    val = _valuta(tipo, regola, lv, mic, kp, sede, dose_die, BP, gruppo, fid, eta)
+    val = _valuta(tipo, regola, lv, mic, kp, sede, dose_die, BP, gruppo, fid, eta, alb)
     if val.get('errore'):
         st.info(val['errore'])
         return
@@ -305,7 +316,7 @@ def render():
                           disabled=not bib, help="Fonti delle regole applicate (ECPA, linee guida, EUCAST).")
     referto = _componi_referto(nome, etich, sede, patogeno, azione, regola, lv, modalita, dose_die, unita_dose,
                                carico, peso, eg, rrt, kp, val, mic, mic_le, empirica, commento, ricontrollo, pen_mol, eta,
-                               bibliografia=bib if con_bib else ())
+                               bibliografia=bib if con_bib else (), gruppo=gruppo, BP=BP)
     st.markdown("### Referto")
     st.code(referto, language='text', wrap_lines=True)
     st.download_button("Scarica il referto (.txt)", data=referto.encode('utf-8'),
@@ -320,6 +331,7 @@ def render():
             'data_val': datetime.now().strftime('%Y-%m-%d %H:%M'), 'farmaco': nome, 'id_farmaco': fid,
             'eta_giorni': gg, 'peso': peso, 'altezza': altezza, 'creatinina': crea, 'eg_sett': eg_sett,
             'cistatina': cys, 'muscolo_ridotto': bool(musc), 'glucocorticoidi': bool(ster),
+            'albumina': alb,
             'egfr_valore': eg['valore'] if eg else None, 'egfr_formula': eg.get('etichetta') if eg else None,
             'rrt': rrt, 'modalita': modalita, 'dose_die': dose_die, 'dose_somministrazione': dose_som,
             'intervallo_h': tau, 'infusione_h': tinf, 'carico': carico,
@@ -463,7 +475,7 @@ def _penetrazione(pen_mol, sede, eta, PEN):
     return float(kpd['typ']), info
 
 
-def _valuta(tipo, regola, lv, mic, kp, sede, dose_die, BP, gruppo, fid, eta=None):
+def _valuta(tipo, regola, lv, mic, kp, sede, dose_die, BP, gruppo, fid, eta=None, albumina=None):
     v = {'azione': 'MANTIENI', 'pct': 0, 'righe': [], 'tox': None}
     urinario = sede == 'urine'
     pediatrico = eta is not None and eta < 18
@@ -472,7 +484,14 @@ def _valuta(tipo, regola, lv, mic, kp, sede, dose_die, BP, gruppo, fid, eta=None
         if c is None or not mic:
             return {'errore': "Inserisci il livello e la MIC per la valutazione."}
         fu = regola.get('fu')
-        c_rif = c * fu if fu else c
+        if regola.get('fu_sat'):
+            # legame saturabile: la frazione libera non è una percentuale fissa (rules.LEGAME)
+            c_rif, fu, alb_usata, alb_assunta = rules.concentrazione_libera(c, albumina, regola['fu_sat'])
+            v.update(c_libera=c_rif, albumina=alb_usata, albumina_assunta=alb_assunta, legame=regola['fu_sat'])
+        else:
+            c_rif = c * fu if fu else c
+            if fu:
+                v['c_libera'] = c_rif
         v['fu'] = fu
         v['r_plasma'] = c_rif / mic
         if kp is not None:
@@ -677,6 +696,10 @@ def _mostra_valutazione(v, regola, regime=""):
         lab = {"auc": "AUC24/MIC", "fauc": "fAUC24/MIC", "amino": "Picco/MIC", "fq": "Cmax/MIC"}.get(
             regola['tipo'], "fC/MIC plasma (libera)" if v.get('fu') else "C/MIC plasma")
         voci.append({'k': lab, 'v': _fmt_ratio(v['r_plasma'])})
+    if v.get('c_libera') is not None and regola.get('fu_sat'):
+        voci.append({'k': "Concentrazione libera", 'v': ui.n(v['c_libera'], 2 if v['c_libera'] < 10 else 1),
+                     'u': "mg/L"})
+        voci.append({'k': "Frazione libera", 'v': ui.n(v['fu'] * 100, 0), 'u': "%"})
     if v.get('auc') is not None:
         voci.append({'k': "AUC24", 'v': ui.n(v['auc'], 0), 'u': "mg·h/L"})
     if v.get('c_sito') is not None:
@@ -769,7 +792,8 @@ TIPO_PROSA = {'Cmin (valle)': 'valle', 'Cmin': 'valle'}
 
 
 def _componi_referto(nome, etich, sede, patogeno, azione, regola, lv, modalita, dose_die, unita, carico, peso,
-                     eg, rrt, kp, v, mic, mic_le, empirica, commento, ricontrollo, pen_mol, eta, bibliografia=()):
+                     eg, rrt, kp, v, mic, mic_le, empirica, commento, ricontrollo, pen_mol, eta, bibliografia=(),
+                     gruppo="—", BP=None):
     pediatrico = eta is not None and eta < 18
     sede_txt = etich[sede] if sede != 'sistemico' else "Sistemica"
     titolo = " — ".join(x for x in (nome.upper(), sede_txt, patogeno or None, azione) if x)
@@ -804,6 +828,19 @@ def _componi_referto(nome, etich, sede, patogeno, azione, regola, lv, modalita, 
                      + (f"; {rrt}" if rrt != "Nessuna" else ""))
     elif rrt != "Nessuna":
         righe.append(f"- Depurazione extrarenale: {rrt}")
+    if v.get('legame'):
+        m = rules.LEGAME[v['legame']]
+        righe.append(f"- Albumina: {ui.n(v['albumina'], 1)} g/L"
+                     + (" — valore non disponibile, assunta l'albumina di riferimento del modello"
+                        if v.get('albumina_assunta') else ""))
+        righe.append(f"- Concentrazione libera stimata: {ui.n(v['c_libera'], 2 if v['c_libera'] < 10 else 1)} mg/L "
+                     f"(frazione libera {ui.n(v['fu'] * 100, 0)}%). Il laboratorio dosa la concentrazione totale; "
+                     f"la libera è calcolata con un legame proteico saturabile a un sito di legame, {m['txt']}. "
+                     f"La frazione libera non è una percentuale fissa: cresce con la concentrazione totale e "
+                     f"quando l'albumina scende.")
+    elif v.get('c_libera') is not None and v.get('fu'):
+        righe.append(f"- Concentrazione libera stimata: {ui.n(v['c_libera'], 2)} mg/L, con frazione libera "
+                     f"fissa al {ui.n(v['fu'] * 100, 0)}%")
     if v.get('c_sito') is not None and sede != 'sistemico':
         if sede == 'urine':
             righe.append(f"- Concentrazione nel sito di interesse (urine, indice urinario ×{ui.n(kp, 0)}): "
@@ -828,6 +865,11 @@ def _componi_referto(nome, etich, sede, patogeno, azione, regola, lv, modalita, 
         righe.append(f"- MIC del patogeno di interesse: {'≤' if mic_le else ''}{ui.n(mic, 3)} mg/L"
                      + (f" ({patogeno})" if patogeno else "")
                      + (" — terapia empirica, breakpoint EUCAST v16.1" if empirica else ""))
+        bpg = ((BP or {}).get('farmaci', {}).get(
+            next((k for k, r in rules.REGOLE.items() if r is regola), ''), {}) or {}).get(gruppo, {})
+        if empirica and bpg.get('ecoff') is not None and bpg.get('R') is None:
+            righe.append(f"  EUCAST non pubblica un breakpoint di MIC per questo gruppo: il valore usato è "
+                         f"l'ECOFF ({ui.n(bpg['ecoff'], 3)} mg/L). {bpg.get('nota', '')}".rstrip())
     righe += ["", "Commento:", "", commento.strip(), ""]
     if ricontrollo:
         righe.append(f"Ricontrolla dosaggio {ricontrollo}.")

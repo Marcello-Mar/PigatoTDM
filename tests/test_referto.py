@@ -573,3 +573,107 @@ def test_valori_assunti_dichiarati_nel_referto():
     # (scelta di Marcello), quindi non è più un valore assunto.
     assert rules.valori_assunti(R['colistin']) is None
     assert R['colistin']['tox'] == 2.42
+
+
+# ------------------------------- cefazolina, ceftriaxone e oxacillina (29/12/2026)
+def val_alb(fid, conc, mic, albumina=None, **kw):
+    return rp._valuta(R[fid]['tipo'], R[fid], {'conc': conc, 'tipo_livello': 'Cmin'}, mic,
+                      kw.get('kp'), kw.get('sede', 'sistemico'), 1000, None, kw.get('gruppo', '—'),
+                      fid, kw.get('eta'), albumina)
+
+
+def test_legame_saturabile_frazione_libera_non_fissa():
+    """
+    De Cock 2017 (cefazolina) e Coffey/Tang 2026 (ceftriaxone): un solo sito di legame.
+    La frazione libera cresce con la concentrazione totale e quando l'albumina scende:
+    è il motivo per cui non si può ricavare la libera dalla totale con una percentuale fissa.
+    """
+    cu40, fu40, alb, assunta = rules.concentrazione_libera(40, 39, 'cefazolina')
+    cu100, fu100, _, _ = rules.concentrazione_libera(100, 39, 'cefazolina')
+    assert (alb, assunta) == (39.0, False)
+    assert cu40 == pytest.approx(9.22, abs=0.05) and fu40 == pytest.approx(0.231, abs=0.003)
+    assert fu100 == pytest.approx(0.280, abs=0.003)          # sale con la concentrazione
+    assert rules.concentrazione_libera(40, 20, 'cefazolina')[1] > fu40     # sale se l'albumina scende
+    # la frazione libera della cefazolina nel bambino è molto più alta del 15-20% dell'adulto
+    assert fu40 > 0.20
+    # inverso: totale necessaria per una libera di 8 mg/L (4 x MIC 2)
+    assert rules.totale_per_libera(8, 39, 'cefazolina') == pytest.approx(35.2, abs=0.2)
+    assert rules.concentrazione_libera(rules.totale_per_libera(8, 25, 'cefazolina'), 25,
+                                       'cefazolina')[0] == pytest.approx(8, abs=0.01)
+
+
+def test_ceftriaxone_riproduce_le_turnier_2019():
+    """
+    Prova su un risultato pubblicato (Le Turnier 2019, tab. 1): sull'intera coorte la valle
+    totale mediana era 52,60 mg/L e la libera mediana 3,30 mg/L.
+    Il modello, con albumina normale, dà 3,24 mg/L: scarto −1,8%.
+    Nel sottogruppo con neurotossicità (totale 70,00, libera 13,32) il modello dà 4,60 mg/L,
+    cioè un terzo dell'osservato: quei pazienti avevano insufficienza renale e albumina bassa,
+    che l'articolo non riporta. Lo scarto resta dichiarato qui, non corretto nel codice.
+    """
+    assert rules.concentrazione_libera(52.60, 45, 'ceftriaxone')[0] == pytest.approx(3.30, rel=0.03)
+    assert rules.concentrazione_libera(70.00, 45, 'ceftriaxone')[0] == pytest.approx(4.60, abs=0.1)
+    # con albumina 20 g/L il modello si avvicina al sottogruppo, ma resta sotto
+    assert 8 < rules.concentrazione_libera(70.00, 20, 'ceftriaxone')[0] < 13.32
+
+
+def test_cefazolina_fasce_sul_target_della_fonte():
+    """Guilhaumou 2019: libera ≥ 4 × MIC, MIC di riferimento 2 (ECOFF di S. aureus)."""
+    v = val_alb('cefazolin', 40.0, 2, albumina=39)
+    assert v['r_plasma'] == pytest.approx(4.6, abs=0.1) and v['azione'] == 'MANTIENI'
+    assert v['c_libera'] == pytest.approx(9.22, abs=0.05) and v['legame'] == 'cefazolina'
+    assert val_alb('cefazolin', 20.0, 2, albumina=39)['azione'] == 'AUMENTA'
+    assert val_alb('cefazolin', 80.0, 2, albumina=39)['azione'] == 'RIDUCI'
+
+
+def test_cefazolina_e_ceftriaxone_soglia_100_sulla_totale():
+    """Le soglie sono sulla concentrazione TOTALE, il rapporto con la MIC sulla libera."""
+    v = val_alb('cefazolin', 110.0, 2, albumina=39)
+    assert v['tox'] and v['azione'] == 'RIDUCI' and '110' in v['tox']
+    assert not val_alb('cefazolin', 95.0, 2, albumina=39)['tox']
+    assert val_alb('ceftriaxone', 110.0, 0.5, albumina=45)['tox']
+    for fid in ('cefazolin', 'ceftriaxone'):
+        assert R[fid]['tox_debole'] and rules.valori_assunti(R[fid])
+        assert 'evidenza limitata' in rules.soglia_tox(R[fid], False)[0]
+
+
+def test_oxacillina_frazione_fissa_dichiarata_e_nessuna_soglia():
+    v = val_alb('oxacillin', 30.0, 0.5)
+    assert v['fu'] == 0.10 and v['c_libera'] == pytest.approx(3.0) and not v.get('legame')
+    assert v['r_plasma'] == pytest.approx(6.0) and v['azione'] == 'MANTIENI'
+    txt, nota = rules.soglia_tox(R['oxacillin'], False)
+    assert 'nessuna soglia' in txt and 'transaminasi' in txt
+    assert 'Neuville 2017' in nota and 'Maraqa 2002' in nota
+    assert '10%' in rules.valori_assunti(R['oxacillin']) and 'cloxacillina' in rules.valori_assunti(R['oxacillin'])
+
+
+def test_albumina_mancante_usa_il_riferimento_e_lo_dichiara():
+    v = val_alb('ceftriaxone', 50.0, 0.5, albumina=None)
+    assert v['albumina_assunta'] and v['albumina'] == 45.0
+    r = rp._componi_referto('Ceftriaxone', {}, 'sistemico', '', v['azione'], R['ceftriaxone'],
+                            {'registro': [], 'tipo_livello': 'Cmin'}, 'Intermittente', 2000, 'mg', False,
+                            20, None, 'Nessuna', None, v, 0.5, False, False, 'commento', '', None, 8)
+    assert "assunta l'albumina di riferimento" in r
+    assert 'Concentrazione libera stimata' in r and 'legame proteico saturabile' in r
+    assert 'Soglia di tossicità' in r
+
+
+def test_ecoff_dove_eucast_non_da_il_breakpoint():
+    """
+    EUCAST v16.1 non pubblica breakpoint di MIC per gli stafilococchi con queste tre molecole:
+    la sensibilità si deduce dalla cefoxitina. In empirica il referto usa l'ECOFF e lo dichiara.
+    """
+    bp = json.loads((RADICE / 'pigato_bayes' / 'data' / 'breakpoints.json').read_text(encoding='utf-8'))
+    for fid, ecoff in (('cefazolin', 2.0), ('ceftriaxone', 0.5), ('oxacillin', 0.5)):
+        g = bp['farmaci'][fid]['s_aureus']
+        assert g['R'] is None and g['S'] is None and g['ecoff'] == ecoff
+        assert 'cefoxitina' in g['nota']
+        assert R[fid]['ecoff'] == ecoff
+    # ceftriaxone: le voci numeriche coincidono con la v16.1
+    assert bp['farmaci']['ceftriaxone']['enterobacterales'] == {'S': 1, 'R': 2, 'R_men': 1,
+                                                                'nota': 'Meningite: S ≤ 1, R > 1.'}
+    assert bp['farmaci']['ceftriaxone']['h_influenzae'] == {'S': 0.125, 'R': 0.125}
+    assert bp['farmaci']['ceftriaxone']['s_pneumoniae']['R_men'] == 0.5
+    # cefazolina: solo vie urinarie, nessuna categoria S
+    cz = bp['farmaci']['cefazolin']['enterobacterales']
+    assert (cz['S'], cz['R']) == (0.001, 4) and 'origine urinaria' in cz['nota']
