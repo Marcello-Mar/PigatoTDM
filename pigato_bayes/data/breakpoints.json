@@ -1,6 +1,6 @@
 {
  "fonte": "EUCAST Clinical Breakpoint Tables v16.1, valide dal 24/06/2026 (foglio xlsx ufficiale, letto il 26/10/2026)",
- "nota": "S = breakpoint di sensibilità (S ≤); R = breakpoint di resistenza (R >). S nullo = nessuna categoria S (EUCAST 0,001: solo 'I'). Valori tra parentesi in EUCAST = breakpoint con nota d'uso limitato. In terapia empirica l'app propone come MIC di riferimento il valore R (massima MIC ancora S o I), modificabile. R_men = breakpoint di resistenza per meningite, usato quando la sede è SNC.",
+ "nota": "S = breakpoint di sensibilità (S ≤); R = breakpoint di resistenza (R >). S nullo = nessuna categoria S (EUCAST 0,001: solo 'I'). Valori tra parentesi in EUCAST = breakpoint con nota d'uso limitato. In terapia empirica l'app propone come MIC di riferimento il valore R (massima MIC ancora S o I), modificabile. R_men = breakpoint di resistenza per meningite, usato quando la sede è SNC. ATU = Area of Technical Uncertainty (MIC): la categorizzazione è dubbia a quel valore. I breakpoint PK/PD non specie-correlati non sono riportati: EUCAST li ha tolti dalle tabelle cliniche (ultima versione pubblicata v14.0, 2024-01-01) e avverte di non usarli al posto dei breakpoint clinici di specie quando questi mancano.",
  "gruppi": {
   "enterobacterales": "Enterobacterales",
   "p_aeruginosa": "Pseudomonas aeruginosa",
@@ -12,8 +12,7 @@
   "strep_abcg": "Streptococchi gruppi A, B, C, G",
   "s_pneumoniae": "Streptococcus pneumoniae",
   "viridans": "Streptococchi viridanti",
-  "h_influenzae": "Haemophilus influenzae",
-  "pkpd": "Breakpoint PK/PD (non specie-correlati)"
+  "h_influenzae": "Haemophilus influenzae"
  },
  "farmaci": {
   "piperacillin-tazobactam": {
@@ -34,10 +33,6 @@
    "h_influenzae": {
     "S": 0.25,
     "R": 0.25
-   },
-   "pkpd": {
-    "S": 8,
-    "R": 16
    }
   },
   "meropenem": {
@@ -74,10 +69,6 @@
     "R": 2,
     "nota": "meningite: S ≤0,25, R >0,25",
     "R_men": 0.25
-   },
-   "pkpd": {
-    "S": 2,
-    "R": 8
    }
   },
   "ceftazidime": {
@@ -87,10 +78,6 @@
    },
    "p_aeruginosa": {
     "S": null,
-    "R": 8
-   },
-   "pkpd": {
-    "S": 4,
     "R": 8
    }
   },
@@ -114,10 +101,6 @@
    "h_influenzae": {
     "S": 0.25,
     "R": 0.25
-   },
-   "pkpd": {
-    "S": 4,
-    "R": 8
    }
   },
   "ampicillin": {
@@ -143,10 +126,6 @@
    "h_influenzae": {
     "S": 1,
     "R": 1
-   },
-   "pkpd": {
-    "S": 2,
-    "R": 8
    }
   },
   "ampicillin-sulbactam": {
@@ -157,10 +136,6 @@
    "h_influenzae": {
     "S": 1,
     "R": 1
-   },
-   "pkpd": {
-    "S": 2,
-    "R": 8
    },
    "acinetobacter": {
     "S": null,
@@ -176,10 +151,6 @@
    "p_aeruginosa": {
     "S": 8,
     "R": 8
-   },
-   "pkpd": {
-    "S": 8,
-    "R": 8
    }
   },
   "meropenem-vaborbactam": {
@@ -188,10 +159,6 @@
     "R": 8
    },
    "p_aeruginosa": {
-    "S": 8,
-    "R": 8
-   },
-   "pkpd": {
     "S": 8,
     "R": 8
    }
@@ -204,10 +171,6 @@
    "p_aeruginosa": {
     "S": 2,
     "R": 2
-   },
-   "pkpd": {
-    "S": 2,
-    "R": 2
    }
   },
   "ceftobiprole": {
@@ -217,15 +180,12 @@
    },
    "s_aureus": {
     "S": 2,
-    "R": 2
+    "R": 2,
+    "ATU": 2
    },
    "s_pneumoniae": {
     "S": 0.5,
     "R": 0.5
-   },
-   "pkpd": {
-    "S": 4,
-    "R": 4
    }
   },
   "ceftaroline": {
@@ -236,7 +196,8 @@
    "s_aureus": {
     "S": 1,
     "R": 2,
-    "nota": "polmonite: S ≤1, R >1"
+    "nota": "polmonite: S ≤1, R >1",
+    "ATU": 1
    },
    "s_pneumoniae": {
     "S": 0.25,
@@ -245,10 +206,6 @@
    "h_influenzae": {
     "S": 0.03,
     "R": 0.03
-   },
-   "pkpd": {
-    "S": 0.5,
-    "R": 0.5
    }
   },
   "ceftolozane-tazobactam": {
@@ -264,10 +221,6 @@
     "S": 0.5,
     "R": 0.5,
     "nota": "solo polmonite"
-   },
-   "pkpd": {
-    "S": 4,
-    "R": 4
    }
   },
   "avibactam-aztreonam": {
@@ -294,10 +247,6 @@
     "R": 2
    },
    "s_pneumoniae": {
-    "S": 2,
-    "R": 2
-   },
-   "pkpd": {
     "S": 2,
     "R": 2
    }
@@ -335,9 +284,10 @@
     "S": 0.06,
     "R": 0.06
    },
-   "pkpd": {
-    "S": 0.5,
-    "R": 1
+   "enterococcus": {
+    "S": 4,
+    "R": 4,
+    "nota": "solo cistite non complicata: EUCAST non dà breakpoint per le infezioni sistemiche da enterococco"
    }
   },
   "ciprofloxacin": {
@@ -345,7 +295,8 @@
     "S": 0.25,
     "R": 0.5,
     "nota": "meningite: S ≤0,125; Salmonella: S ≤0,06",
-    "R_men": 0.125
+    "R_men": 0.125,
+    "ATU": 0.5
    },
    "p_aeruginosa": {
     "S": null,
@@ -364,9 +315,15 @@
     "S": 0.03,
     "R": 0.03
    },
-   "pkpd": {
-    "S": 0.25,
-    "R": 0.5
+   "cons": {
+    "S": null,
+    "R": 2,
+    "nota": "breakpoint tra parentesi (basato su ECOFF: evitare di riportare S o I, vedi nota 12 EUCAST)"
+   },
+   "enterococcus": {
+    "S": 4,
+    "R": 4,
+    "nota": "solo cistite non complicata: EUCAST non dà breakpoint per le infezioni sistemiche da enterococco"
    }
   },
   "fosfomycin": {
@@ -393,10 +350,6 @@
     "S": 0.125,
     "R": 0.125,
     "nota": "solo gruppo S. anginosus"
-   },
-   "pkpd": {
-    "S": 0.25,
-    "R": 0.25
    }
   },
   "vancomycin": {
@@ -473,11 +426,13 @@
    },
    "s_aureus": {
     "S": 2,
-    "R": 2
+    "R": 2,
+    "nota": "breakpoint tra parentesi (basato su ECOFF: evitare di riportare S o I, vedi nota 12 EUCAST)"
    },
-   "pkpd": {
-    "S": 0.5,
-    "R": 0.5
+   "cons": {
+    "S": 2,
+    "R": 2,
+    "nota": "breakpoint tra parentesi (basato su ECOFF: evitare di riportare S o I, vedi nota 12 EUCAST)"
    }
   },
   "amikacin": {
@@ -496,11 +451,13 @@
    },
    "s_aureus": {
     "S": 16,
-    "R": 16
+    "R": 16,
+    "nota": "breakpoint tra parentesi (basato su ECOFF: evitare di riportare S o I, vedi nota 12 EUCAST)"
    },
-   "pkpd": {
-    "S": 1,
-    "R": 1
+   "cons": {
+    "S": 16,
+    "R": 16,
+    "nota": "breakpoint tra parentesi (basato su ECOFF: evitare di riportare S o I, vedi nota 12 EUCAST)"
    }
   },
   "tobramycin": {
@@ -519,25 +476,30 @@
    },
    "s_aureus": {
     "S": 2,
-    "R": 2
+    "R": 2,
+    "nota": "breakpoint tra parentesi (basato su ECOFF: evitare di riportare S o I, vedi nota 12 EUCAST)"
    },
-   "pkpd": {
-    "S": 0.5,
-    "R": 0.5
+   "cons": {
+    "S": 2,
+    "R": 2,
+    "nota": "breakpoint tra parentesi (basato su ECOFF: evitare di riportare S o I, vedi nota 12 EUCAST)"
    }
   },
   "colistin": {
    "enterobacterales": {
     "S": 2,
-    "R": 2
+    "R": 2,
+    "nota": "breakpoint tra parentesi (basato su ECOFF: evitare di riportare S o I, vedi nota 12 EUCAST)"
    },
    "p_aeruginosa": {
     "S": 4,
-    "R": 4
+    "R": 4,
+    "nota": "breakpoint tra parentesi (basato su ECOFF: evitare di riportare S o I, vedi nota 12 EUCAST)"
    },
    "acinetobacter": {
     "S": 2,
-    "R": 2
+    "R": 2,
+    "nota": "breakpoint tra parentesi (basato su ECOFF: evitare di riportare S o I, vedi nota 12 EUCAST)"
    }
   },
   "sulfamethoxazole-trimethoprim": {

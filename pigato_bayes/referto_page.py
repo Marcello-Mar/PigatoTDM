@@ -237,8 +237,10 @@ def render():
             mic_def = float(r_bp) if r_bp is not None else None
             if sede == 'cns' and bpg.get('R_men') is not None:
                 st.caption(f"Sede SNC: applicato il breakpoint EUCAST per meningite (R > {ui.n(bpg['R_men'], 3)}).")
-            st.caption(f"EUCAST v16.1, {BP['gruppi'][gruppo]}: S ≤ {ui.n(bpg.get('S'), 3) if bpg.get('S') else '— (solo I)'}"
+            st.caption(f"EUCAST v16.1, {BP['gruppi'][gruppo]}"
+                       + f": S ≤ {ui.n(bpg.get('S'), 3) if bpg.get('S') else '— (solo I)'}"
                        f", R > {ui.n(bpg.get('R'), 3) if bpg.get('R') else 'N/D'}"
+                       + (f", ATU {ui.n(bpg['ATU'], 3)}" if bpg.get('ATU') else "")
                        + (f". {bpg['nota']}" if bpg.get('nota') else "")
                        + ". In empirica si usa la massima MIC ancora S/I.")
         mic = d.number_input("MIC (mg/L)", 0.0005, 512.0, value=mic_def, step=0.001, format="%.4f",
