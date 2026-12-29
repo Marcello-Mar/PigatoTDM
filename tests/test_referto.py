@@ -573,3 +573,24 @@ def test_valori_assunti_dichiarati_nel_referto():
     # (scelta di Marcello), quindi non è più un valore assunto.
     assert rules.valori_assunti(R['colistin']) is None
     assert R['colistin']['tox'] == 2.42
+
+
+def _harness_scelta(radice, modulo):
+    import importlib
+    import sys
+    sys.path.insert(0, radice)
+    importlib.import_module(f'pigato_bayes.{modulo}').render()
+
+
+@pytest.mark.parametrize('modulo, bottone', [('bayes_page', "Seleziona daptomicina"),
+                                             ('referto_page', "Inizia la consulenza")])
+def test_barra_laterale_spiega_la_scelta(modulo, bottone):
+    """Prima della scelta la barra dice come arrivare allo storico; dopo, la riga lascia il posto ai comandi."""
+    from streamlit.testing.v1 import AppTest
+    at = AppTest.from_function(_harness_scelta, args=(str(RADICE), modulo), default_timeout=60).run()
+    assert any("per caricare uno storico" in x.value for x in at.sidebar.info)
+    [b for b in at.button if b.label == bottone][0].click()
+    at.run()
+    assert not at.exception
+    assert not any("per caricare uno storico" in x.value for x in at.sidebar.info)
+    assert at.sidebar.text_input
