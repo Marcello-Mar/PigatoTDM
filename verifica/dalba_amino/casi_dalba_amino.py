@@ -85,6 +85,10 @@ AMINO = [  # id, descr, farmaco, modello, sesso, gg, peso, altezza, crea, eg_set
      regime(1, 0, 260, 0.5), liv((10.0, 6.0))),
     ('A15', 'Llanos-Paez genta q8h, 3 dosi, 3 livelli', GE, LP, 'Femmina', 2557, 22, 120, 0.4, None, None,
      regime(3, 8, 55, 0.5), liv((1.0, 5.5), (16.5, 6.0), (23.9, 0.6))),
+    ('A16', 'Llanos-Paez genta, lattante 1 anno 10 kg 75 cm, creatinina 0,20 mg/dL (18 umol/L, '
+     'sotto la soglia di 30 oltre la quale gli autori usano la creatinina attesa)', GE, LP,
+     'Maschio', 365, 10, 75, 0.20, None, None,
+     regime(2, 24, 50, 0.5), liv((10.0, 1.2),)),
 ]
 
 

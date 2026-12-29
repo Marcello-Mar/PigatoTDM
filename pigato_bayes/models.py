@@ -193,8 +193,25 @@ def prior_dapto(sesso, gg, peso, crea, crrt, Sc, Qef, dialisi, egfr=None, altezz
         tetto = IRC_TETTO.get(dialisi)
         if tetto is not None:
             eg = tetto if eg is None else min(eg, tetto)
-        eg_att = renal.egfr_atteso_eta(gg, eg_sett)
-        if in_dialisi:
+        eg_att = renal.egfr_atteso_eta(gg, eg_sett, peso, altezza, sesso)
+        if eg_att is None and (in_dialisi or tetto is not None):
+            # In dialisi o con una fascia dichiarata a mano la riduzione va applicata comunque:
+            # senza altezza si usa la scala non indicizzata di Rhodin, che è più alta e quindi
+            # taglia la clearance un po' più del dovuto. Saltare la correzione qui darebbe una
+            # clearance tripla in un bambino in emodialisi.
+            eg_att = renal.gfr_maturo_70kg(gg, eg_sett)
+            note.append("Altezza o sesso mancanti: l'eGFR atteso per l'età non è calcolabile su "
+                        "superficie corporea, quindi la correzione usa la scala per 70 kg di peso "
+                        "(Rhodin 2009) e riduce la clearance un po' più del dovuto. "
+                        "Inserire l'altezza per la stima corretta.")
+        elif eg_att is None:
+            note.append("Altezza mancante: non si può indicizzare per superficie corporea l'eGFR "
+                        "fisiologico atteso per l'età (Rhodin 2009 lo standardizza per 70 kg di peso), "
+                        "quindi la correzione per la funzione renale non è stata applicata. "
+                        "Inserire l'altezza per ottenerla.")
+        if eg_att is None:
+            pass
+        elif in_dialisi:
             # sotto i 12 anni il modello di Lim non si applica: resta il fattore della dialisi
             f = fattore_renale_dapto(0, eg_att, dialisi=True)
             CL *= f
@@ -204,6 +221,10 @@ def prior_dapto(sesso, gg, peso, crea, crrt, Sc, Qef, dialisi, egfr=None, altezz
         elif eg is not None and eg < eg_att:
             f = fattore_renale_dapto(eg, eg_att)
             CL *= f
+            if gg < 1096:
+                note.append("Sotto i 3 anni il riferimento renale per l'età poggia sulla massa magra "
+                            "di Al-Sallami, costruita su dati da 3 a 29 anni: in questa fascia è "
+                            "un'estrapolazione.")
             note.append(f"Funzione renale: CL × {f:.2f} (eGFR {eg:.0f} contro {eg_att:.0f} "
                         f"mL/min/1,73 m² attesi all'età; Dvorchik 2004, popPK adulto per analogia)."
                         + (f" Fascia dichiarata \"{dialisi}\": usato il tetto di {tetto:.0f}."
@@ -292,15 +313,34 @@ def prior_cipro(sesso, gg, peso, crea, crrt, Sc, Qef, altezza=None, egfr=None, m
         h = HIRT
         errore = h.get('errore', 'log')
         fw = peso / 20.0
-        eg = egfr if egfr else h['egfr_ref']
+        # Hirt calcola l'eGFR con la formula di Schwartz del 1976 (k 0,55), non con quella
+        # rivista del 2009 (k 0,413) che l'app usa altrove: passare al modello la stima rivista
+        # abbassa l'eGFR del 25% e la clearance tipica del 9% ((0,413/0,55)^0,337).
+        eg_schwartz = renal.schwartz_1976(altezza, crea)
+        eg = eg_schwartz or egfr or h['egfr_ref']
         CL = h['CL'] * fw ** 0.75 * (eg / h['egfr_ref']) ** h['egfr_exp'] * (max(eta, 0.01) / h['age_ref']) ** h['age_exp']
         par = {'CL': CL, 'V1': h['Vc'] * fw, 'Q': h['Q'] * fw ** 0.75, 'V2': h['Vp'] * fw}
         om = dict(h['omega'])
         sp, sa = h['sigma_prop'], 0.0
         nome = (f"Hirt D, et al. Eur J Clin Pharmacol 2021;77:1687-1695 [0,01–17,8 anni; "
                 f"eGFR {eg:.0f} mL/min/1,73 m²]")
-        if not egfr:
-            note.append("eGFR non disponibile: usato il valore di riferimento del modello (199).")
+        if eg_schwartz:
+            note.append("eGFR ricalcolato con la formula di Schwartz del 1976 (0,55 × altezza/creatinina, "
+                        f"{eg:.0f} mL/min/1,73 m²), quella citata da Hirt: il modello è costruito su quella "
+                        "scala. La costante 0,55 è assunta per tutte le età, perché l'articolo non dice "
+                        "quale valore abbia usato per lattanti e adolescenti: sotto l'anno la "
+                        "letteratura su quella formula dà 0,45, che abbasserebbe l'eGFR del 18% "
+                        "e la clearance tipica di circa il 6%.")
+        elif egfr:
+            note.append("Altezza o creatinina mancanti: usato l'eGFR calcolato dall'app, che viene da una "
+                        "formula diversa da quella di Hirt (Schwartz 1976). Assunzione dichiarata.")
+        else:
+            note.append("eGFR non disponibile: usato il valore di riferimento del modello (199), che è "
+                        "l'eGFR mediano della sua popolazione, non un valore normale.")
+        if eg < 60:
+            note.append("Nella coorte di Hirt solo 4 bambini avevano un eGFR sotto 60 mL/min/1,73 m² e gli "
+                        "autori dichiarano di non poter stimare l'effetto dell'insufficienza renale: sotto "
+                        "quel valore la clearance è un'estrapolazione.")
         note.append("Variabilità individuale stimata solo su CL, come nel modello pubblicato.")
         if eta > 18:
             fuori = True
@@ -343,6 +383,9 @@ def prior_cipro(sesso, gg, peso, crea, crrt, Sc, Qef, altezza=None, egfr=None, m
                         f"modello non va usato nell'insufficienza renale moderata o grave.")
             if egfr < 60:
                 fuori = True
+                note.append("eGFR sotto 60 mL/min/1,73 m²: gli autori escludono esplicitamente "
+                            "l'uso del modello nell'insufficienza renale moderata o grave, quindi "
+                            "la stima va considerata fuori dal campo di validità.")
         om = dict(r['omega'])
         sp, sa = r['sigma_prop'], r['sigma_add']
         nome = "Rajagopalan P, Gastonguay MR. J Clin Pharmacol 2003;43:698-710 [0,27–16,9 anni]"
@@ -492,10 +535,19 @@ def _llanos_paez(gg, peso, altezza, crea, sesso, eg_sett):
     gfrmat = (ffm / 70.0) ** 0.75 * pma ** 3.33 / (55.4 ** 3.33 + pma ** 3.33) * 112.0
     scr_att = renal.creatinina_attesa_umol(eta, sesso)
     scr = crea * renal.MGDL_TO_UMOL
+    # Regola degli autori (Tabella 2 e nota, PDF letto il 28/12/2026): una creatinina misurata
+    # sotto 30 µmol/L (0,34 mg/dL) viene sostituita con quella attesa per età e sesso, perché
+    # sotto quel valore il dosaggio non è attendibile e il rapporto gonfierebbe la clearance.
+    scr_sostituita = scr < 30.0
+    if scr_sostituita:
+        scr = scr_att
     CL = 5.77 * (gfrmat / 100.0) * (scr_att / scr) ** 0.55
     par = {'CL': CL, 'V1': 21.6 * ffm / 70.0, 'Q': 0.62 * (ffm / 70.0) ** 0.75, 'V2': 13.8 * ffm / 70.0}
     info = (f"FFM {ffm:.1f} kg (Al-Sallami); PMA {pma:.0f} sett.; GFR maturativo {gfrmat:.0f} mL/min; "
-            f"creatinina attesa {scr_att:.0f} µmol/L vs misurata {scr:.0f} µmol/L")
+            f"creatinina attesa {scr_att:.0f} µmol/L vs misurata {crea * renal.MGDL_TO_UMOL:.0f} µmol/L")
+    if scr_sostituita:
+        info += ("; creatinina misurata sotto 30 µmol/L, sostituita con quella attesa per età e "
+                 "sesso come fanno gli autori del modello")
     om = {'CL': omega_da_cv((16.0 ** 2 + 20.7 ** 2) ** 0.5), 'V1': omega_da_cv(21.5), 'V2': omega_da_cv(62.4)}
     return par, om, info
 
@@ -602,11 +654,40 @@ Revisione completa dei modelli sulle fonti (28/12/2026)
   piccoli, Abdel-Rahman non lo trova fra 2 e 17 anni.
 - Lim 2021: gli autori osservano l'assenza di correlazione fra volume e peso in un paziente
   obeso, quindi la scalatura lineare su 40 kg può sottostimare il Cmax: dichiarato nel referto.
-- Da chiarire: le fonti primarie dei volumi pediatrici della daptomicina, cioè Bradley JS,
-  et al. Pediatr Infect Dis J 2014;33:936-939 e Abdel-Rahman SM, et al. Pediatr Infect Dis J
-  2008;27:330-334, non presenti nella raccolta; V e residuo di Wei 2020 (assunti);
-  residuo di Alhadab 2018 (il paper stampa 2,28% CV, probabile refuso: resta assunto
-  25% + 0,5 mg/L).
+- Riferimento renale della daptomicina (28/12/2026, Tabella 2 del PDF di Rhodin 2009): l'articolo
+  pubblica tre serie di parametri, una per descrittore di taglia, e la 112 / 55,4 / 3,33 che
+  l'app usava è quella empirica, con esponente 0,632 sulla MASSA MAGRA, mentre veniva applicata
+  al peso totale con esponente 3/4. Le altre due sono la teorica (121 mL/min, TM50 47,7, Hill
+  3,40, esponente 0,75 sulla massa grassa normale, preferita dagli autori) e quella per
+  superficie corporea (101, 52,7, 3,30). Qui si usa la serie empirica con la FFM di Al-Sallami,
+  perché è completamente specificata: la teorica richiede la massa grassa normale, di cui
+  l'articolo non dà la frazione di grasso. È anche la serie che Llanos-Paez usa per la
+  gentamicina. Corretta anche l'unità, perché Rhodin standardizza per 70 kg e non per 1,73 m²:
+  il riferimento viene indicizzato (× 1,73/BSA di Mosteller). Senza altezza o sesso la
+  correzione continua da eGFR non si applica più e il referto lo dichiara, mentre in dialisi o
+  con una fascia di insufficienza renale dichiarata a mano la riduzione resta, con la scala per
+  70 kg, che taglia un po' più del dovuto (saltarla darebbe una clearance tripla in un bambino in
+  emodialisi). Valori del riferimento: 31,8 mL/min/1,73 m² nel neonato a termine da 3,5 kg, 69,7
+  a 6 mesi, 89,3 a 1 anno, 92,8 nell'adulto.
+- Gentamicina, Llanos-Paez 2017 (28/12/2026, Tabella 2 e nota del PDF): parametri, FFM di
+  Al-Sallami, esponente 0,75 su FFM nella funzione di maturazione, divisione per 100 e esponente
+  0,55 sulla creatinina coincidono con l'articolo, e TM50, Hill e GFR maturo sono fissati dagli
+  autori su Rhodin, non stimati. Mancava la loro regola sulla creatinina: una misurata sotto
+  30 µmol/L (0,34 mg/dL) viene sostituita con quella attesa per età e sesso. Senza quella regola
+  la clearance del lattante con creatinina molto bassa usciva gonfiata (+11% a 18 µmol/L, di più
+  sotto). Caso di verifica A16 aggiunto per questa regola.
+- Ciprofloxacina, eGFR del modello di Hirt (28/12/2026, PDF): gli autori calcolano l'eGFR con la
+  formula di Schwartz del 1976 (voce 13 della bibliografia; k non riportato), non con quella
+  rivista del 2009 che l'app usa altrove. Con la rivista (k 0,413) l'eGFR esce il 25% più basso
+  e la clearance tipica il 9% più bassa ((0,413/0,55)^0,337), con un'AUC prevista il 10% più
+  alta. Il ramo Hirt ricalcola ora l'eGFR con 0,55 × altezza/creatinina e lo dichiara; la k
+  0,55 per tutte le età è un'assunzione. Il 199 della Tabella 2 è l'eGFR mediano della coorte
+  (campo 24–1041), non un valore normale: non va sostituito con 120. Sotto 60 mL/min/1,73 m² il
+  modello è un'estrapolazione dichiarata (nella coorte solo 4 bambini).
+- Restano assunti, perché le fonti non li danno: errore residuo della daptomicina pediatrica
+  (0,12) e omega del volume (0,25); errore residuo di Forrest 1993 (0,15); scalatura lineare
+  sul peso di Lim 2021; residuo di Alhadab 2018 (il paper stampa 2,28% CV, probabile refuso
+  di 22,8%: resta assunto 25% + 0,5 mg/L). Tutti dichiarati nelle note del referto.
 - Daptomicina sotto i 4 mesi (28/12/2026): dati osservati di Cohen-Wolkowiez 2012 (20 lattanti
   sotto i 120 giorni, EG 23–40 settimane, dose singola 6 mg/kg, analisi non compartimentale:
   CL 21 mL/h/kg, V 0,21 L/kg, t1/2 6,2 h) al posto dell'estrapolazione dalla banda 3–6 mesi di
@@ -629,8 +710,8 @@ Verifica dei parametri sulle fonti primarie (26/10/2026)
 - Ye 2022: fattori renali = rapporti di AUC della Tabella 4 (PMC9424659).
 - Wei 2020, bande <2 anni: coerenti con Bradley 2014 (CL = dose/AUC).
 - Soraluce 2018: Tabella 3 verificata sul PDF (θ renale 0,367; bootstrap 0,366).
-- Wei 2020: Tabella 1 verificata sul PDF (CL per fascia). Il paper non riporta volumi:
-  V 0,17 L/kg (<1 anno) e 0,11 L/kg (≥1 anno) restano valori assunti dalle versioni precedenti.
+- Wei 2020: Tabella 1 verificata sul PDF (CL per fascia). Il paper non riporta volumi
+  (superato il 28/12/2026: ora si usa il Vss delle due fonti primarie, vedi sopra).
 - Hirt 2021: Tabella 2 verificata sul PDF; modello pediatrico di default per la ciprofloxacina.
 - Cojutti 2021: CL 0,106, V1 17,4, Q 0,103, V2 15,1; IIV 36/44/130/62%; residuo 18%.
 - Baiardi 2025: CL 0,0273, V1 3,6, Q 0,0225, V2 6,4; IIV 22/17,3/55,9/30,1%; b 0,144.
@@ -639,8 +720,10 @@ Verifica dei parametri sulle fonti primarie (26/10/2026)
   Il motore a 3 compartimenti è stato confrontato con l'integrazione numerica delle equazioni
   differenziali (scarto massimo 1,5e-9) e le emivite derivate (1,2 h; 5,1 e 34,9 giorni)
   coincidono con quelle della tabella 2. Il v1 a 2 compartimenti resta nei test di regressione.
-- Forrest 1993: Tabella 2 e equazione di CLT (PMC187899).
-- Rajagopalan 2003: modello strutturale dall'abstract; IIV per parametro da completare.
+- Forrest 1993: Tabella 2 e equazione di CLT (PMC187899). Vp e scala dell'errore residuo
+  rivisti il 28/12/2026 sul PDF, vedi sopra.
+- Rajagopalan 2003: modello strutturale dall'abstract; IIV per parametro da completare
+  (superato il 28/12/2026: Tabella II letta sul PDF, vedi sopra).
 - Llanos-Paez 2017, Alhadab 2018, Hennig 2008: tabelle dei paper (PMC5527572,
   PMC5913936, PMC2291370).
 - Dalbavancina, breakpoint EUCAST v16.1 Staphylococcus spp.: S ≤0,25 mg/L.

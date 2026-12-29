@@ -17,6 +17,7 @@
   "modello": "Hirt D, et al. Eur J Clin Pharmacol 2021;77:1687-1695 [0,01–17,8 anni; eGFR 80 mL/min/1,73 m²]",
   "fuori_range": false,
   "note": [
+   "Altezza o creatinina mancanti: usato l'eGFR calcolato dall'app, che viene da una formula diversa da quella di Hirt (Schwartz 1976). Assunzione dichiarata.",
    "Variabilità individuale stimata solo su CL, come nel modello pubblicato."
   ],
   "prior": {
@@ -335,6 +336,7 @@
   "modello": "Hirt D, et al. Eur J Clin Pharmacol 2021;77:1687-1695 [0,01–17,8 anni; eGFR 150 mL/min/1,73 m²]",
   "fuori_range": false,
   "note": [
+   "Altezza o creatinina mancanti: usato l'eGFR calcolato dall'app, che viene da una formula diversa da quella di Hirt (Schwartz 1976). Assunzione dichiarata.",
    "Variabilità individuale stimata solo su CL, come nel modello pubblicato."
   ],
   "prior": {
@@ -652,7 +654,7 @@
   "modello": "Hirt D, et al. Eur J Clin Pharmacol 2021;77:1687-1695 [0,01–17,8 anni; eGFR 199 mL/min/1,73 m²]",
   "fuori_range": false,
   "note": [
-   "eGFR non disponibile: usato il valore di riferimento del modello (199).",
+   "eGFR non disponibile: usato il valore di riferimento del modello (199), che è l'eGFR mediano della sua popolazione, non un valore normale.",
    "Variabilità individuale stimata solo su CL, come nel modello pubblicato."
   ],
   "prior": {
@@ -960,6 +962,7 @@
   "modello": "Hirt D, et al. Eur J Clin Pharmacol 2021;77:1687-1695 [0,01–17,8 anni; eGFR 60 mL/min/1,73 m²]",
   "fuori_range": false,
   "note": [
+   "Altezza o creatinina mancanti: usato l'eGFR calcolato dall'app, che viene da una formula diversa da quella di Hirt (Schwartz 1976). Assunzione dichiarata.",
    "Variabilità individuale stimata solo su CL, come nel modello pubblicato."
   ],
   "prior": {
@@ -1281,6 +1284,8 @@
   "modello": "Hirt D, et al. Eur J Clin Pharmacol 2021;77:1687-1695 [0,01–17,8 anni; eGFR 30 mL/min/1,73 m²]",
   "fuori_range": false,
   "note": [
+   "Altezza o creatinina mancanti: usato l'eGFR calcolato dall'app, che viene da una formula diversa da quella di Hirt (Schwartz 1976). Assunzione dichiarata.",
+   "Nella coorte di Hirt solo 4 bambini avevano un eGFR sotto 60 mL/min/1,73 m² e gli autori dichiarano di non poter stimare l'effetto dell'insufficienza renale: sotto quel valore la clearance è un'estrapolazione.",
    "Variabilità individuale stimata solo su CL, come nel modello pubblicato."
   ],
   "prior": {
@@ -1584,6 +1589,8 @@
   "modello": "Hirt D, et al. Eur J Clin Pharmacol 2021;77:1687-1695 [0,01–17,8 anni; eGFR 20 mL/min/1,73 m²]",
   "fuori_range": false,
   "note": [
+   "Altezza o creatinina mancanti: usato l'eGFR calcolato dall'app, che viene da una formula diversa da quella di Hirt (Schwartz 1976). Assunzione dichiarata.",
+   "Nella coorte di Hirt solo 4 bambini avevano un eGFR sotto 60 mL/min/1,73 m² e gli autori dichiarano di non poter stimare l'effetto dell'insufficienza renale: sotto quel valore la clearance è un'estrapolazione.",
    "Variabilità individuale stimata solo su CL, come nel modello pubblicato.",
    "CRRT: CL extracorporea = Sc × Qef = 0.500 L/h aggiunta."
   ],
@@ -2531,6 +2538,7 @@
   "fuori_range": true,
   "note": [
    "eGFR 50 mL/min/1,73 m²: CL × 0.77 sulla quota renale (46% a CLCR 100, da Forrest 1993). Assunzione: Rajagopalan ha testato la clearance della creatinina e non l'ha inclusa, e dichiara che il modello non va usato nell'insufficienza renale moderata o grave.",
+   "eGFR sotto 60 mL/min/1,73 m²: gli autori escludono esplicitamente l'uso del modello nell'insufficienza renale moderata o grave, quindi la stima va considerata fuori dal campo di validità.",
    "Variabilità individuale per parametro assunta (abstract: 22,5–49,8%)."
   ],
   "prior": {
@@ -5409,6 +5417,7 @@
   "modello": "Hirt D, et al. Eur J Clin Pharmacol 2021;77:1687-1695 [0,01–17,8 anni; eGFR 140 mL/min/1,73 m²]",
   "fuori_range": false,
   "note": [
+   "Altezza o creatinina mancanti: usato l'eGFR calcolato dall'app, che viene da una formula diversa da quella di Hirt (Schwartz 1976). Assunzione dichiarata.",
    "Variabilità individuale stimata solo su CL, come nel modello pubblicato."
   ],
   "prior": {
@@ -5740,6 +5749,7 @@
   "modello": "Hirt D, et al. Eur J Clin Pharmacol 2021;77:1687-1695 [0,01–17,8 anni; eGFR 170 mL/min/1,73 m²]",
   "fuori_range": false,
   "note": [
+   "Altezza o creatinina mancanti: usato l'eGFR calcolato dall'app, che viene da una formula diversa da quella di Hirt (Schwartz 1976). Assunzione dichiarata.",
    "Variabilità individuale stimata solo su CL, come nel modello pubblicato."
   ],
   "prior": {

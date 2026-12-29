@@ -39,6 +39,20 @@ def schwartz_bedside(altezza_cm, scr_mgdl, eta_anni):
     return 0.413 * altezza_cm / scr_mgdl
 
 
+# Schwartz GJ, et al. Pediatrics 1976;58:259-263 (formula originale, creatinina con metodo di
+# Jaffé): eGFR = k × altezza(cm)/creatinina(mg/dL), k = 0,55. Serve al modello di ciprofloxacina
+# di Hirt 2021, che cita esplicitamente questa formula e non quella rivista del 2009. Le k per
+# fascia d'età di uso comune (0,45 nel lattante, 0,7 nel maschio adolescente) vengono da lavori
+# successivi e Hirt non dice quale abbia usato: qui si tiene 0,55 per tutte le età.
+SCHWARTZ_1976_K = 0.55
+
+
+def schwartz_1976(altezza_cm, scr_mgdl, k=SCHWARTZ_1976_K):
+    if not (altezza_cm and scr_mgdl):
+        return None
+    return k * altezza_cm / scr_mgdl
+
+
 def ckid_u25(altezza_cm, scr_mgdl, eta_anni, sesso):
     if not (altezza_cm and scr_mgdl and eta_anni is not None) or not (1 <= eta_anni <= 25):
         return None
@@ -251,7 +265,15 @@ def bmi(peso_kg, altezza_cm):
 
 
 def ffm(peso_kg, altezza_cm, eta_anni, sesso):
-    """Fat-free mass (kg): Al-Sallami 2015 sotto i 18 anni, Janmahasatian 2005 nell'adulto."""
+    """Fat-free mass (kg): Al-Sallami 2015 sotto i 18 anni, Janmahasatian 2005 nell'adulto.
+
+    Equazioni stampate (Al-Sallami 6a e 6b, Janmahasatian 20 e 21, verificate sui PDF il
+    28/12/2026). Al-Sallami è costruita su dati da 3 a 29 anni: sotto i 3 anni la massa magra è
+    un'estrapolazione, e nel neonato il fattore di maturazione tende al suo asintoto (0,88 nel
+    maschio, 1,11 nella femmina), cioè al modello dell'adulto riscalato e non a un dato misurato.
+    Conta dove la FFM entra in un prior pediatrico: gentamicina (Llanos-Paez, che la usa anche nel
+    pretermine) e riferimento renale per età (egfr_atteso_eta).
+    """
     b = bmi(peso_kg, altezza_cm)
     if b is None:
         return None
@@ -267,7 +289,18 @@ def ffm(peso_kg, altezza_cm, eta_anni, sesso):
 
 
 def creatinina_attesa_umol(eta_anni, sesso):
-    """Creatinina sierica media attesa per età (µmol/L), Ceriotti 2008 (forma clinPK)."""
+    """Creatinina sierica media attesa per età (µmol/L).
+
+    Composizione presa da Johansson ÅM, et al. Ther Drug Monit 2011;33:711-718 (PDF letto il
+    28/12/2026), che è anche la fonte usata dai modelli che richiedono una creatinina attesa:
+    fino a 15 anni l'equazione di Ceriotti 2008, fra 15 e 17 due raccordi lineari degli autori,
+    dai 18 anni 84 µmol/L negli uomini e 69,5 nelle donne, che Johansson cita da Junge 2004.
+    Quei due valori non sono le medie stampate da Junge (81 e 69 µmol/L con metodo enzimatico):
+    sono i punti centrali degli intervalli adulti della Tabella 2 di Ceriotti (64–104 negli uomini,
+    49–90 nelle donne), quindi la provenienza più probabile è Ceriotti e non Junge, che Johansson
+    cita. Vanno tenuti perché il modello di Johansson è costruito su di essi. Fra 17 e 18 anni l'articolo non dà un'equazione: qui le due
+    rette vengono prolungate fino a 18, dove valgono esattamente 84 e 69,5 (assunzione).
+    """
     a = max(eta_anni, 0.05)
     if a <= 15:
         return -2.37330 - 12.91367 * math.log(a) + 23.93581 * math.sqrt(a)
@@ -281,13 +314,26 @@ def pma_settimane(eta_giorni, eg_sett=None):
     return (eg_sett or 40.0) + eta_giorni / 7.0
 
 
-# Rhodin MM, et al. Pediatr Nephrol 2009;24:67-76: maturazione del filtrato glomerulare in
-# funzione dell'età postmestruale, metà maturazione a 55,4 settimane, coefficiente di Hill 3,33,
-# asintoto adulto 112 mL/min per 70 kg (≈ 1,73 m²). La stessa funzione è usata nel modello
-# Llanos-Paez per la gentamicina.
-GFR_MATURO = 112.0
-GFR_PMA50 = 55.4
+# Rhodin MM, et al. Pediatr Nephrol 2009;24:67-76, Tabella 2 (letta sul PDF il 28/12/2026):
+# l'articolo pubblica tre serie di parametri, una per descrittore di taglia, e non vanno mescolate.
+#   teorica, massa grassa normale (NFM), esponente 0,75: GFR maturo 121 mL/min (IC 117-125),
+#     TM50 47,7 settimane (45,1-50,5), Hill 3,40 (3,03-3,80), preferita dagli autori
+#     ("we prefer to rely on the theory... supporting an exponent of 0.75");
+#   empirica, massa magra (FFM), esponente stimato 0,632 (IC 0,59-0,68): GFR maturo 112 mL/min
+#     (107-117), TM50 55,4 settimane (51,2-60,2), Hill 3,33 (2,97-3,71);
+#   superficie corporea: 101 mL/min, TM50 52,7 settimane, Hill 3,30.
+# Qui si usa la serie empirica con la massa magra, perché è completamente specificata: la serie
+# teorica richiede la massa grassa normale, di cui l'articolo non pubblica la frazione di grasso,
+# e applicarla al peso totale mescolerebbe due scale. È anche la serie che Llanos-Paez 2017 usa
+# nel modello della gentamicina (models._llanos_paez), con la FFM di Al-Sallami.
+# Nota sull'esponente: _llanos_paez applica a questa stessa serie l'esponente 0,75 sulla massa
+# magra, non lo 0,632 con cui Rhodin l'ha stimata. È una scelta degli autori di Llanos-Paez e
+# l'app la riproduce fedelmente, perché la loro clearance di 5,77 L/h è stimata con quella
+# formula; qui, dove il GFR atteso serve per sé, si usa l'esponente della serie.
+GFR_MATURO = 112.0      # mL/min per 70 kg di massa magra
+GFR_PMA50 = 55.4        # settimane di età postmestruale
 GFR_HILL = 3.33
+GFR_ESPONENTE = 0.632
 
 
 def maturazione_gfr(eta_giorni, eg_sett=None):
@@ -296,6 +342,28 @@ def maturazione_gfr(eta_giorni, eg_sett=None):
     return pma ** GFR_HILL / (GFR_PMA50 ** GFR_HILL + pma ** GFR_HILL)
 
 
-def egfr_atteso_eta(eta_giorni, eg_sett=None):
-    """eGFR fisiologico atteso per l'età (mL/min/1,73 m²): 28 a termine, 71 a 6 mesi, 93 a 1 anno."""
+def egfr_atteso_eta(eta_giorni, eg_sett=None, peso=None, altezza=None, sesso=None):
+    """eGFR fisiologico atteso per l'età, in mL/min/1,73 m², oppure None.
+
+    GFR = 112 × (FFM/70)^0,632 × maturazione(PMA), in mL/min, riportato poi alla scala
+    indicizzata (× 1,73/BSA di Mosteller) prima di confrontarlo con un eGFR stimato dalla
+    creatinina. Senza peso, altezza e sesso la massa magra e la superficie non si calcolano
+    e la funzione restituisce None: confrontare le due scale darebbe un riferimento troppo
+    alto nel bambino piccolo e quindi una riduzione spuria della clearance. Sotto i 3 anni la
+    massa magra di Al-Sallami è essa stessa un'estrapolazione (vedi ffm), ed è l'età in cui
+    questo riferimento pesa di più: va dichiarato nel referto.
+    """
+    if not sesso:
+        return None
+    bsa = bsa_mosteller(peso, altezza)
+    eta = (eta_giorni / 365.25) if eta_giorni is not None else None
+    massa_magra = ffm(peso, altezza, eta, sesso)
+    if not bsa or not massa_magra:
+        return None
+    gfr = GFR_MATURO * maturazione_gfr(eta_giorni, eg_sett)
+    return gfr * (massa_magra / 70.0) ** GFR_ESPONENTE * 1.73 / bsa
+
+
+def gfr_maturo_70kg(eta_giorni, eg_sett=None):
+    """GFR atteso per l'età in mL/min per 70 kg di massa magra (scala di Rhodin)."""
     return GFR_MATURO * maturazione_gfr(eta_giorni, eg_sett)
