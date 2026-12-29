@@ -572,3 +572,131 @@ def test_valori_assunti_dichiarati_nel_referto():
     # Colistina: la soglia è il cut-off validato di Horcajada 2016, quindi non è un valore assunto.
     assert rules.valori_assunti(R['colistin']) is None
     assert R['colistin']['tox'] == 2.42
+
+
+# ------------------------------------------------------------------ Gatti & Pea 2023: tempi e avvertenze
+_AG = {a['id']: a for a in json.loads((RADICE / 'pigato_bayes/data/tdm_targets.json').read_text())['agents']}
+
+
+@pytest.mark.parametrize("fid,eta,azione,tox,atteso", [
+    ('meropenem', 8, 'MANTIENI', False, 'fra 48 ore'),
+    ('meropenem', 8, 'AUMENTA', False, 'fra 24 ore'),
+    ('meropenem', 40, 'MANTIENI', False, 'fra 48–72 ore'),
+    ('fosfomycin', 8, 'MANTIENI', False, 'fra 48 ore'),
+    ('fosfomycin', 8, 'AUMENTA', False, 'fra 24 ore'),
+    ('linezolid', 8, 'RIDUCI', True, 'fra 48 ore'),
+    ('fluconazole', 8, 'MANTIENI', False, 'fra 72 ore'),
+    ('fluconazole', 40, 'MANTIENI', False, 'fra 48–72 ore'),
+    ('voriconazole', 8, 'MANTIENI', False, 'fra 3–4 giorni'),
+    ('voriconazole', 8, 'RIDUCI', True, 'fra 24–48 ore'),
+    ('posaconazole', 40, 'RIDUCI', False, 'fra 24–48 ore'),
+    ('isavuconazole', 8, 'RIDUCI', True, 'fra 4–7 giorni'),
+    ('dalbavancin', 40, 'MANTIENI', False, 'fra 20–25 giorni'),
+    ('vancomycin', 8, 'MANTIENI', False, 'alla prossima occasione utile'),
+])
+def test_ricontrollo_tabelle_gatti_pea(fid, eta, azione, tox, atteso):
+    """Expert Rev Clin Pharmacol 2023;16:1035-1051, tabelle 1-4."""
+    testo, assunto = rules.ricontrollo(_AG[fid], eta, azione, tox)
+    assert testo.startswith(atteso) and assunto is None
+
+
+def test_ricontrollo_sottoesposto_dai_controlli_successivi():
+    for fid in ('meropenem', 'fosfomycin'):
+        assert rules.ricontrollo(_AG[fid], 8, 'AUMENTA', primo=False)[0].startswith('fra 48 ore')
+    assert rules.chiede_primo_controllo(_AG['meropenem'], 8)
+    assert not rules.chiede_primo_controllo(_AG['meropenem'], 40)
+    assert not rules.chiede_primo_controllo(_AG['linezolid'], 8)
+
+
+def test_primo_controllo_nel_referto():
+    from streamlit.testing.v1 import AppTest
+    at = AppTest.from_function(_harness, args=('meropenem', [('23/11/2026', 2.0)], str(RADICE)), default_timeout=60)
+    at.run()
+    at.sidebar.text_input[0].input("TEST01")
+    at.run()
+    [x for x in at.sidebar.selectbox if x.label == "Sesso biologico"][0].set_value("Maschio")
+    at.run()
+    for k, v in {"Età (anni)": 8.0, "Peso (kg)": 26.0, "Altezza (cm)": 128.0, "Creatinina (mg/dL)": 0.4,
+                 "Dose giornaliera (mg/die)": 3000.0, "MIC (mg/L)": 2.0}.items():
+        assert _imposta(at, k, v), k
+    assert not at.exception, [e.value for e in at.exception]
+    casella = lambda: [c for c in at.checkbox if c.label.startswith("Primo controllo")][0]
+    assert casella().value is True and "Ricontrolla dosaggio fra 24 ore" in at.code[0].value
+    # registrare la consulenza non cambia il referto appena scritto
+    [b for b in at.button if b.label.startswith("Registra")][0].click()
+    at.run()
+    assert casella().value is True and "fra 24 ore" in at.code[0].value
+    assert at.session_state['storico_referto']['monitoraggi'][0]['primo_controllo'] is True
+    casella().uncheck()
+    at.run()
+    assert "Ricontrolla dosaggio fra 48 ore" in at.code[0].value
+
+
+def test_ricontrollo_senza_tempo_pediatrico_dichiarato():
+    for fid in ('levofloxacin', 'ciprofloxacin', 'dalbavancin'):
+        assert 'adulto' in rules.ricontrollo(_AG[fid], 8)[1]
+        assert rules.ricontrollo(_AG[fid], 40)[1] is None
+
+
+def test_crrt_alta_intensita_sottoespone_i_beta_lattamici():
+    """Gatti & Pea 2023, p. 1041 e tabelle 1 e 3."""
+    for a in _AG.values():
+        for parte in a['drv_it'].split(';'):
+            if 'CRRT ad alta intensità' in parte:
+                assert 'sottoesposizione' in parte and 'sovraesposizione' not in parte, a['id']
+
+
+def test_avvertenze():
+    av = rules.avvertenze
+    assert 'sola creatinina' in av(_AG['meropenem'], 'MANTIENI', aki=True)[0]
+    # con livello alto la riduzione resta: l'avvertenza chiede di rivalutare presto
+    t = av(_AG['meropenem'], 'RIDUCI', aki=True)[0]
+    assert 'livello misurato' in t and 'non ridurre' not in t
+    assert av(_AG['linezolid'], 'MANTIENI', aki=True) == []
+    assert 'sottoesposizione' in av(_AG['daptomycin'], albumina=2.4)[0]
+    assert av(_AG['daptomycin'], albumina=2.5) == [] and av(_AG['meropenem'], albumina=1.8) == []
+    assert rules.ricontrollo(_AG['meropenem'], 40, 'MANTIENI', aki=True)[0].startswith('fra 24 ore')
+
+
+def test_avvertenze_nel_referto():
+    from streamlit.testing.v1 import AppTest
+    at = AppTest.from_function(_harness, args=('teicoplanin', [('23/11/2026', 18.0)], str(RADICE)), default_timeout=60)
+    at.run()
+    at.sidebar.text_input[0].input("TEST01")
+    at.run()
+    [x for x in at.sidebar.selectbox if x.label == "Sesso biologico"][0].set_value("Maschio")
+    at.run()
+    for k, v in {"Età (anni)": 8.0, "Peso (kg)": 26.0, "Altezza (cm)": 128.0, "Creatinina (mg/dL)": 1.4,
+                 "Albumina (g/dL, facoltativa)": 2.1, "Dose per somministrazione (mg)": 260.0}.items():
+        assert _imposta(at, k, v), k
+    [c for c in at.checkbox if c.label.startswith("Danno renale acuto")][0].check()
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    testo = at.code[0].value
+    assert testo.count("- Avvertenza:") == 2 and "albumina 2,1 g/dL" in testo
+    assert "10.1080/17512433.2023.2274984" in testo
+    [b for b in at.button if b.label.startswith("Registra")][0].click()
+    at.run()
+    m = at.session_state['storico_referto']['monitoraggi'][0]
+    assert m['albumina'] == 2.1 and m['aki_sepsi_48h'] is True
+
+
+def _harness_scelta(radice, modulo):
+    import importlib
+    import sys
+    sys.path.insert(0, radice)
+    importlib.import_module(f'pigato_bayes.{modulo}').render()
+
+
+@pytest.mark.parametrize('modulo, bottone', [('bayes_page', "Seleziona daptomicina"),
+                                             ('referto_page', "Inizia la consulenza")])
+def test_barra_laterale_spiega_la_scelta(modulo, bottone):
+    """Prima della scelta la barra dice come arrivare allo storico; dopo, la riga lascia il posto ai comandi."""
+    from streamlit.testing.v1 import AppTest
+    at = AppTest.from_function(_harness_scelta, args=(str(RADICE), modulo), default_timeout=60).run()
+    assert any("per caricare uno storico" in x.value for x in at.sidebar.info)
+    [b for b in at.button if b.label == bottone][0].click()
+    at.run()
+    assert not at.exception
+    assert not any("per caricare uno storico" in x.value for x in at.sidebar.info)
+    assert at.sidebar.text_input

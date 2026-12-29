@@ -1,4 +1,4 @@
-# Target, fasce e soglie dei referti di PIGATO TDM: fonti e scelte
+# Target, soglie, ricontrolli e avvertenze dei referti di PIGATO TDM: fonti e scelte
 
 Verifica aggiornata al 29/12/2026. Codice in `pigato_bayes/rules.py` (REGOLE, FASCE_CSS, BIB) e
 `pigato_bayes/data/tdm_targets.json`; la valutazione è `referto_page._valuta`.
@@ -43,6 +43,44 @@ teicoplanina sono nel target.
 | Dose giornaliera arrotondata a 100 mg fra 1000 e 2000 mg/die | lo scarto fra variazione proposta e applicata resta entro il 5% |
 | Nessuna soglia di tossicità per analogia | se la letteratura non la dà, il referto lo scrive |
 
+## Tempi di ricontrollo
+
+Fonte: Gatti e Pea 2023, tabelle 1–4 (pp. 1043–1046); per ganciclovir e aciclovir, che lì mancano,
+Gatti 2022 (ogni 48–72 h).
+
+| Farmaco | Sotto i 18 anni | Adulto |
+| --- | --- | --- |
+| Beta-lattamici e fosfomicina | 48 h; 24 h se il livello è basso al primo controllo | 48–72 h |
+| Beta-lattamici con danno renale acuto da sepsi da meno di 48 h | 24 h | 24 h |
+| Linezolid | 48 h | 48 h |
+| Levofloxacina, ciprofloxacina | 48–72 h (assunto) | 48–72 h |
+| Fluconazolo | 72 h | 48–72 h |
+| Voriconazolo, posaconazolo | due volte a settimana; 24–48 h se sovraesposto | come sotto i 18 anni |
+| Isavuconazolo | una o due volte a settimana | come sotto i 18 anni |
+| Dalbavancina | 20–25 giorni (assunto) | 20–25 giorni |
+| Altri | alla prossima occasione utile: la fonte non dà un tempo | come sotto i 18 anni |
+
+| Scelta | Perché |
+| --- | --- |
+| Dove testo e tabelle dell'articolo divergono (linezolid, voriconazolo, posaconazolo, dalbavancina) valgono le tabelle | separano i reparti |
+| Nell'adulto l'intervallo è 48–72 h | l'app non chiede il reparto: 48 h vale per terapia intensiva ed ematologia, 72 h per gli altri |
+| Beta-lattamico sottoesposto sotto i 18 anni: 24 h al primo controllo, 48 h dai successivi | la nota delle tabelle 1 e 3 anticipa solo dopo il primo controllo; l'operatore indica nel referto se lo è |
+
+## Avvertenze
+
+Fonte: Gatti e Pea 2023, pp. 1040–1041. Le avvertenze non cambiano la dose proposta, perché l'articolo
+indica la direzione del rischio e non una percentuale.
+
+| Condizione | Farmaci | Che cosa dice il referto |
+| --- | --- | --- |
+| Danno renale acuto da sepsi da meno di 48 h | beta-lattamici, aminoglicosidi, vancomicina, teicoplanina, daptomicina, dalbavancina | la funzione renale recupera spesso entro 48 h: non ridurre la dose sulla sola creatinina. Con livello alto la riduzione resta e si chiede di rivalutare presto |
+| Albumina sotto 2,5 g/dL | daptomicina, teicoplanina, dalbavancina (legame oltre il 90%) | rischio di sottoesposizione, per l'aumento della quota libera e della clearance renale |
+
+Posaconazolo e isavuconazolo sono molto legati alle proteine ma restano fuori dall'avvertenza
+sull'albumina: il meccanismo descritto passa dalla clearance renale. La CRRT ad alta intensità è
+indicata fra le cause di sottoesposizione dei beta-lattamici e della fosfomicina (p. 1041, tabelle 1
+e 3).
+
 ## Valori assunti, dichiarati nel referto
 
 | Farmaco | Valore | Perché è assunto |
@@ -52,6 +90,7 @@ teicoplanina sono nel target.
 | Amikacina | obiettivo di valle 2,5 mg/L | intermedio fra < 1 (Sanford) e < 5 (IDSA) |
 | Tobramicina | valle tossica 2 mg/L | le fonti danno solo l'obiettivo < 1 |
 | Fosfomicina | nessun limite superiore fuori da *S. aureus* | nessuno è pubblicato |
+| Levofloxacina, ciprofloxacina, dalbavancina sotto i 18 anni | tempo di ricontrollo dell'adulto | la fonte non ne dà uno pediatrico |
 | Ceftarolina | fasce dei beta-lattamici | per analogia, nessuna fascia propria pubblicata |
 
 Imani 2017 non dice se le concentrazioni siano totali o libere: le soglie di meropenem e

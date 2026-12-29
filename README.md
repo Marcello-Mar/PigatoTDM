@@ -8,7 +8,8 @@ App Streamlit per la TDM degli antimicrobici, parte della famiglia PIGATO
   gentamicina, amikacina, tobramicina (anche da un solo livello, es. a 10 h).
 - **Referto di consulenza**: 32 farmaci di `tdm_data.json`. Funzione renale con la formula per età,
   penetrazione al sito (dataset PIGATO), MIC misurata o breakpoint EUCAST v16.1 in empirica,
-  proposta riduci/mantieni/aumenta modificabile, testo del referto.
+  proposta riduci/mantieni/aumenta modificabile, testo del referto. Tempi di ricontrollo e avvertenze
+  (danno renale acuto da sepsi, albumina bassa) da Gatti e Pea 2023, in `rules.py`.
 
 Nessun dato resta sul server: lo storico di ogni paziente × molecola × modulo è un file JSON che
 l'operatore scarica e ricarica (compatibile con i file della versione 6).

@@ -8,7 +8,7 @@ documenti collegati.
 | Parte | Fonte | Dettaglio |
 | --- | --- | --- |
 | Modelli di popolazione della stima bayesiana | gli articoli originali, uno per modello; per la dalbavancina pediatrica il modello Mariani (Gaslini, non pubblicato) | testo `VERIFICA` in `pigato_bayes/models.py`, mostrato nell'app in "Modelli e verifica delle fonti" |
-| Target, fasce di aggiustamento e soglie dei referti | Gatti 2022 e 2025, Gatti e Pea 2023, linee guida per singolo farmaco | [regole-referti.md](fonti/regole-referti.md) |
+| Target, fasce di aggiustamento, soglie, tempi di ricontrollo e avvertenze dei referti | Gatti 2022 e 2025, Gatti e Pea 2023, linee guida per singolo farmaco | [regole-referti.md](fonti/regole-referti.md) |
 | Funzione renale, massa magra, superficie corporea, AUC da due livelli | gli articoli originali di ogni formula | [formule-renali.md](fonti/formule-renali.md) |
 | Breakpoint | EUCAST v16.1, foglio xlsx ufficiale | [breakpoint-penetrazioni.md](fonti/breakpoint-penetrazioni.md) |
 | Penetrazione nei tessuti | 210 voci con i riferimenti nella scheda; 13 lette sulla fonte per esteso | [breakpoint-penetrazioni.md](fonti/breakpoint-penetrazioni.md) |
@@ -27,6 +27,8 @@ Le librerie di modelli (per esempio nlmixr2lib) valgono come controllo incrociat
 | Nuovi beta-lattamici: rapporto Css/MIC sulla frazione libera | così è definito il target nella fonte |
 | Vancomicina: AUC24 400–600 a qualunque MIC | nessun dato sostiene una dose più bassa con MIC sotto 1 mg/L |
 | Dalbavancina: soglia unica 16,53 mg/L in forecast e referto | fAUC24/MIC 111,1 alla MIC 0,25 mg/L, breakpoint EUCAST |
+| Beta-lattamico sottoesposto sotto i 18 anni: ricontrollo a 24 h al primo controllo, a 48 h dai successivi | Gatti e Pea 2023 anticipano solo dopo il primo controllo |
+| Danno renale acuto da sepsi da meno di 48 h e albumina sotto 2,5 g/dL: avvertenza, dose invariata | la fonte indica la direzione del rischio, non una percentuale |
 | Penetrazione: Kp riportati a concentrazione totale su totale | le fonti mescolano rapporti liberi e totali |
 | Breakpoint PK/PD non specie-correlati esclusi | EUCAST li ha tolti dalle tabelle cliniche |
 
@@ -39,6 +41,7 @@ Le librerie di modelli (per esempio nlmixr2lib) valgono come controllo incrociat
 | Rajagopalan: correlazioni fra parametri non modellate | la stima usa omega indipendenti |
 | Cojutti: clearance intercompartimentale fissa | non è identificabile con pochi prelievi |
 | Modello Mariani: V3 fisso | dai livelli del paziente si stimano solo CL e V1 |
+| Tempo di ricontrollo senza chiedere il reparto | nell'adulto si propone l'intervallo 48–72 h, che copre tutti i reparti |
 | AUC da due livelli: infusione come trapezio lineare | sottostima fino all'8,5% con infusioni fino a 2 h |
 
 ## Valori assunti
