@@ -145,3 +145,19 @@ def test_valori_assunti_sono_dichiarati():
     assert occhio['q'] == 'weak-human'
     assert 'ASSUMED' in occhio['kp']['cond']
     assert 'assunto' in occhio['text_it']
+
+
+@pytest.mark.parametrize('nome', TRE)
+def test_voci_senza_kp_non_nascondono_il_testo_ai_bambini(nome):
+    # Sotto i 18 anni il referto preferisce ped_text_it: in una voce senza Kp un
+    # "Nessun dato." lì cancellerebbe la spiegazione proprio per i pazienti dell'app.
+    # O ripete il contenuto, o resta vuoto e il referto ricade su text_it.
+    for sede, s in MOLECOLE[nome]['sites'].items():
+        if s['kp'] is None and s['ped_kp'] is None and sede != 'urine':
+            ped = s['ped_text_it']
+            assert ped == '' or len(ped) > 60, f"{nome}/{sede}: ped_text_it povero ({ped!r})"
+
+
+def test_ceftriaxone_polmone_lo_dice_anche_ai_bambini():
+    ped = MOLECOLE['Ceftriaxone']['sites']['lung']['ped_text_it']
+    assert 'ELF' in ped and 'nessuna età' in ped
