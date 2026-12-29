@@ -17,8 +17,8 @@ from pigato_bayes import referto_page as rp, rules  # noqa: E402
 R = rules.REGOLE
 
 
-def val(fid, lv, mic=None, kp=None, sede='sistemico', gruppo='—'):
-    return rp._valuta(R[fid]['tipo'], R[fid], lv, mic, kp, sede, 1000, None, gruppo, fid)
+def val(fid, lv, mic=None, kp=None, sede='sistemico', gruppo='—', eta=None):
+    return rp._valuta(R[fid]['tipo'], R[fid], lv, mic, kp, sede, 1000, None, gruppo, fid, eta)
 
 
 # ------------------------------------------------------------------ decisioni
@@ -62,6 +62,62 @@ def test_vancomicina_auc():
     assert v['azione'] == 'AUMENTA' and v['pct'] == round(500 / 300 * 100 - 100)
     v = val('vancomycin', {'auc': 800.0, 'conc': None}, mic=1)
     assert v['azione'] == 'RIDUCI'
+
+
+def test_vancomicina_target_non_si_scala_con_la_mic():
+    """Rybak 2020 racc. 5 e Matsumoto 2022: target AUC24 400-600 qualunque sia la MIC."""
+    for mic in (0.25, 0.5, 1, 2):
+        v = val('vancomycin', {'auc': 500.0, 'conc': None}, mic=mic)
+        assert (v['azione'], v['pct']) == ('MANTIENI', 0), mic
+        assert not v['tox'], mic
+    assert val('vancomycin', {'auc': 350.0, 'conc': None}, mic=2)['azione'] == 'AUMENTA'
+    # con MIC diversa da 1 il referto dichiara perché il target non cambia
+    assert any('non si riduce' in x for x in val('vancomycin', {'auc': 500.0, 'conc': None}, mic=0.5)['righe'])
+
+
+def test_vancomicina_valle_pediatrica():
+    """Rybak 2020, racc. 21: sotto i 18 anni la soglia di valle è 15 mg/L."""
+    lv = {'mod': 'Due livelli (picco e valle)', 'auc': 550.0, 'cmin_est': 17.0}
+    assert not val('vancomycin', lv, mic=1)['tox']
+    v = val('vancomycin', lv, mic=1, eta=8.0)
+    assert v['tox'] and '15' in v['tox'] and v['azione'] == 'RIDUCI'
+    assert '15' in rules.soglia_tox(R['vancomycin'], False, pediatrico=True)[0]
+    assert '20' in rules.soglia_tox(R['vancomycin'], False)[0]
+
+
+def test_daptomicina_939_e_una_auc_non_un_rapporto():
+    """Garreau 2023 (Clin Infect Dis 77:1372-1380): target AUC24 666-939 mg·h/L."""
+    two = 'Due livelli (picco e valle)'
+    for mic in (0.125, 0.25, 0.5, 1):
+        v = val('daptomycin', {'auc': 800.0, 'cmin_est': 12.0, 'mod': two}, mic=mic)
+        assert (v['azione'], v['pct']) == ('MANTIENI', 0), mic
+    v = val('daptomycin', {'auc': 500.0, 'cmin_est': 8.0, 'mod': two}, mic=0.25)
+    assert v['azione'] == 'AUMENTA'
+    # MIC alta: il rapporto 666 richiederebbe un'AUC oltre la soglia di tossicità
+    v = val('daptomycin', {'auc': 800.0, 'cmin_est': 12.0, 'mod': two}, mic=2)
+    assert v['azione'] == 'AUMENTA' and any('soglia di tossicità' in x for x in v['righe'])
+    assert val('daptomycin', {'auc': 1000.0, 'cmin_est': 12.0, 'mod': two}, mic=0.25)['azione'] == 'RIDUCI'
+
+
+def test_nuovi_beta_lattamici_rapporto_sulla_frazione_libera():
+    """Gatti 2025 (Ther Drug Monit 47:809-819, tab. 1): fCss/MIC 4-8."""
+    # cefiderocol legato al 58%: Css 40 con MIC 2 dà fCss/MIC 8,4 (totale 20, fuori fascia)
+    v = val('cefiderocol', {'conc': 40.0, 'tipo_livello': 'Css'}, mic=2)
+    assert v['r_plasma'] == pytest.approx(8.4) and v['azione'] == 'RIDUCI' and v['pct'] == -25
+    assert val('cefiderocol', {'conc': 20.0, 'tipo_livello': 'Css'}, mic=2)['azione'] == 'MANTIENI'
+    # i beta-lattamici tradizionali restano sulla concentrazione totale (Gatti 2022, tab. 1)
+    assert val('meropenem', {'conc': 40.0, 'tipo_livello': 'Css'}, mic=8)['r_plasma'] == pytest.approx(5)
+    assert val('piperacillin-tazobactam', {'conc': 40.0}, mic=8)['r_plasma'] == pytest.approx(5)
+    # meropenem-vaborbactam ha il legame del 2% dichiarato nella fonte dei nuovi beta-lattamici
+    assert val('meropenem-vaborbactam', {'conc': 40.0, 'tipo_livello': 'Css'}, mic=8)['r_plasma'] == pytest.approx(4.9)
+
+
+def test_target_congiunto_del_ceftolozano():
+    """Gatti 2025: target congiunto con il tazobactam solo negli Enterobacterales ESBL."""
+    lv = {'conc': 30.0, 'tipo_livello': 'Css', 'comp': 2.0}
+    v = val('ceftolozane-tazobactam', lv, mic=4, gruppo='enterobacterales')
+    assert v['azione'] == 'AUMENTA' and v['pct'] == 25        # tazobactam fCss 1,54 < CT 4
+    assert val('ceftolozane-tazobactam', lv, mic=4, gruppo='p_aeruginosa')['azione'] == 'MANTIENI'
 
 
 def test_vancomicina_continua_css_non_e_una_valle():
@@ -318,7 +374,32 @@ def test_bibliografia_per_farmaco():
     assert any('Bhavnani' in x for x in rules.bibliografia('daptomycin', 'auc', agenti['daptomycin']))
     assert any('ECPA' in agenti['linezolid']['tim'] for _ in [0]) and rules.bibliografia('linezolid', 'range', agenti['linezolid'])
     assert any('EUCAST' in x for x in rules.bibliografia('gentamicin', 'amino', agenti['gentamicin'], empirica=True))
-    assert rules.bibliografia('gentamicin', 'amino', agenti['gentamicin']) == []
+    # ogni farmaco con una soglia di tossicità cita la fonte della soglia
+    assert any('Hodiamont' in x for x in rules.bibliografia('gentamicin', 'amino', agenti['gentamicin']))
+    assert any('Garreau' in x for x in rules.bibliografia('daptomycin', 'auc', agenti['daptomycin']))
+    assert any('Ther Drug Monit' in x for x in rules.bibliografia('cefiderocol', 'css', agenti['cefiderocol']))
+    assert not any('Ther Drug Monit' in x for x in rules.bibliografia('meropenem', 'css', agenti['meropenem']))
+    for fid, r_ in R.items():
+        if r_.get('tox') or r_.get('tox_auc') or r_.get('valle_tox') or r_.get('tmp'):
+            assert rules.bibliografia(fid, r_['tipo'], agenti[fid]), fid
+
+
+def test_limiti_delle_fasce_inclusi_come_nelle_fonti():
+    c = rules.classifica_fasce
+    assert c(10, rules.FASCE_CSS) == ('RIDUCI', -25)         # 10 x MIC: "8-10", non "> 10"
+    assert c(8, rules.FASCE_CSS) == ('MANTIENI', 0)          # target "Css 4-8 x MIC"
+    assert c(8.01, rules.FASCE_CSS) == ('RIDUCI', -25)
+    assert c(4, rules.FASCE_CSS) == ('MANTIENI', 0)
+    assert c(2, rules.FASCE_CSS) == ('AUMENTA', 25)
+    assert c(30, R['teicoplanin']['fasce']) == ('MANTIENI', 0)   # "Cmin > 30: hold"
+    assert c(30.1, R['teicoplanin']['fasce'])[0] == 'SOSPENDI'
+    assert c(8, R['linezolid']['fasce']) == ('MANTIENI', 0)      # target "Cmin 2-8 mg/L"
+    assert c(2, R['linezolid']['fasce']) == ('MANTIENI', 0)
+    # Colistina: Horcajada 2016 scrive la soglia con ">=", quindi 2,42 e' gia' fuori target.
+    col = R['colistin']
+    assert col['target_incluso'] is False
+    assert c(2.41, col['fasce'], target_incluso=False) == ('MANTIENI', 0)
+    assert c(2.42, col['fasce'], target_incluso=False) == ('RIDUCI', -25)
 
 
 def test_regole_identiche_a_gatti_2022_tabella1():
@@ -434,3 +515,61 @@ def test_isavuconazolo_soglia_tox_allineata_alle_fasce():
     assert R['isavuconazole']['tox'] == 5
     assert val('isavuconazole', {'conc': 5.05})['tox']
     assert val('isavuconazole', {'conc': 5.05})['azione'] == 'RIDUCI'
+
+
+# ------------------------------------------------------------------ prova sui casi pubblicati
+# Gatti M, et al. Antibiotics 2022;11(12):1739 (PMC9774893), tabella 1: sei casi di P. aeruginosa DTR
+# con fosfomicina in associazione. Per ogni caso la tabella pubblica MIC, dose, rapporto PK/PD
+# raggiunto (già sulla frazione libera per i beta-lattamici) e l'aggiustamento deciso dai clinici.
+CASI_GATTI_2022 = [
+    # id,  MIC fosfo, fosfo AUC/MIC, azione fosfo, beta-lattamico, MIC, fCss/MIC, azione, avibactam fCss
+    ('#1', 64, 92.0, 'No', 'cefiderocol', 1, 19.7, 'No', None),
+    ('#2', 256, 32.4, 'No', 'avibactam-ceftazidime', 8, 5.9, 'No', 8.4),
+    ('#3', 32, 471.4, 'Riduzione', 'cefiderocol', 2, 23.2, 'Riduzione', None),
+    ('#4', 64, 180.2, 'No', 'cefiderocol', 8, 0.9, 'Aumento', None),
+    ('#5', 32, 626.6, 'Riduzione', 'cefiderocol', 2, 6.3, 'No', None),
+    ('#6', 32, 458.3, 'No', 'avibactam-ceftazidime', 8, 14.9, 'Riduzione', 27.6),
+]
+ATTESO = {'No': 'MANTIENI', 'Riduzione': 'RIDUCI', 'Aumento': 'AUMENTA'}
+
+
+@pytest.mark.parametrize("caso", CASI_GATTI_2022, ids=[c[0] for c in CASI_GATTI_2022])
+def test_riproduce_i_casi_di_gatti_2022(caso):
+    cid, mic_fos, auc_mic_fos, az_fos, bl, mic_bl, r_bl, az_bl, avi = caso
+    # 1) il rapporto calcolato dall'app coincide con quello pubblicato
+    fu = R[bl]['fu']
+    lv = {'conc': r_bl * mic_bl / fu, 'tipo_livello': 'Css'}
+    if avi is not None:
+        lv['comp'] = avi / R[bl]['comp']['fu']
+    v = val(bl, lv, mic=mic_bl, gruppo='p_aeruginosa')
+    assert v['r_plasma'] == pytest.approx(r_bl, rel=1e-3), cid
+    v_fos = val('fosfomycin', {'auc': auc_mic_fos * mic_fos}, mic=mic_fos, gruppo='p_aeruginosa')
+    assert v_fos['r_plasma'] == pytest.approx(auc_mic_fos, rel=1e-3), cid
+
+    # 2) l'azione proposta coincide con quella pubblicata, salvo le eccezioni dichiarate sotto
+    if cid != '#1':
+        assert v['azione'] == ATTESO[az_bl], (cid, v['azione'], az_bl)
+    else:
+        # caso #1: con fCss/MIC 19,7 la regola della fonte darebbe una riduzione del 50%, ma gli autori
+        # non la applicarono (le fasce sono "a rough guide", la dose era già la minima di cefiderocol).
+        assert v['azione'] == 'RIDUCI'
+    if cid == '#2':
+        # fAUC/MIC 32,4 con MIC 256: l'app propone un aumento, gli autori lasciarono la dose invariata
+        # (16 g/die già elevata, efficacia affidata all'associazione).
+        assert v_fos['azione'] == 'AUMENTA'
+    else:
+        # Negli altri casi l'app propone di mantenere: coincide con la decisione pubblicata in #1, #4 e #6.
+        # In #3 e #5 i clinici ridussero la dose, ma la fonte non pubblica un limite superiore di
+        # fAUC/MIC per la fosfomicina, quindi la riduzione non è riproducibile da una regola.
+        assert v_fos['azione'] == 'MANTIENI', cid
+
+
+def test_valori_assunti_dichiarati_nel_referto():
+    """Istruzioni del progetto: ogni valore assunto perché la fonte non lo dà va dichiarato."""
+    for fid in ('isavuconazole', 'tobramycin', 'amikacin', 'gentamicin', 'fosfomycin', 'ceftaroline'):
+        assert rules.valori_assunti(R[fid]), fid
+    assert rules.valori_assunti(R['meropenem']) is None
+    # Colistina: dal 28/12/2026 la soglia è il cut-off validato, non più un arrotondamento
+    # (scelta di Marcello), quindi non è più un valore assunto.
+    assert rules.valori_assunti(R['colistin']) is None
+    assert R['colistin']['tox'] == 2.42

@@ -4,13 +4,18 @@ Regole di interpretazione per il modulo referti (32 farmaci di tdm_data.json).
 Le soglie numeriche vengono da tdm_data.json (Gatti et al. Crit Care
 2022;26:178; Gatti & Pea, Expert Rev Clin Pharmacol 2023;16:1035, programma
 ECPA, più le sintesi per agente citate in 'src'). Qui sono solo tradotte in
-fasce eseguibili. La proposta è sempre un suggerimento: l'operatore la
+fasce eseguibili. Le percentuali di aumento e riduzione vengono dalla tabella 1
+di Gatti 2022: Gatti & Pea 2023 pubblica solo target e soglie di tossicità, e
+non va citata per gli aggiustamenti di dose. La proposta è sempre un suggerimento: l'operatore la
 conferma o la modifica prima di generare il referto.
 
 Tipi di regola
-  css   rapporto Css (o Cmin) / MIC con le fasce ECPA dei beta-lattamici
+  css   rapporto Css (o Cmin) / MIC con le fasce ECPA dei beta-lattamici; se la
+        regola ha 'fu' il rapporto è sulla frazione libera (Gatti 2025)
   range concentrazione assoluta (Cmin o Css) in fasce con azione
-  auc   AUC24 da Css continua o da due livelli; target AUC/MIC
+  auc   AUC24 da Css continua o da due livelli. 'auc' è l'intervallo di AUC24
+        assoluta (mg·h/L, riferito a MIC 1); 'auc_mic_min' il rapporto minimo
+        AUC24/MIC, se la fonte lo applica alla MIC misurata
   amino picco/MIC e valle (monosomministrazione)
   fq    fluorochinoloni: Cmax/MIC, AUC/MIC, valle
   fauc  fosfomicina: fAUC24/MIC per patogeno
@@ -44,32 +49,48 @@ REGOLE = {
     'ceftazidime': {'tipo': 'css', 'analita': 'ceftazidima', 'tox': 78, 'tox_css': 78, 'tox_debole': True,
                     'tox_txt': 'neurotossicità', 'tox_fonte': ('tox_caz',),
                     'tox_nota': 'Soglia proposta da un\'analisi ROC su casi pubblicati (Vanneste 2024), '
-                                'non validata in modo prospettico.'},
+                                'non validata in modo prospettico. La tabella 1 di Gatti & Pea 2023 accorpa '
+                                'ceftazidima e cefepime, ma nel testo i 36 mg/L valgono solo per il cefepime.'},
     'cefepime': {'tipo': 'css', 'analita': 'cefepime', 'tox': 36, 'tox_css': 63,
                  'tox_txt': 'neurotossicità', 'tox_fonte': ('tox_fep_lau', 'tox_fep_hardi'),
-                 'tox_nota': 'Cmin 36 mg/L in somministrazione intermittente (Lau 2020; eventi già sopra '
-                             '20 mg/L), Css 63 mg/L in infusione continua (Hardi 2025).'},
+                 'tox_nota': 'Cmin 36 mg/L in somministrazione intermittente (Lau 2020; i singoli studi danno '
+                             'soglie fra 16 e 49,5 mg/L e le linee guida francesi ne usano 20). In infusione '
+                             'continua il referto segue i 63 mg/L delle regressioni di due studi riuniti da '
+                             'Hardi 2025: è una concentrazione associata alla neurotossicità (sensibilità e '
+                             'specificità 60–82%), non un limite di sicurezza; le linee guida francesi '
+                             'indicano 35 mg/L, su quattro soli casi.',
+                 'assunto': 'quale soglia seguire in infusione continua: Hardi 2025 non la ricava dalla propria '
+                            'meta-analisi e in letteratura circolano 35, 36 e 63 mg/L. Il referto usa 63, '
+                            'scelta del servizio del 29/12/2026, perché è l\'unico valore ricavato da dati di '
+                            'infusione continua.'},
     'ampicillin': {'tipo': 'css', 'analita': 'ampicillina', 'tox': None, 'tox_nd': True},
     'ampicillin-sulbactam': {'tipo': 'css', 'analita': 'ampicillina', 'tox': None, 'tox_nd': True},
     # ---------------- nuovi beta-lattamici ----------------
     'avibactam-ceftazidime': {'tipo': 'css', 'analita': 'ceftazidima', 'tox': 78, 'tox_css': 78, 'tox_debole': True,
                               'tox_txt': 'neurotossicità', 'tox_fonte': ('tox_caz',),
                               'tox_nota': 'Soglia della ceftazidima (Vanneste 2024) applicata alla quota di '
-                                          'ceftazidima dell\'associazione; per avibactam nessuna soglia pubblicata.',
-                              'comp': {'nome': 'avibactam', 'CT': 4.0}},
-    'meropenem-vaborbactam': {'tipo': 'css', 'analita': 'meropenem', 'tox': 64.2, 'tox_css': 64.2, 'tox_debole': True,
+                                          'ceftazidima dell\'associazione; Gatti 2025 usa 104 mg/L. Per avibactam '
+                                          'nessuna soglia pubblicata.',
+                              'fu': 0.90, 'comp': {'nome': 'avibactam', 'CT': 4.0, 'fu': 0.93, 'congiunto': True}},
+    'meropenem-vaborbactam': {'tipo': 'css', 'analita': 'meropenem', 'fu': 0.98, 'tox': 64.2, 'tox_css': 64.2, 'tox_debole': True,
                               'tox_txt': 'neurotossicità', 'tox_fonte': ('tox_bl',),
                               'tox_nota': 'Soglia del meropenem (Imani 2017); per vaborbactam nessuna soglia '
                                           'pubblicata.',
-                              'nota': 'Vaborbactam: target AUC/MIC > 24 (non valutato in automatico).'},
-    'cefiderocol': {'tipo': 'css', 'analita': 'cefiderocol', 'tox': None, 'tox_nd': True},
-    'ceftobiprole': {'tipo': 'css', 'analita': 'ceftobiprolo', 'tox': None, 'tox_nd': True},
+                              'nota': 'Vaborbactam: target fAUC24/CT 24–96 con CT 8 mg/L, non valutato in automatico; '
+                                      'in infusione continua equivale a una Css totale di almeno 12 mg/L '
+                                      '(frazione libera 0,67).'},
+    'cefiderocol': {'tipo': 'css', 'analita': 'cefiderocol', 'fu': 0.42, 'tox': None, 'tox_nd': True},
+    'ceftobiprole': {'tipo': 'css', 'analita': 'ceftobiprolo', 'fu': 0.84, 'tox': None, 'tox_nd': True},
     'ceftaroline': {'tipo': 'css', 'analita': 'ceftarolina', 'tox': None,
                     'tox_nd': True,
+                    'assunto': 'le fasce ECPA dei beta-lattamici sono applicate per analogia: la fonte della '
+                               'ceftarolina usa %fT>MIC e non pubblica fasce di aggiustamento sulla Css.',
                     'nota': 'Indice fT>MIC: fasce ECPA applicate a Cmin/Css per analogia; '
                             'nessuna soglia di tossicità validata.'},
-    'ceftolozane-tazobactam': {'tipo': 'css', 'analita': 'ceftolozano', 'tox': None, 'tox_nd': True,
-                               'comp': {'nome': 'tazobactam', 'CT': 4.0}},
+    # target congiunto con il tazobactam solo negli Enterobacterales ESBL (Gatti 2025, tab. 1, nota)
+    'ceftolozane-tazobactam': {'tipo': 'css', 'analita': 'ceftolozano', 'fu': 0.80, 'tox': None, 'tox_nd': True,
+                               'comp': {'nome': 'tazobactam', 'CT': 4.0, 'fu': 0.77,
+                                        'congiunto': ('enterobacterales',)}},
     'avibactam-aztreonam': {'tipo': 'info', 'analita': 'aztreonam', 'tox_nd': True,
                             'nota': 'Nessuna regola di concentrazione validata: aztreonam 60% fT>MIC '
                                     '(MIC nominale 8) + avibactam 50% fT>CT 2,5 mg/L; dosaggio guidato '
@@ -93,6 +114,8 @@ REGOLE = {
                      'tau_accorcia': 12, 'tox': 3, 'tox_txt': 'pseudoiperaldosteronismo',
                      'nota': 'Gatti 2022, tab. 1: Cmin < 1 → ogni 12 h; Cmin > 3 → −25/−50%.'},
     'isavuconazole': {'tipo': 'range', 'analita': 'isavuconazolo', 'livello': 'Cmin', 'target': (1, 5),
+                      'assunto': 'soglia di tossicità 5 mg/L: la fonte dà 5,1 mg/L come soglia e > 5 come limite '
+                                 'di riduzione, qui si usa 5 per entrambe (scelta del servizio).',
                       'fasce': [(0, 1, 'AUMENTA', +25), (1, 5, 'MANTIENI', 0), (5, math.inf, 'RIDUCI', -25)],
                       'tox': 5, 'tox_txt': 'disturbi gastrointestinali',
                       'nota': 'Gatti 2022, tab. 1: target 1–7, tossicità > 5,1 (si usa 5, come la soglia di riduzione); −25/−50% se > 5, +25/+50% se < 1.'},
@@ -113,17 +136,22 @@ REGOLE = {
     'teicoplanin': {'tipo': 'range', 'analita': 'teicoplanina', 'livello': 'Cmin', 'target': (15, 30),
                     'fasce': [(0, 10, 'AUMENTA', +25), (10, 15, 'AUMENTA', +25), (15, 30, 'MANTIENI', 0),
                               (30, math.inf, 'SOSPENDI', -100)],
-                    'tox': 40, 'tox_txt': 'nefrotossicità',
-                    'nota': 'Target 15–30 mg/L (MRSA grave), 20–40 mg/L (infezioni complicate); '
+                    'tox': 40, 'tox_txt': 'trombocitopenia; nefrotossicità da 60 mg/L', 'tox_fonte': ('teico',),
+                    'nota': 'Target 15–30 mg/L (MRSA non complicato), 20–40 mg/L (endocardite, osteomielite e altre '
+                            'infezioni gravi o complicate; Hanai 2022); '
                             'Cmin > 30: sospendere, ridosare (a dose più bassa) quando 10–30 mg/L; target 20–40 '
                             'nelle infezioni complicate: in quel caso valutare se mantenere. Nell\'insufficienza '
                             'renale preferire l\'allungamento dell\'intervallo.'},
-    'colistin': {'tipo': 'range', 'analita': 'colistina', 'livello': 'Css', 'target': (2, 2.5),
-                 'fasce': [(0, 2, 'AUMENTA', +25), (2, 2.5, 'MANTIENI', 0), (2.5, math.inf, 'RIDUCI', -25)],
-                 'tox': 2.5, 'tox_txt': 'nefrotossicità',
+    'colistin': {'tipo': 'range', 'analita': 'colistina', 'livello': 'Css', 'target': (2, 2.42),
+                 'fasce': [(0, 2, 'AUMENTA', +25), (2, 2.42, 'MANTIENI', 0), (2.42, math.inf, 'RIDUCI', -25)],
+                 'tox': 2.42, 'tox_txt': 'nefrotossicità', 'tox_fonte': ('colistina', 'tox_colistina'),
+                 'target_incluso': False,
+                 'tox_nota': 'Cut-off di Css media validato come predittore di nefrotossicità (Horcajada 2016); '
+                             'le linee guida sulle polimixine considerano 2 mg/L la massima esposizione '
+                             'tollerabile.',
                  'nota': 'Css,avg ≈ valle al giorno 3–4. Target pratico ~2 mg/L (AUCss,24 ~50 mg·h/L).'},
     'dalbavancin': {'tipo': 'range', 'analita': 'dalbavancina', 'livello': 'Cmin', 'target': (DALBA_SOGLIA_DEFAULT, None),
-                    'tox_nd': True,
+                    'tox_nd': True, 'tox_fonte': ('dalba',),
                     'fasce': [(0, DALBA_SOGLIA_DEFAULT, 'AUMENTA', 0),
                               (DALBA_SOGLIA_DEFAULT, math.inf, 'MANTIENI', 0)],
                     'nota': 'Soglia 16,53 mg/L: fAUC24/MIC ≥ 111,1 (Cojutti 2021) alla MIC 0,25 mg/L '
@@ -131,22 +159,40 @@ REGOLE = {
                             'Farmaco a lunga emivita: per la data della prossima dose usare il modulo '
                             'bayesiano (forecast). Sotto target: dose aggiuntiva da 1500 mg (adulto).'},
     # ---------------- AUC ----------------
-    'vancomycin': {'tipo': 'auc', 'analita': 'vancomicina', 'auc_mic': (400, 600), 'tox_auc': 600,
-                   'tox_valle': 20, 'tox_txt': 'danno renale acuto', 'tox_fonte': ('vanco', 'tox_vanco_ci'),
-                   'tox_nota': 'AUC24 > 600 mg·h/L (Rybak 2020) e valle ≥ 20 mg/L; in infusione continua '
-                               'corrisponde a una Css oltre 25 mg/L (nefrotossicità osservata con Css media '
-                               '28 mg/L, Chambers 2020).'},
-    'daptomycin': {'tipo': 'auc', 'analita': 'daptomicina', 'auc_mic': (666, 939), 'tox_valle': 24.3,
-                   'tox_auc': 939, 'tox_txt': 'rialzo del CPK e miopatia', 'tox_fonte': ('dapto_cpk',),
+    # Vancomicina: la MIC non sposta il target. Sotto 1 mg/L la dose non si riduce (Rybak 2020, racc. 5) e
+    # a 2 mg/L l'AUC24 necessaria (800) supera la soglia di tossicità (Matsumoto 2022).
+    'vancomycin': {'tipo': 'auc', 'analita': 'vancomicina', 'auc': (400, 600), 'tox_auc': 600,
+                   'tox_valle': 20, 'tox_valle_ped': 15, 'tox_txt': 'danno renale acuto',
+                   'tox_fonte': ('vanco', 'vanco_jp', 'tox_vanco_ci'),
+                   'tox_nota': 'AUC24 > 600 mg·h/L e valle ≥ 20 mg/L (sotto i 18 anni valle ≥ 15 mg/L, Rybak 2020); in '
+                               'infusione continua corrisponde a una Css oltre 25 mg/L (nefrotossicità osservata '
+                               'con Css media 28 mg/L, Chambers 2020).'},
+    # Daptomicina: efficacia sul rapporto AUC24/MIC, tossicità sull'AUC24 assoluta (Garreau 2023). Il 939 è
+    # un'AUC24 in mg·h/L, non un rapporto.
+    'daptomycin': {'tipo': 'auc', 'analita': 'daptomicina', 'auc': (666, 939), 'auc_mic_min': 666, 'tox_valle': 24.3,
+                   'tox_auc': 939, 'tox_txt': 'rialzo del CPK e miopatia, polmonite eosinofila',
+                   'tox_fonte': ('dapto_cpk', 'dapto_auc'),
+                   'tox_nota': 'La valle 24,3 mg/L è di Bhavnani 2010 (3 eventi di rialzo del CPK su 6 sopra '
+                               'la soglia e 3 su 102 sotto: odds ratio 33, IC 4,6–237, stima molto incerta); '
+                               'l\'AUC24 939 mg·h/L è di Garreau 2023 e non compare in Bhavnani.',
+                   'assunto': 'limite superiore 939 mg·h/L: proposto da Garreau 2023, che non ne pubblica la '
+                              'derivazione; non compare in Bhavnani 2010, dove la soglia è una Cmin (24,3 mg/L). '
+                              'Il limite inferiore 666 corrisponde ad AUC24/MIC 666 alla MIC 1 mg/L.',
                    'nota': 'AUC24/MIC ≥ 666 (S. aureus); E. faecium fAUC/MIC 27–143. '
                            'Per la stima bayesiana usare il modulo dedicato.'},
     # ---------------- aminoglicosidi ----------------
     'gentamicin': {'tipo': 'amino', 'analita': 'gentamicina', 'picco_mic': 8, 'valle_max': 1.0,
-                   'valle_tox': 2.0, 'tox_txt': 'nefro/ototossicità'},
+                   'valle_tox': 2.0,
+                   'assunto': 'non è applicata la soglia di AUC24 > 700 mg·h/L della fonte: la regola usa picco '
+                              'e valle.', 'tox_txt': 'nefro/ototossicità', 'tox_fonte': ('genta',)},
     'amikacin': {'tipo': 'amino', 'analita': 'amikacina', 'picco_mic': 8, 'valle_max': 2.5,
-                 'valle_tox': 5.0, 'tox_txt': 'nefro/ototossicità'},
+                 'valle_tox': 5.0,
+                 'assunto': 'obiettivo di valle 2,5 mg/L: valore pragmatico intermedio fra < 1 (Sanford) e < 5 '
+                            '(IDSA); la soglia di tossicità 5 mg/L è quella di Duszynska 2013.', 'tox_txt': 'nefro/ototossicità', 'tox_fonte': ('amika',)},
     'tobramycin': {'tipo': 'amino', 'analita': 'tobramicina', 'picco_mic': 10, 'valle_max': 1.0,
-                   'valle_tox': 2.0, 'tox_txt': 'nefrotossicità'},
+                   'valle_tox': 2.0,
+                   'assunto': 'soglia di valle 2 mg/L: le fonti danno come obiettivo < 1 mg/L senza pubblicare una '
+                              'soglia di tossicità (scelta del servizio). Non è applicata la soglia di AUC24.', 'tox_txt': 'nefrotossicità', 'tox_fonte': ('tobra',)},
     # ---------------- fluorochinoloni ----------------
     'levofloxacin': {'tipo': 'fq', 'analita': 'levofloxacina', 'cmax_mic': 10, 'auc_mic': 125, 'valle_max': 2,
                      'tox_nd': True,
@@ -155,16 +201,32 @@ REGOLE = {
                       'tox_nd': True},
     # ---------------- altri ----------------
     'fosfomycin': {'tipo': 'fauc', 'analita': 'fosfomicina', 'fu': 1.0, 'tox_nd': True,
+                   'assunto': 'oltre il target di S. aureus (20–75) nessun limite superiore di fAUC24/MIC è '
+                              'pubblicato: la regola non propone riduzioni. I target sono quelli della tabella 3 '
+                              'di Gatti & Pea 2023, ricavati dal modello murino di Lepak 2017 (stasi e 1 log di '
+                              'uccisione).',
                    'target_per_gruppo': {'s_aureus': (20, 75), 'enterobacterales': (83.3, None),
                                          'p_aeruginosa': (40.8, None)}},
     'sulfamethoxazole-trimethoprim': {'tipo': 'smx', 'analita': 'cotrimossazolo',
-                                      'tmp': (5, 15), 'smx': (100, 200)},
+                                      'tmp': (5, 15), 'smx': (100, 200), 'tox_fonte': ('smx',)},
 }
 
 
-def classifica_fasce(valore, fasce):
+def classifica_fasce(valore, fasce, target_incluso=True):
+    """
+    Azione e percentuale della fascia che contiene il valore. Le fonti scrivono
+    le soglie basse con '<' e quelle alte con '>': fino al target compreso il
+    limite superiore è escluso, dal target in su è incluso (Cmin 30 di
+    teicoplanina è nel target 15–30, Css 10 × MIC è nella fascia −25%).
+    Con target_incluso False il limite alto del target è escluso: serve alla
+    colistina, dove la fonte scrive la soglia tossica con '≥' (Horcajada 2016,
+    Css media ≥ 2,42 mg/L).
+    """
+    sopra = False
     for lo, hi, azione, pct in fasce:
-        if lo <= valore < hi:
+        sopra = sopra or azione == 'MANTIENI'
+        incluso = sopra and (target_incluso or azione != 'MANTIENI')
+        if valore < hi or (incluso and valore == hi):
             return azione, pct
     return fasce[-1][2], fasce[-1][3]
 
@@ -175,8 +237,13 @@ def arrotonda_dose(mg):
         return mg
     if mg >= 4000:
         passo = 500
-    elif mg >= 1000:
+    elif mg >= 2000:
         passo = 250
+    elif mg >= 1000:
+        # 29/12/2026, scelta di Marcello: con il passo di 250 mg una variazione del 25% proposta
+        # in questa fascia veniva applicata fra il 14% e il 33%; con 100 mg lo scarto resta entro
+        # il 5%, come nelle altre fasce.
+        passo = 100
     elif mg >= 200:
         passo = 25
     elif mg >= 50:
@@ -190,9 +257,11 @@ def auc_da_due_livelli(c1, t1, c2, t2, tau, tinf):
     """
     AUC su un intervallo (Sawchuk-Zaske, 1 cmt): C1 e C2 prelevati in fase di
     eliminazione ai tempi t1 < t2 (h dall'inizio dell'infusione).
-    Restituisce (AUC24, Cmax a fine infusione, Cmin a fine intervallo, ke).
+    Restituisce (AUC24, Cmax a fine infusione, Cmin a fine intervallo, ke), oppure None se un
+    prelievo cade durante l'infusione o i livelli non scendono. La fase di infusione è un trapezio
+    lineare: sottostima l'AUC esatta (dose/CL) di meno del 9% con infusioni fino a 2 h.
     """
-    if not (c1 > 0 and c2 > 0 and t2 > t1 and tau > 0):
+    if not (c1 > 0 and c2 > 0 and t2 > t1 and t1 >= tinf and tau > 0):
         return None
     ke = math.log(c1 / c2) / (t2 - t1)
     if ke <= 0:
@@ -203,9 +272,12 @@ def auc_da_due_livelli(c1, t1, c2, t2, tau, tinf):
     return auc_tau * 24.0 / tau, cmax, cmin, ke
 
 
-def descrivi_rene(egfr):
+def descrivi_rene(egfr, eta_anni=None):
+    """Sotto i 2 anni il filtrato è fisiologicamente basso: le fasce dell'adulto non si applicano."""
     if egfr is None:
         return None
+    if eta_anni is not None and eta_anni < 2:
+        return "funzionalità renale stimata, da rapportare ai valori attesi per l'età"
     if egfr < 30:
         return "funzionalità renale gravemente ridotta"
     if egfr < 60:
@@ -228,6 +300,37 @@ BIB = {
     'vanco': ("Rybak MJ, Le J, Lodise TP, et al. Therapeutic monitoring of vancomycin for serious methicillin-resistant "
               "Staphylococcus aureus infections: a revised consensus guideline and review by ASHP, IDSA, PIDS and SIDP. "
               "Am J Health Syst Pharm. 2020;77(11):835-864. doi:10.1093/ajhp/zxaa036"),
+    'ecpa_nuovi': ("Gatti M, Cojutti PG, Rinaldi M, et al. Utility of a TDM-guided expert clinical pharmacological advice "
+                   "program for optimizing the use of novel beta-lactam/beta-lactamase inhibitor combinations and "
+                   "cefiderocol in a tertiary university hospital: an interim analysis. Ther Drug Monit. "
+                   "2025;47(6):809-819. doi:10.1097/ftd.0000000000001334"),
+    'vanco_jp': ("Matsumoto K, Oda K, Shoji K, et al. Clinical practice guidelines for therapeutic drug monitoring of "
+                 "vancomycin in the framework of model-informed precision dosing. Pharmaceutics. 2022;14(3):489. "
+                 "doi:10.3390/pharmaceutics14030489"),
+    'dapto_auc': ("Garreau R, Pham TT, Bourguignon L, et al. Daptomycin exposure as a risk factor for daptomycin-induced "
+                  "eosinophilic pneumonia and muscular toxicity. Clin Infect Dis. 2023;77(10):1372-1380. "
+                  "doi:10.1093/cid/ciad386"),
+    'teico': ("Hanai Y, Takahashi Y, Niwa T, et al. Clinical practice guidelines for therapeutic drug monitoring of "
+              "teicoplanin: a consensus review by the Japanese Society of Chemotherapy and the Japanese Society of "
+              "Therapeutic Drug Monitoring. J Antimicrob Chemother. 2022;77(4):869-879. doi:10.1093/jac/dkab499"),
+    'colistina': ("Tsuji BT, Pogue JM, Zavascki AP, et al. International consensus guidelines for the optimal use of the "
+                  "polymyxins. Pharmacotherapy. 2019;39(1):10-39. doi:10.1002/phar.2209"),
+    'tox_colistina': ("Horcajada JP, Sorlí L, Luque S, et al. Validation of a colistin plasma concentration breakpoint as "
+                      "a predictor of nephrotoxicity in patients treated with colistin methanesulfonate. Int J "
+                      "Antimicrob Agents. 2016;48(6):725-727. doi:10.1016/j.ijantimicag.2016.08.020"),
+    'dalba': ("Cojutti PG, Rinaldi M, Gatti M, et al. Usefulness of therapeutic drug monitoring in estimating the duration "
+              "of dalbavancin optimal target attainment in staphylococcal osteoarticular infections: a proof-of-concept. "
+              "Int J Antimicrob Agents. 2021;58(5):106445. doi:10.1016/j.ijantimicag.2021.106445"),
+    'genta': ("Hodiamont CJ, van den Broek AK, de Vroom SL, et al. Clinical pharmacokinetics of gentamicin in various "
+              "patient populations and consequences for optimal dosing for Gram-negative infections: an updated review. "
+              "Clin Pharmacokinet. 2022;61(8):1075-1094. doi:10.1007/s40262-022-01143-0"),
+    'amika': ("Duszynska W, Taccone FS, Hurkacz M, et al. Therapeutic drug monitoring of amikacin in septic patients. "
+              "Crit Care. 2013;17(4):R165. doi:10.1186/cc12844"),
+    'tobra': ("Harwood KH, Bannister S, Duffull S, et al. Tobramycin pharmacokinetic and pharmacodynamic targets in "
+              "people with cystic fibrosis. Br J Clin Pharmacol. 2026;92(9):3017-3026. doi:10.1002/bcp.70637"),
+    'smx': ("Leegwater E, Baidjoe L, Wilms EB, et al. Population pharmacokinetics of trimethoprim/sulfamethoxazole: dosage "
+            "optimization for patients with renal insufficiency or receiving continuous renal replacement therapy. Clin "
+            "Pharmacol Ther. 2025;117(1):184-192. doi:10.1002/cpt.3421"),
     'dapto_cpk': ("Bhavnani SM, Rubino CM, Ambrose PG, Drusano GL. Daptomycin exposure and the probability of "
                   "elevations in the creatine phosphokinase level: data from a randomized trial of patients with "
                   "bacteremia and endocarditis. Clin Infect Dis. 2010;50(12):1568-74. doi:10.1086/652767"),
@@ -257,17 +360,27 @@ def bibliografia(fid, tipo, ag, empirica=False):
     voci = []
     if tipo == 'css' or 'ECPA' in (ag.get('tim') or ''):
         voci += [BIB['ecpa_cc'], BIB['ecpa_rev']]
+    if (REGOLE.get(fid) or {}).get('fu') and tipo == 'css':
+        voci.append(BIB['ecpa_nuovi'])
     for k in (REGOLE.get(fid) or {}).get('tox_fonte', ()):
         if BIB[k] not in voci:
             voci.append(BIB[k])
-    if fid == 'vancomycin':
-        voci.append(BIB['vanco'])
     if empirica:
         voci.append(BIB['eucast'])
     return voci
 
 
-def soglia_tox(regola, continua):
+def valle_tossica(regola, pediatrico=False):
+    """Soglia di valle delle regole 'auc'; sotto i 18 anni quella pediatrica, se la fonte la dà."""
+    return (regola.get('tox_valle_ped') if pediatrico else None) or regola.get('tox_valle')
+
+
+def valori_assunti(regola):
+    """Valori che la fonte non dà e che il referto dichiara (istruzioni del progetto)."""
+    return regola.get('assunto')
+
+
+def soglia_tox(regola, continua, pediatrico=False):
     """
     Riga fissa 'Soglia di tossicità' del referto: la soglia applicata, oppure
     l'indicazione che in letteratura non ce n'è una validata.
@@ -288,9 +401,9 @@ def soglia_tox(regola, continua):
         parti = []
         if regola.get('tox_auc'):
             parti.append(f"AUC24 > {n(regola['tox_auc'])} mg·h/L")
-        if regola.get('tox_valle'):
+        if regola.get('tox_valle') and not continua:      # in infusione continua non c'è una valle
             parti.append(f"{'Cmin' if regola['analita'] == 'daptomicina' else 'valle'} "
-                         f"≥ {n(regola['tox_valle'])} mg/L")
+                         f"≥ {n(valle_tossica(regola, pediatrico))} mg/L")
         return f"{an}: " + " o ".join(parti) + suf, regola.get('tox_nota')
     if tipo == 'amino':
         return (f"{an} valle > {n(regola['valle_tox'])} mg/L{suf}; obiettivo di valle < {n(regola['valle_max'])} mg/L"), None

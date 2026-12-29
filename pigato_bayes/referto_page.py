@@ -252,11 +252,11 @@ def render():
     # ---------------- Valutazione ----------------
     ui.passo("Passo 6")
     st.markdown("### Valutazione e proposta")
-    val = _valuta(tipo, regola, lv, mic, kp, sede, dose_die, BP, gruppo, fid)
+    val = _valuta(tipo, regola, lv, mic, kp, sede, dose_die, BP, gruppo, fid, eta)
     if val.get('errore'):
         st.info(val['errore'])
         return
-    rene_txt = rules.descrivi_rene(eg['valore'] if eg else None)
+    rene_txt = rules.descrivi_rene(eg['valore'] if eg else None, eta)
     tau_n = regola.get('tau_accorcia')
     if val['azione'] == 'ACCORCIA INTERVALLO' and not (modalita == "Intermittente" and tau and tau > tau_n):
         # intervallo già breve (o infusione continua): si aumenta la dose come da fascia inferiore
@@ -420,6 +420,8 @@ def _input_livelli(tipo, regola, modalita, tau, tinf, nome):
                         st.caption(f"AUC24 {ui.n(r[0], 0)} mg·h/L; Cmax a fine infusione {ui.n(r[1], 1)}, "
                                    f"Cmin a fine intervallo {ui.n(r[2], 2)} mg/L; t½ {ui.n(math.log(2) / r[3], 1)} h "
                                    "(Sawchuk-Zaske, 1 compartimento).")
+                    elif t1 < tinf:
+                        st.warning("Il picco cade durante l'infusione: AUC non calcolabile con due livelli.")
                 for x, tl in ((picco, 'picco'), (valle, 'valle')):
                     if x is not None:
                         lv['registro'].append({'analita': regola['analita'], 'tipo': tl, 'conc': x})
@@ -461,17 +463,21 @@ def _penetrazione(pen_mol, sede, eta, PEN):
     return float(kpd['typ']), info
 
 
-def _valuta(tipo, regola, lv, mic, kp, sede, dose_die, BP, gruppo, fid):
+def _valuta(tipo, regola, lv, mic, kp, sede, dose_die, BP, gruppo, fid, eta=None):
     v = {'azione': 'MANTIENI', 'pct': 0, 'righe': [], 'tox': None}
     urinario = sede == 'urine'
+    pediatrico = eta is not None and eta < 18
     if tipo in ('css', 'info'):
         c = lv.get('conc')
         if c is None or not mic:
             return {'errore': "Inserisci il livello e la MIC per la valutazione."}
-        v['r_plasma'] = c / mic
+        fu = regola.get('fu')
+        c_rif = c * fu if fu else c
+        v['fu'] = fu
+        v['r_plasma'] = c_rif / mic
         if kp is not None:
             v['c_sito'] = c * kp
-            v['r_sito'] = v['c_sito'] / mic
+            v['r_sito'] = v['c_sito'] * (fu or 1) / mic
         rif = min(v['r_plasma'], v['r_sito']) if v.get('r_sito') is not None else v['r_plasma']
         v['r_decisione'] = rif
         v['base'] = 'sito' if (v.get('r_sito') is not None and v['r_sito'] < v['r_plasma']) else 'plasma'
@@ -489,9 +495,18 @@ def _valuta(tipo, regola, lv, mic, kp, sede, dose_die, BP, gruppo, fid):
                 v['azione'], v['pct'] = 'RIDUCI', -25
         if regola.get('tox_nota'):
             v['righe'].append(regola['tox_nota'])
-        if regola.get('comp') and lv.get('comp') is not None:
-            ct = regola['comp']['CT']
-            v['comp'] = (regola['comp']['nome'], lv['comp'], ct, lv['comp'] / ct)
+        cmp_r = regola.get('comp')
+        if cmp_r and lv.get('comp') is not None:
+            ct = cmp_r['CT']
+            c_cmp = lv['comp'] * cmp_r.get('fu', 1)
+            v['comp'] = (cmp_r['nome'], lv['comp'], ct, c_cmp / ct)
+            # Gatti 2025: con target congiunto l'inibitore sotto la CT fa aumentare la dose del 25%
+            congiunto = cmp_r.get('congiunto')
+            if congiunto is True or (isinstance(congiunto, tuple) and gruppo in congiunto):
+                if c_cmp / ct < 1 and v['azione'] == 'MANTIENI':
+                    v['azione'], v['pct'] = 'AUMENTA', 25
+                    v['righe'].append(f"Target congiunto: {cmp_r['nome']} sotto la concentrazione soglia di "
+                                      f"{ui.n(ct, 0)} mg/L.")
         if urinario and v.get('r_sito') is not None:
             v['righe'].append("Il valore urinario è un indice direzionale, non un rapporto tissutale: "
                               "la decisione usa il rapporto più basso, qui quello plasmatico.")
@@ -499,7 +514,8 @@ def _valuta(tipo, regola, lv, mic, kp, sede, dose_die, BP, gruppo, fid):
         c = lv.get('conc')
         if c is None:
             return {'errore': "Inserisci il livello."}
-        v['azione'], v['pct'] = rules.classifica_fasce(c, regola['fasce'])
+        v['azione'], v['pct'] = rules.classifica_fasce(
+            c, regola['fasce'], target_incluso=regola.get('target_incluso', True))
         v['c'] = c
         if mic:
             v['r_plasma'] = c / mic
@@ -517,8 +533,9 @@ def _valuta(tipo, regola, lv, mic, kp, sede, dose_die, BP, gruppo, fid):
             if valle is None:
                 return {'errore': "Inserisci Css oppure picco e valle."}
             v['c'] = valle
-            if regola.get('tox_valle') and valle >= regola['tox_valle']:
-                v['tox'] = f"valle {ui.n(valle, 1)} mg/L ≥ {ui.n(regola['tox_valle'], 1)} mg/L"
+            soglia_valle = rules.valle_tossica(regola, pediatrico)
+            if soglia_valle and valle >= soglia_valle:
+                v['tox'] = f"valle {ui.n(valle, 1)} mg/L ≥ {ui.n(soglia_valle, 1)} mg/L"
                 v['azione'], v['pct'] = 'RIDUCI', -25
             v['righe'].append("Senza AUC la valutazione di efficacia non è possibile: aggiungere un picco o usare "
                               "il modulo bayesiano.")
@@ -527,12 +544,27 @@ def _valuta(tipo, regola, lv, mic, kp, sede, dose_die, BP, gruppo, fid):
                 return {'errore': "Inserisci la MIC."}
             v['auc'] = auc
             v['r_plasma'] = auc / mic
-            lo, hi = regola['auc_mic']
-            r = v['r_plasma']
-            if r < lo:
-                v['azione'], v['pct'] = 'AUMENTA', round((lo + hi) / 2 / r * 100 - 100)
-            elif r > hi:
-                v['azione'], v['pct'] = 'RIDUCI', round((lo + hi) / 2 / r * 100 - 100)
+            lo, hi = regola['auc']
+            # L'aggiustamento si fa sull'AUC24 assoluta: il limite superiore è una soglia di tossicità
+            # (vancomicina 600, daptomicina 939) e non si scala con la MIC.
+            rif, lab = auc, 'AUC24'
+            mic_min = regola.get('auc_mic_min')
+            if mic_min and auc / mic < mic_min:
+                # daptomicina: sotto il rapporto minimo si sale fino all'AUC che lo raggiunge, entro la soglia
+                obiettivo = min(mic_min * mic, hi)
+                v['azione'], v['pct'] = 'AUMENTA', round(obiettivo / auc * 100 - 100)
+                v['righe'].append(f"AUC24/MIC {_fmt_ratio(auc / mic)} sotto il target di {mic_min}: "
+                                  f"servirebbe un'AUC24 di {ui.n(mic_min * mic, 0)} mg·h/L"
+                                  + (f", oltre la soglia di tossicità di {ui.n(hi, 0)} mg·h/L"
+                                     if mic_min * mic > hi else "") + ".")
+            elif rif < lo:
+                v['azione'], v['pct'] = 'AUMENTA', round((lo + hi) / 2 / rif * 100 - 100)
+            elif rif > hi:
+                v['azione'], v['pct'] = 'RIDUCI', round((lo + hi) / 2 / rif * 100 - 100)
+            if mic_min is None and mic != 1:
+                v['righe'].append(f"Target di {lab} 400–600 mg·h/L mantenuto con MIC {ui.n(mic, 3)} mg/L: la dose non "
+                                  "si riduce sotto la MIC di 1 e a MIC 2 l'esposizione necessaria supererebbe la "
+                                  "soglia di tossicità (Rybak 2020; Matsumoto 2022).")
             if kp is not None and lv.get('conc') is not None:
                 v['c_sito'] = lv['conc'] * kp
                 v['r_sito'] = v['c_sito'] / mic
@@ -540,8 +572,9 @@ def _valuta(tipo, regola, lv, mic, kp, sede, dose_die, BP, gruppo, fid):
             continua = str(lv.get('mod', '')).startswith("Infusione continua")
             cmin = None if continua else (lv.get('cmin_est') if lv.get('cmin_est') is not None
                                           else (lv.get('valle') or lv.get('conc')))
-            if regola.get('tox_valle') and cmin is not None and cmin >= regola['tox_valle']:
-                v['tox'] = f"Cmin {ui.n(cmin, 1)} mg/L ≥ {ui.n(regola['tox_valle'], 1)} mg/L"
+            soglia_valle = rules.valle_tossica(regola, pediatrico)
+            if soglia_valle and cmin is not None and cmin >= soglia_valle:
+                v['tox'] = f"Cmin {ui.n(cmin, 1)} mg/L ≥ {ui.n(soglia_valle, 1)} mg/L"
                 if v['azione'] != 'RIDUCI':
                     v['azione'], v['pct'] = 'RIDUCI', -25
             if regola.get('tox_auc') and auc > regola['tox_auc']:
@@ -550,6 +583,7 @@ def _valuta(tipo, regola, lv, mic, kp, sede, dose_die, BP, gruppo, fid):
                 if v['azione'] == 'MANTIENI':
                     v['azione'], v['pct'] = 'RIDUCI', -25
                 elif v['azione'] == 'AUMENTA':
+                    v['azione'], v['pct'] = 'MANTIENI', 0
                     v['righe'].append("Conflitto: l'AUC/MIC è sotto target ma l'AUC24 assoluta supera la soglia di "
                                       "tossicità; valutare caso per caso prima di aumentare la dose.")
             if regola.get('tox_nota'):
@@ -640,7 +674,8 @@ def _mostra_valutazione(v, regola, regime=""):
                 allerte=["Tossicità: " + v['tox']] if v.get('tox') else [])
     voci = []
     if v.get('r_plasma') is not None:
-        lab = {"auc": "AUC24/MIC", "fauc": "fAUC24/MIC", "amino": "Picco/MIC", "fq": "Cmax/MIC"}.get(regola['tipo'], "C/MIC plasma")
+        lab = {"auc": "AUC24/MIC", "fauc": "fAUC24/MIC", "amino": "Picco/MIC", "fq": "Cmax/MIC"}.get(
+            regola['tipo'], "fC/MIC plasma (libera)" if v.get('fu') else "C/MIC plasma")
         voci.append({'k': lab, 'v': _fmt_ratio(v['r_plasma'])})
     if v.get('auc') is not None:
         voci.append({'k': "AUC24", 'v': ui.n(v['auc'], 0), 'u': "mg·h/L"})
@@ -689,8 +724,9 @@ def _commento(v, azione, nome, regime, rene, regola, sede, etich):
     rene_frase = f", considerata anche la {rene}," if rene else ""
     farm = nome.lower()
     if regola['tipo'] == 'auc' and v.get('auc') is not None:
-        lo, hi = regola['auc_mic']
-        base = f"AUC24/MIC pari a {_fmt_ratio(v['r_plasma'])} (target {lo}–{hi})"
+        lo, hi = regola['auc']
+        base = (f"AUC24 pari a {ui.n(v['auc'], 0)} mg·h/L (target {lo}–{hi} mg·h/L; AUC24/MIC "
+                f"{_fmt_ratio(v['r_plasma'])})")
     elif regola['tipo'] == 'fauc' and v.get('r_plasma') is not None:
         base = f"fAUC24/MIC pari a {_fmt_ratio(v['r_plasma'])}"
     elif regola['tipo'] == 'amino' and v.get('r_plasma') is not None:
@@ -733,8 +769,8 @@ TIPO_PROSA = {'Cmin (valle)': 'valle', 'Cmin': 'valle'}
 
 
 def _componi_referto(nome, etich, sede, patogeno, azione, regola, lv, modalita, dose_die, unita, carico, peso,
-                     eg, rrt, kp, v, mic, mic_le, empirica, commento, ricontrollo, pen_mol, eta,
-                     bibliografia=()):
+                     eg, rrt, kp, v, mic, mic_le, empirica, commento, ricontrollo, pen_mol, eta, bibliografia=()):
+    pediatrico = eta is not None and eta < 18
     sede_txt = etich[sede] if sede != 'sistemico' else "Sistemica"
     titolo = " — ".join(x for x in (nome.upper(), sede_txt, patogeno or None, azione) if x)
     # livelli
@@ -782,9 +818,12 @@ def _componi_referto(nome, etich, sede, patogeno, azione, regola, lv, modalita, 
     if v.get('comp'):
         nm, c, ct, r = v['comp']
         righe.append(f"- Livelli di {nm}: {'al di sopra' if r >= 1 else 'al di sotto'} del target di {ui.n(ct, 0)} mg/L")
-    soglia_txt, _ = rules.soglia_tox(regola, modalita == "Infusione continua")
+    soglia_txt, _ = rules.soglia_tox(regola, modalita == "Infusione continua", pediatrico=pediatrico)
+    assunto = rules.valori_assunti(regola)
     righe.append(f"- Soglia di tossicità: {soglia_txt}"
                  + (" — SUPERATA" if v.get('tox') else (" — non superata" if 'nessuna soglia' not in soglia_txt else "")))
+    if assunto:
+        righe.append(f"- Valore assunto: {assunto}")
     if mic:
         righe.append(f"- MIC del patogeno di interesse: {'≤' if mic_le else ''}{ui.n(mic, 3)} mg/L"
                      + (f" ({patogeno})" if patogeno else "")
