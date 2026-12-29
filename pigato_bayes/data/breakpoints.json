@@ -1,5 +1,5 @@
 {
- "fonte": "EUCAST Clinical Breakpoint Tables v16.1, valide dal 24/06/2026 (foglio xlsx ufficiale, letto il 26/10/2026)",
+ "fonte": "EUCAST Clinical Breakpoint Tables v16.1, valide dal 24/06/2026 (foglio xlsx ufficiale)",
  "nota": "S = breakpoint di sensibilità (S ≤); R = breakpoint di resistenza (R >). S nullo = nessuna categoria S (EUCAST 0,001: solo 'I'). Valori tra parentesi in EUCAST = breakpoint con nota d'uso limitato. In terapia empirica l'app propone come MIC di riferimento il valore R (massima MIC ancora S o I), modificabile. R_men = breakpoint di resistenza per meningite, usato quando la sede è SNC. ATU = Area of Technical Uncertainty (MIC): la categorizzazione è dubbia a quel valore. I breakpoint PK/PD non specie-correlati non sono riportati: EUCAST li ha tolti dalle tabelle cliniche (ultima versione pubblicata v14.0, 2024-01-01) e avverte di non usarli al posto dei breakpoint clinici di specie quando questi mancano. ECOFF = valore di cut-off epidemiologico, usato come MIC di riferimento in empirica solo dove EUCAST non pubblica un breakpoint clinico di MIC (stafilococchi, dove la sensibilità si deduce dalla cefoxitina): è dichiarato come tale nel referto.",
  "gruppi": {
   "enterobacterales": "Enterobacterales",

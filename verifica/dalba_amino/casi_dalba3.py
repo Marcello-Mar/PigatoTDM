@@ -1,7 +1,6 @@
 """
 Verifica del modello Mariani a 3 compartimenti (dalbavancina): casi e risultati PIGATO.
-Stessi 12 casi clinici di casi_dalba_amino.py, con il modello finale del 26/11/2026 al posto
-del v1 a 2 compartimenti. Uso: python casi_dalba3.py <repo> <cartella_uscita>
+Stessi 12 casi clinici di casi_dalba_amino.py, con il modello Mariani a 3 compartimenti. Uso: python casi_dalba3.py <repo> <cartella_uscita>
 """
 import sys, json, csv
 import numpy as np

@@ -8,7 +8,8 @@ App Streamlit per la TDM degli antimicrobici, parte della famiglia PIGATO
   gentamicina, amikacina, tobramicina (anche da un solo livello, es. a 10 h).
 - **Referto di consulenza**: 32 farmaci di `tdm_data.json`. Funzione renale con la formula per età,
   penetrazione al sito (dataset PIGATO), MIC misurata o breakpoint EUCAST v16.1 in empirica,
-  proposta riduci/mantieni/aumenta modificabile, testo del referto.
+  proposta riduci/mantieni/aumenta modificabile, testo del referto. Tempi di ricontrollo e avvertenze
+  (danno renale acuto da sepsi, albumina bassa) da Gatti e Pea 2023, in `rules.py`.
 
 Nessun dato resta sul server: lo storico di ogni paziente × molecola × modulo è un file JSON che
 l'operatore scarica e ricarica (compatibile con i file della versione 6).
@@ -31,13 +32,15 @@ oppure usa la variabile d'ambiente `PIGATO_PASSWORD`.
 
 ## Struttura
 - `pigato.py`: punto d'ingresso
-- `pigato_bayes/models.py`: modelli di popolazione, con la nota di verifica sulle fonti (`VERIFICA`)
+- `pigato_bayes/models.py`: modelli di popolazione, con fonti e scelte di ciascuno (`VERIFICA`)
 - `pigato_bayes/pk_engine.py`: 1/2/3 compartimenti, MAP, metriche
 - `pigato_bayes/renal.py`: eGFR (stesse formule di PIGATO TDM), FFM, creatinina attesa
 - `pigato_bayes/rules.py`: regole di interpretazione del referto
 - `pigato_bayes/ui.py`, `charts.py`: stile PIGATO, schede, grafici
 - `pigato_bayes/data/`: target TDM, penetrazione, breakpoint EUCAST
 - `.streamlit/config.toml`: tema e font IBM Plex
+- `docs/fonti-e-scelte.md`: fonti dei dati, aggiustamenti, semplificazioni e perché
+- `verifica/`: confronto del calcolo con mapbayr e ricalcolo in R
 
 ## Versione nel browser (Cloudflare Pages)
 Il codice Python gira nel browser con [stlite](https://github.com/whitphx/stlite) (Pyodide): nessun dato

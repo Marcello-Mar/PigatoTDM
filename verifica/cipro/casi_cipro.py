@@ -25,7 +25,7 @@ def caso(id, descr, modello, sesso, gg, peso, storia, livelli, egfr=None, crea=N
     C.append(dict(id=id, descr=descr, modello=modello, sesso=sesso, gg=gg, peso=peso, egfr=egfr, crea=crea,
                   altezza=altezza, crrt=crrt, Sc=Sc, Qef=Qef, storia=storia, livelli=livelli))
 
-# --- Hirt 2021 (predefinito < 18 anni): IIV solo su CL, errore proporzionale log-normale
+# --- Hirt 2021 (predefinito < 18 anni): IIV solo su CL, errore proporzionale su scala lineare
 caso('C01', 'Hirt, 3 mesi 5,5 kg, eGFR 80, 10 mg/kg/8h, 1 valle', H, 'Maschio', 91, 5.5,
      regime(4, 8, 55, 1.0), [{'ore': 31.9, 'conc': 0.35}], egfr=80)
 caso('C02', 'Hirt, 2 anni 12 kg, eGFR 150, picco + valle', H, 'Femmina', 730, 12.0,
@@ -52,7 +52,7 @@ caso('C10', 'Rajagopalan, 2 mesi 4,5 kg (fuori range < 100 gg)', R_, 'Maschio', 
      regime(2, 12, 45, 1.0), [{'ore': 23.5, 'conc': 0.5}], egfr=60)
 caso('C11', 'Rajagopalan, valle 0,08 mg/L (domina l\'errore additivo)', R_, 'Femmina', 3000, 26.0,
      regime(3, 12, 260, 1.0), [{'ore': 35.9, 'conc': 0.08}], egfr=130)
-caso('C12', 'Rajagopalan, 6 livelli (omega Q e V2 non ridotti)', R_, 'Maschio', 2500, 22.0,
+caso('C12', 'Rajagopalan, 6 livelli', R_, 'Maschio', 2500, 22.0,
      regime(3, 12, 220, 1.0), [{'ore': 25.0, 'conc': 3.5}, {'ore': 25.5, 'conc': 2.6}, {'ore': 26.5, 'conc': 1.8},
                                 {'ore': 28.0, 'conc': 1.2}, {'ore': 31.0, 'conc': 0.7}, {'ore': 35.8, 'conc': 0.35}],
      egfr=115)
@@ -84,7 +84,7 @@ caso('C21', 'Forrest, valle molto alta (6 mg/L)', F, 'Maschio', 25567, 70.0,
 
 
 def omega_app(om, n):
-    """Come bayes_page._calcola: omega pubblicati senza modifiche (riduzione di Q e V2 tolta il 24/11/2026)."""
+    """Come bayes_page._calcola: omega pubblicati, senza modifiche."""
     return dict(om)
 
 

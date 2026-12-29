@@ -35,7 +35,7 @@ formule <- list(
     m <- ifelse(femmina(x), 1.11 - 0.11 * x$eta^1.1 / (x$eta^1.1 + 7.1^1.1),
                 0.88 + 0.12 * x$eta^12.7 / (x$eta^12.7 + 13.4^12.7))
     ad * ifelse(x$eta < 18, m, 1) },
-  scr_attesa = function(x) {                                                     # forma clinPK
+  scr_attesa = function(x) {                                                     # Ceriotti 2008 e Johansson 2011
     a <- pmax(x$eta, 0.05); f15 <- function(a) -2.37330 - 12.91367 * log(a) + 23.93581 * sqrt(a)
     ad <- ifelse(femmina(x), 69.5, 84)
     ifelse(a <= 15, f15(a), ifelse(a >= 18, ad, f15(15) + (ad - f15(15)) * (a - 15) / 3)) },
@@ -81,7 +81,7 @@ g$err <- 100 * (with(g, ti * (cmax + cmin) / 2 + (cmax - cmin) / ke) * g$ke - 1)
 cat("\nAUC, trapezio sull'infusione contro dose/CL: scarto da", round(min(g$err), 2), "a", round(max(g$err), 2),
     "%; con infusione <= 2 h da", round(min(g$err[g$ti <= 2]), 2), "%\n")
 
-# ---- numeri pubblicati ricalcolabili (PDF letti il 28/12/2026)
+# ---- numeri pubblicati ricalcolabili
 scr_eq <- function(a) -2.37330 - 12.91367 * log(a) + 23.93581 * sqrt(a)
 C <- data.frame(eta = c(7/12, 2, 4, 6, 8, 10, 12, 14),
                 stampato = c(22.9, 22.5, 27.6, 33.1, 38.5, 43.6, 48.5, 53.1))

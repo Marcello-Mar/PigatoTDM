@@ -1,16 +1,15 @@
 """
-Regressione contro mapbayr (R): 78 casi di daptomicina, ciprofloxacina, dalbavancina e aminoglicosidi.
+Regressione contro mapbayr (R): 84 casi di daptomicina, ciprofloxacina, dalbavancina e aminoglicosidi.
 
-I valori attesi in tests/dati/riferimento_mapbayr.json sono stati calcolati il 24/11/2026 con
-mrgsolve 2.0.1 e mapbayr 0.10.2 (CRAN), con i modelli scritti come equazioni differenziali e l'AUC per integrazione.
+I valori attesi in tests/dati/riferimento_mapbayr.json sono calcolati con mrgsolve 2.0.1 e mapbayr
+0.10.2 (CRAN), con i modelli scritti come equazioni differenziali e l'AUC per integrazione.
 I prior attesi coincidono con quelli ricalcolati in R dalle formule delle fonti.
 Gli omega sono quelli pubblicati, passati allo stimatore senza modifiche come fa l'app.
-I 6 casi M3_* sono il modello Mariani finale a 3 compartimenti, aggiunti il 28/12/2026 con
-R 4.5.3 e le stesse versioni dei pacchetti; i casi B* con il modello Mariani restano il v1 a
-2 compartimenti di allora (models.DALBA_MODELLI_RITIRATI).
+I 6 casi M3_* sono il modello Mariani a 3 compartimenti. I casi B* con il modello Mariani usano la
+versione a 2 compartimenti, che l'app non propone (models.DALBA_MODELLI_RITIRATI).
 
-Tolleranze: parametri 0,01% (scarto osservato ≤ 0,0005%, ≤ 0,0003% a 3 compartimenti);
-AUC24 0,5% (errore dei trapezi su 400 punti, osservato ≤ 0,22%); Cmin 0,2%; tempo sotto soglia
+Tolleranze: parametri 0,01% (scarto osservato ≤ 0,001%);
+AUC24 0,5% (errore dei trapezi su 400 punti, osservato ≤ 0,23%); Cmin 0,2%; tempo sotto soglia
 della dalbavancina 0,01 h (osservato ≤ 0,0003 h).
 """
 import json
@@ -101,7 +100,7 @@ def test_nessun_avviso_caso_regolare():
 
 
 def test_beta_stabile_parametri_estremi():
-    """Con k10·k21 << s² la vecchia formula (s − √d)/2 dava β = 0 e divisione per zero."""
+    """Con k10·k21 << s² la formula (s − √d)/2 darebbe β = 0 e divisione per zero."""
     st = [{'ore': 0, 'dose': 1500, 'tinf': 0.5}]
     c = pk.conc_2cmt(1.06e-7, 1.74e7, 0.103, 1.51e-5, st, [1.0, 100.0])
     assert all(math.isfinite(x) for x in c)

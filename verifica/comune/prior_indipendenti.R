@@ -20,6 +20,20 @@ ckd_epi_2021 <- function(eta, scr, sesso) {   # Inker LA, et al. N Engl J Med 20
   142 * min(scr / k, 1)^a * max(scr / k, 1)^-1.2 * 0.9938^eta * (if (f) 1.012 else 1) }
 mosteller <- function(peso, h) if (is.null(h)) NA else sqrt(peso * h / 3600)
 
+# ---- taglia corporea e creatinina attesa
+ffm_kg <- function(peso, h, eta, sesso) {      # Al-Sallami 2015 (< 18 anni), Janmahasatian 2005
+  bmi <- peso / (h / 100)^2
+  if (sesso == "Femmina") { j <- 9270 * peso / (8780 + 244 * bmi)
+    if (eta < 18) j <- j * (1.11 + (1 - 1.11) / (1 + (max(eta, 0.01) / 7.1)^-1.1))
+  } else { j <- 9270 * peso / (6680 + 216 * bmi)
+    if (eta < 18) j <- j * (0.88 + (1 - 0.88) / (1 + (max(eta, 0.01) / 13.4)^-12.7)) }
+  j }
+scr_attesa <- function(eta, sesso) {            # Ceriotti 2008 fino a 15 anni, Johansson 2011 oltre (umol/L)
+  a <- max(eta, 0.05)
+  if (a <= 15) return(-2.37330 - 12.91367 * log(a) + 23.93581 * sqrt(a))
+  if (a < 18) return(if (sesso == "Maschio") 9.5471 * a - 87.847 else 4.7137 * a - 15.347)
+  if (sesso == "Maschio") 84 else 69.5 }
+
 # ---- daptomicina
 # CL da Wei 2020; V = Vss di Bradley 2014 (3-24 mesi) e Abdel-Rahman 2008 (2-17 anni)
 WEI <- list(`3-6m` = c(19.7, 5.5, 0.1277), `7-12m` = c(19.6, 5.8, 0.1349), `13-24m` = c(21.8, 3.0, 0.1217),
@@ -30,10 +44,16 @@ f_renale <- function(egfr, rif_egfr, dialisi = FALSE) {
   rif <- cl_dvorchik(rif_egfr)
   if (dialisi) return(min(1, 0.269 / rif))
   min(1, cl_dvorchik(max(egfr, 0)) / rif) }
-# Rhodin 2009: eGFR fisiologico atteso per l'età postmestruale
-egfr_atteso <- function(gg, eg_sett) {
+# Rhodin 2009, Tabella 2, serie empirica: GFR = 112 * (FFM/70)^0,632 * maturazione(PMA) mL/min, riportato
+# a 1,73 m2. Senza altezza la correzione continua da eGFR non si applica (NA); in dialisi o con una fascia
+# dichiarata a mano resta il GFR per 70 kg.
+gfr_70kg <- function(gg, eg_sett) {
   pma <- nz(eg_sett, 40) + gg / 7
   112 * pma^3.33 / (55.4^3.33 + pma^3.33) }
+egfr_atteso <- function(cv, dichiarata) {
+  g <- gfr_70kg(cv$gg, cv$eg_sett)
+  if (is.null(cv$altezza)) return(if (dichiarata) g else NA)
+  g * (ffm_kg(cv$peso, cv$altezza, cv$gg / 365.25, cv$sesso) / 70)^0.632 * 1.73 / mosteller(cv$peso, cv$altezza) }
 # Cohen-Wolkowiez 2012: lattanti sotto i 120 giorni
 NEO <- c(CL = 21.0, V = 0.21, wCL = 0.203, wV = 0.302)
 TETTO <- c("Lieve" = 90, "Moderata" = 60, "Grave" = 30, "ESRD" = 15)
@@ -56,13 +76,13 @@ prior_dapto <- function(cv) {
       cl <- p[1] * peso / 1000; v1 <- p[3] * peso; wcl <- w_cv(100 * p[2] / p[1]); wv <- 0.25
     }
     cat <- sub(" .*", "", dia)
-    att <- egfr_atteso(gg, cv$eg_sett)
+    att <- egfr_atteso(cv, grepl("HD|CCPD", dia) || cat %in% names(TETTO))
     if (grepl("HD|CCPD", dia)) {
       cl <- cl * f_renale(0, att, dialisi = TRUE)   # dialisi sotto i 12 anni: Lim non si applica
     } else {
       eg <- if (!is.null(cv$egfr)) cv$egfr else schwartz(cv$altezza, cv$crea, eta)
       if (cat %in% names(TETTO)) eg <- if (is.na(eg)) TETTO[[cat]] else min(eg, TETTO[[cat]])
-      if (!is.na(eg) && eg < att) cl <- cl * f_renale(eg, att)
+      if (!is.na(eg) && !is.na(att) && eg < att) cl <- cl * f_renale(eg, att)
     }
     r <- list(CL = cl, V1 = v1, wCL = wcl, wV = wv, sig = 0.12,
               tinf = if (gg < 2190) 1 else 0.5)
@@ -104,10 +124,13 @@ prior_cipro <- function(cv, modello) {
 }
 
 # ---- dalbavancina (allometria a 70 kg: clearance esponente 0,75, volumi lineari)
-# Mariani: modello finale DALMATA_F6_S3_priorV3 del 26/11/2026, a 3 compartimenti
-# (il v1 a 2 compartimenti, CL 0,0305 e V1 4,81, è stato sostituito il 28/12/2026).
+# Mariani: modello DALMATA_F6_S3_priorV3 (26/11/2026), a 3 compartimenti. "Mariani v1" è la versione a 2
+# compartimenti dei casi B*, che l'app non propone: serve a provare il motore a 2 compartimenti.
 prior_dalba <- function(cv, modello) {
-  if (grepl("Mariani", modello)) {
+  if (grepl("Mariani v1", modello)) {
+    tv <- c(CL = 0.0305, V1 = 4.81, Q = 0.0081, V2 = 4.81); allo <- TRUE
+    om <- c(CL = 0.198, V1 = 0, Q = 0, V2 = 0); sp <- 0.375
+  } else if (grepl("Mariani", modello)) {
     tv <- c(CL = 0.0352, V1 = 2.68, Q = 1.02, V2 = 5.13, Q3 = 0.00786, V3 = 7.45); allo <- TRUE
     om <- c(CL = 0.277, V1 = 0.480, Q = 0, V2 = 0, Q3 = 0, V3 = 0); sp <- 0.327
   } else if (grepl("^Cojutti", modello)) { tv <- c(CL = 0.106, V1 = 17.4, Q = 0.103, V2 = 15.1); allo <- FALSE
@@ -123,25 +146,15 @@ prior_dalba <- function(cv, modello) {
 }
 
 # ---- aminoglicosidi
-ffm_kg <- function(peso, h, eta, sesso) {      # Al-Sallami 2015 (< 18 anni), Janmahasatian 2005
-  bmi <- peso / (h / 100)^2
-  if (sesso == "Femmina") { j <- 9270 * peso / (8780 + 244 * bmi)
-    if (eta < 18) j <- j * (1.11 + (1 - 1.11) / (1 + (max(eta, 0.01) / 7.1)^-1.1))
-  } else { j <- 9270 * peso / (6680 + 216 * bmi)
-    if (eta < 18) j <- j * (0.88 + (1 - 0.88) / (1 + (max(eta, 0.01) / 13.4)^-12.7)) }
-  j }
-scr_attesa <- function(eta, sesso) {            # Ceriotti 2008, forma clinPK (umol/L)
-  a <- max(eta, 0.05)
-  if (a <= 15) return(-2.37330 - 12.91367 * log(a) + 23.93581 * sqrt(a))
-  if (a < 18) return(if (sesso == "Maschio") 9.5471 * a - 87.847 else 4.7137 * a - 15.347)
-  if (sesso == "Maschio") 84 else 69.5 }
 prior_amino <- function(cv, modello) {
   eta <- cv$gg / 365.25; peso <- cv$peso
   if (grepl("^Llanos", modello)) {
     ffm <- ffm_kg(peso, cv$altezza, eta, cv$sesso)
     pma <- nz(cv$eg_sett, 40) + cv$gg / 7
     gfr <- (ffm / 70)^0.75 * pma^3.33 / (55.4^3.33 + pma^3.33) * 112
-    cl <- 5.77 * gfr / 100 * (scr_attesa(eta, cv$sesso) / (cv$crea * 88.4))^0.55
+    att <- scr_attesa(eta, cv$sesso); scr <- cv$crea * 88.4
+    if (scr < 30) scr <- att                   # regola degli autori: sotto 30 umol/L si usa l'attesa
+    cl <- 5.77 * gfr / 100 * (att / scr)^0.55
     par <- c(CL = cl, V1 = 21.6 * ffm / 70, Q = 0.62 * (ffm / 70)^0.75, V2 = 13.8 * ffm / 70)
     om <- c(CL = w_cv(sqrt(16^2 + 20.7^2)), V1 = w_cv(21.5), Q = 0, V2 = w_cv(62.4)); sp <- 0.275; sa <- 0.04
   } else if (grepl("^Alhadab", modello)) {

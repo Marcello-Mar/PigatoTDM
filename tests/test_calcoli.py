@@ -409,7 +409,7 @@ def test_daptomicina_riferimento_renale_per_eta():
     b = models.prior_dapto('Maschio', 30, 3.2, None, False, 0, 0, 'Nessuna',
                            altezza=52, egfr=200)
     assert a['par']['CL'] == pytest.approx(b['par']['CL'], rel=1e-9)
-    # con un riferimento fisso di 100 sarebbe stato tagliato di quasi il 40%
+    # con un riferimento fisso di 100 sarebbe tagliato di quasi il 40%
     assert models.fattore_renale_dapto(36, 100.0) < 0.70
     assert models.fattore_renale_dapto(att, att) == 1.0
     # senza altezza la correzione continua non si applica e il referto lo dichiara
@@ -448,8 +448,17 @@ def test_lim_errore_proporzionale_su_scala_lineare():
     assert pr['sigma_add'] == 0.0
 
 
+def test_daptomicina_pediatrica_dichiara_errore_residuo_assunto():
+    for gg, peso in ((60, 4.5), (300, 8.5), (2000, 20), (5500, 55)):
+        pr = models.prior_dapto('Maschio', gg, peso, 0.4, False, 0, 0, 'Nessuna', altezza=100)
+        assert pr['sigma_prop'] == 0.12
+        assert any('Errore residuo assunto (0,12' in n for n in pr['note'])
+    adulto = models.prior_dapto('Maschio', 15000, 70, 0.9, False, 0, 0, 'Nessuna', altezza=175)
+    assert not any('Errore residuo assunto' in n for n in adulto['note'])
+
+
 def test_volumi_daptomicina_pediatrica_sono_i_vss_pubblicati():
-    """Vss di Bradley 2014 (3-24 mesi) e Abdel-Rahman 2008 (2-17 anni), non più assunti."""
+    """Vss di Bradley 2014 (3-24 mesi) e Abdel-Rahman 2008 (2-17 anni)."""
     attesi = {'3-6m': 0.1277, '7-12m': 0.1349, '13-24m': 0.1217,
               '2-6y': 0.13, '7-11y': 0.12, '12-17y': 0.11}
     for banda, v in attesi.items():
@@ -545,7 +554,7 @@ def test_gentamicina_creatinina_sotto_30_umol_sostituita():
                                        renal.creatinina_attesa_umol(1.0, 'Maschio') / renal.MGDL_TO_UMOL,
                                        'Maschio', 40)
     assert bassa['CL'] == pytest.approx(attesa['CL'], rel=1e-9)
-    # senza la regola il rapporto fra attesa e misurata avrebbe alzato la clearance del 10%
+    # senza la regola il rapporto fra attesa e misurata alzerebbe la clearance del 10%
     scr_att = renal.creatinina_attesa_umol(1.0, 'Maschio')
     senza_regola = bassa['CL'] * (scr_att / (0.20 * renal.MGDL_TO_UMOL)) ** 0.55
     assert senza_regola / bassa['CL'] == pytest.approx(1.11, abs=0.02)

@@ -20,16 +20,16 @@
     "+50% if Css < 2 × MIC",
     "+25% if Css 2–4 × MIC"
    ],
-   "tim": "First ECPA 24–48 h; reassess 24 h ICU / 48 h haematology & paediatrics / 72 h other",
-   "drv": "Renal function — ARC → underexposure; renal failure / high-intensity CRRT → overexposure",
+   "tim": "First ECPA 24–48 h; reassess ICU 48 h (24 h if renal function changes rapidly) / haematology & paediatrics 48 h (24 h if underexposed) / 72 h other",
+   "drv": "Renal function — ARC / high-intensity CRRT → underexposure; renal failure → overexposure",
    "it": "Piperacillina–tazobactam",
    "id": "piperacillin-tazobactam",
    "pen": "Piperacillin + tazobactam",
    "g_it": "β-lattamico tradizionale",
    "ind_it": "Enterobacterales multisensibili ed ESBL (basso rischio); P. aeruginosa",
    "tox_it": "Cmin > 361 mg/L (neurotossicità)",
-   "tim_it": "Prima ECPA a 24–48 h; rivalutare a 24 h in TI / 48 h in ematologia e pediatria / 72 h negli altri",
-   "drv_it": "Funzione renale — ARC → sottoesposizione; insufficienza renale / CRRT ad alta intensità → sovraesposizione",
+   "tim_it": "Prima ECPA a 24–48 h; rivalutare a 48 h in TI (24 h se la funzione renale cambia rapidamente) / 48 h in ematologia e pediatria (24 h se sottoesposto) / 72 h negli altri",
+   "drv_it": "Funzione renale — ARC / CRRT ad alta intensità → sottoesposizione; insufficienza renale → sovraesposizione",
    "tgt_it": [
     "Css 4–8 × MIC (piperacillina)",
     "Tazobactam Css > 4 mg/L"
@@ -60,16 +60,16 @@
     "+50% if Css < 2 × MIC",
     "+25% if Css 2–4 × MIC"
    ],
-   "tim": "First ECPA 24–48 h; reassess 24 h ICU / 48 h / 72 h",
-   "drv": "Renal function — ARC → under; renal failure / high-intensity CRRT → over",
+   "tim": "First ECPA 24–48 h; reassess ICU 48 h (24 h if renal function changes rapidly) / haematology & paediatrics 48 h (24 h if underexposed) / 72 h other",
+   "drv": "Renal function — ARC / high-intensity CRRT → underexposure; renal failure → overexposure",
    "it": "Meropenem",
    "id": "meropenem",
    "pen": "Meropenem",
    "g_it": "β-lattamico tradizionale",
    "ind_it": "Infezioni da ESBL (alto rischio) e P. aeruginosa",
    "tox_it": "Cmin > 64,2 mg/L (neurotossicità)",
-   "tim_it": "Prima ECPA a 24–48 h; rivalutare a 24 h in TI / 48 h / 72 h",
-   "drv_it": "Funzione renale — ARC → sottoesposizione; insufficienza renale / CRRT ad alta intensità → sovraesposizione",
+   "tim_it": "Prima ECPA a 24–48 h; rivalutare a 48 h in TI (24 h se la funzione renale cambia rapidamente) / 48 h in ematologia e pediatria (24 h se sottoesposto) / 72 h negli altri",
+   "drv_it": "Funzione renale — ARC / CRRT ad alta intensità → sottoesposizione; insufficienza renale → sovraesposizione",
    "tgt_it": [
     "Css 4–8 × MIC",
     "VAP: restringere a Css/MIC 6–8"
@@ -99,16 +99,16 @@
     "+50% if Css < 2 × MIC",
     "+25% if Css 2–4 × MIC"
    ],
-   "tim": "First ECPA 24–48 h; reassess 24 h ICU / 48 h / 72 h",
-   "drv": "Renal function — ARC → under; renal failure / high-intensity CRRT → over",
+   "tim": "First ECPA 24–48 h; reassess ICU 48 h (24 h if renal function changes rapidly) / haematology & paediatrics 48 h (24 h if underexposed) / 72 h other",
+   "drv": "Renal function — ARC / high-intensity CRRT → underexposure; renal failure → overexposure",
    "it": "Ceftazidima",
    "id": "ceftazidime",
    "pen": "Ceftazidime",
    "g_it": "β-lattamico tradizionale",
    "ind_it": "Enterobacterales multisensibili e P. aeruginosa",
    "tox_it": "Non definita (NA)",
-   "tim_it": "Prima ECPA a 24–48 h; rivalutare a 24 h in TI / 48 h / 72 h",
-   "drv_it": "Funzione renale — ARC → sottoesposizione; insufficienza renale / CRRT ad alta intensità → sovraesposizione",
+   "tim_it": "Prima ECPA a 24–48 h; rivalutare a 48 h in TI (24 h se la funzione renale cambia rapidamente) / 48 h in ematologia e pediatria (24 h se sottoesposto) / 72 h negli altri",
+   "drv_it": "Funzione renale — ARC / CRRT ad alta intensità → sottoesposizione; insufficienza renale → sovraesposizione",
    "tgt_it": [
     "Css 4–8 × MIC"
    ],
@@ -137,16 +137,16 @@
     "+50% if Css < 2 × MIC",
     "+25% if Css 2–4 × MIC"
    ],
-   "tim": "First ECPA 24–48 h; reassess 24 h ICU / 48 h / 72 h",
-   "drv": "Renal function — ARC → under; renal failure / high-intensity CRRT → over",
+   "tim": "First ECPA 24–48 h; reassess ICU 48 h (24 h if renal function changes rapidly) / haematology & paediatrics 48 h (24 h if underexposed) / 72 h other",
+   "drv": "Renal function — ARC / high-intensity CRRT → underexposure; renal failure → overexposure",
    "it": "Cefepime",
    "id": "cefepime",
    "pen": "Cefepime",
    "g_it": "β-lattamico tradizionale",
    "ind_it": "Enterobacterales / P. aeruginosa; produttori di AmpC",
    "tox_it": "Cmin > 36 mg/L (neurotossicità)",
-   "tim_it": "Prima ECPA a 24–48 h; rivalutare a 24 h in TI / 48 h / 72 h",
-   "drv_it": "Funzione renale — ARC → sottoesposizione; insufficienza renale / CRRT ad alta intensità → sovraesposizione",
+   "tim_it": "Prima ECPA a 24–48 h; rivalutare a 48 h in TI (24 h se la funzione renale cambia rapidamente) / 48 h in ematologia e pediatria (24 h se sottoesposto) / 72 h negli altri",
+   "drv_it": "Funzione renale — ARC / CRRT ad alta intensità → sottoesposizione; insufficienza renale → sovraesposizione",
    "tgt_it": [
     "Css 4–8 × MIC"
    ],
@@ -175,16 +175,16 @@
     "+50% if Css < 2 × MIC",
     "+25% if Css 2–4 × MIC"
    ],
-   "tim": "First ECPA 24–48 h; reassess 24 h ICU / 48 h / 72 h",
-   "drv": "Renal function — ARC → under; renal failure → over",
+   "tim": "First ECPA 24–48 h; reassess ICU 48 h (24 h if renal function changes rapidly) / haematology & paediatrics 48 h (24 h if underexposed) / 72 h other",
+   "drv": "Renal function — ARC / high-intensity CRRT → underexposure; renal failure → overexposure",
    "it": "Ampicillina",
    "id": "ampicillin",
    "pen": "Ampicillin",
    "g_it": "β-lattamico tradizionale",
    "ind_it": "Enterobacterales multisensibili; E. faecalis",
    "tox_it": "Non definita (NA)",
-   "tim_it": "Prima ECPA a 24–48 h; rivalutare a 24 h in TI / 48 h / 72 h",
-   "drv_it": "Funzione renale — ARC → sottoesposizione; insufficienza renale → sovraesposizione",
+   "tim_it": "Prima ECPA a 24–48 h; rivalutare a 48 h in TI (24 h se la funzione renale cambia rapidamente) / 48 h in ematologia e pediatria (24 h se sottoesposto) / 72 h negli altri",
+   "drv_it": "Funzione renale — ARC / CRRT ad alta intensità → sottoesposizione; insufficienza renale → sovraesposizione",
    "tgt_it": [
     "Css 4–8 × MIC"
    ],
@@ -213,16 +213,16 @@
     "+50% if Css < 2 × MIC",
     "+25% if Css 2–4 × MIC"
    ],
-   "tim": "First ECPA 24–48 h; reassess 24 h ICU / 48 h / 72 h",
-   "drv": "Renal function — ARC → under; renal failure → over",
+   "tim": "First ECPA 24–48 h; reassess ICU 48 h (24 h if renal function changes rapidly) / haematology & paediatrics 48 h (24 h if underexposed) / 72 h other",
+   "drv": "Renal function — ARC / high-intensity CRRT → underexposure; renal failure → overexposure",
    "it": "Ampicillina–sulbactam",
    "id": "ampicillin-sulbactam",
    "pen": "Ampicillin + sulbactam",
    "g_it": "β-lattamico tradizionale",
    "ind_it": "Infezioni da CRAB (A. baumannii resistente ai carbapenemi)",
    "tox_it": "Non definita (NA)",
-   "tim_it": "Prima ECPA a 24–48 h; rivalutare a 24 h in TI / 48 h / 72 h",
-   "drv_it": "Funzione renale — ARC → sottoesposizione; insufficienza renale → sovraesposizione",
+   "tim_it": "Prima ECPA a 24–48 h; rivalutare a 48 h in TI (24 h se la funzione renale cambia rapidamente) / 48 h in ematologia e pediatria (24 h se sottoesposto) / 72 h negli altri",
+   "drv_it": "Funzione renale — ARC / CRRT ad alta intensità → sottoesposizione; insufficienza renale → sovraesposizione",
    "tgt_it": [
     "Css 4–8 × MIC (ampicillina)"
    ],
@@ -250,16 +250,16 @@
    "inc": [
     "As traditional β-lactams (Css/MIC-based)"
    ],
-   "tim": "First ECPA 24–48 h; reassess 24 h ICU / 48 h / 72 h",
-   "drv": "Renal function — ARC → under; high-intensity CRRT → over",
+   "tim": "First ECPA 24–48 h; reassess ICU 48 h (24 h if renal function changes rapidly) / haematology & paediatrics 48 h (24 h if underexposed) / 72 h other",
+   "drv": "Renal function — ARC / high-intensity CRRT → underexposure; renal failure → overexposure",
    "it": "Ceftazidima–avibactam",
    "id": "avibactam-ceftazidime",
    "pen": "Ceftazidime + avibactam",
    "g_it": "Nuovo β-lattamico",
    "ind_it": "Enterobacterales produttori di KPC; P. aeruginosa DTR",
    "tox_it": "Non ancora definita (NA)",
-   "tim_it": "Prima ECPA a 24–48 h; rivalutare a 24 h in TI / 48 h / 72 h",
-   "drv_it": "Funzione renale — ARC → sottoesposizione; CRRT ad alta intensità → sovraesposizione",
+   "tim_it": "Prima ECPA a 24–48 h; rivalutare a 48 h in TI (24 h se la funzione renale cambia rapidamente) / 48 h in ematologia e pediatria (24 h se sottoesposto) / 72 h negli altri",
+   "drv_it": "Funzione renale — ARC / CRRT ad alta intensità → sottoesposizione; insufficienza renale → sovraesposizione",
    "tgt_it": [
     "Ceftazidima Css/MIC 4–8",
     "PIÙ avibactam Css/CT > 1 (CT = 4 mg/L, EUCAST)"
@@ -286,16 +286,16 @@
    "inc": [
     "As traditional β-lactams (Css/MIC-based)"
    ],
-   "tim": "First ECPA 24–48 h; reassess 24 h ICU / 48 h / 72 h",
-   "drv": "Renal function — ARC → under; high-intensity CRRT → over",
+   "tim": "First ECPA 24–48 h; reassess ICU 48 h (24 h if renal function changes rapidly) / haematology & paediatrics 48 h (24 h if underexposed) / 72 h other",
+   "drv": "Renal function — ARC / high-intensity CRRT → underexposure; renal failure → overexposure",
    "it": "Meropenem–vaborbactam",
    "id": "meropenem-vaborbactam",
    "pen": "Meropenem + vaborbactam",
    "g_it": "Nuovo β-lattamico",
    "ind_it": "Enterobacterales produttori di KPC; P. aeruginosa DTR",
    "tox_it": "Non ancora definita (NA)",
-   "tim_it": "Prima ECPA a 24–48 h; rivalutare a 24 h in TI / 48 h / 72 h",
-   "drv_it": "Funzione renale — ARC → sottoesposizione; CRRT ad alta intensità → sovraesposizione",
+   "tim_it": "Prima ECPA a 24–48 h; rivalutare a 48 h in TI (24 h se la funzione renale cambia rapidamente) / 48 h in ematologia e pediatria (24 h se sottoesposto) / 72 h negli altri",
+   "drv_it": "Funzione renale — ARC / CRRT ad alta intensità → sottoesposizione; insufficienza renale → sovraesposizione",
    "tgt_it": [
     "Meropenem Css/MIC 4–8",
     "PIÙ vaborbactam AUC/MIC > 24"
@@ -321,16 +321,16 @@
    "inc": [
     "As traditional β-lactams (Css/MIC-based)"
    ],
-   "tim": "First ECPA 24–48 h; reassess 24 h ICU / 48 h / 72 h",
-   "drv": "Renal function — ARC → under; high-intensity CRRT → over",
+   "tim": "First ECPA 24–48 h; reassess ICU 48 h (24 h if renal function changes rapidly) / haematology & paediatrics 48 h (24 h if underexposed) / 72 h other",
+   "drv": "Renal function — ARC / high-intensity CRRT → underexposure; renal failure → overexposure",
    "it": "Cefiderocol",
    "id": "cefiderocol",
    "pen": "Cefiderocol",
    "g_it": "Nuovo β-lattamico",
    "ind_it": "Enterobacterales KPC/OXA-48; P. aeruginosa DTR; CRAB",
    "tox_it": "Non ancora definita (NA)",
-   "tim_it": "Prima ECPA a 24–48 h; rivalutare a 24 h in TI / 48 h / 72 h",
-   "drv_it": "Funzione renale — ARC → sottoesposizione; CRRT ad alta intensità → sovraesposizione",
+   "tim_it": "Prima ECPA a 24–48 h; rivalutare a 48 h in TI (24 h se la funzione renale cambia rapidamente) / 48 h in ematologia e pediatria (24 h se sottoesposto) / 72 h negli altri",
+   "drv_it": "Funzione renale — ARC / CRRT ad alta intensità → sottoesposizione; insufficienza renale → sovraesposizione",
    "tgt_it": [
     "Css/MIC 4–8"
    ],
@@ -355,16 +355,16 @@
    "inc": [
     "As traditional β-lactams"
    ],
-   "tim": "First ECPA 24–48 h; reassess 24 h ICU / 48 h / 72 h",
-   "drv": "Renal function — ARC → under; high-intensity CRRT → over",
+   "tim": "First ECPA 24–48 h; reassess ICU 48 h (24 h if renal function changes rapidly) / haematology & paediatrics 48 h (24 h if underexposed) / 72 h other",
+   "drv": "Renal function — ARC / high-intensity CRRT → underexposure; renal failure → overexposure",
    "it": "Ceftobiprolo",
    "id": "ceftobiprole",
    "pen": "Ceftobiprole",
    "g_it": "Nuovo β-lattamico",
    "ind_it": "Infezioni da MRSA",
    "tox_it": "Non ancora definita (NA)",
-   "tim_it": "Prima ECPA a 24–48 h; rivalutare a 24 h in TI / 48 h / 72 h",
-   "drv_it": "Funzione renale — ARC → sottoesposizione; CRRT ad alta intensità → sovraesposizione",
+   "tim_it": "Prima ECPA a 24–48 h; rivalutare a 48 h in TI (24 h se la funzione renale cambia rapidamente) / 48 h in ematologia e pediatria (24 h se sottoesposto) / 72 h negli altri",
+   "drv_it": "Funzione renale — ARC / CRRT ad alta intensità → sottoesposizione; insufficienza renale → sovraesposizione",
    "tgt_it": [
     "Css/MIC o AUC/MIC (come i β-lattamici tradizionali)"
    ],
@@ -392,7 +392,7 @@
     "+50% if Cmin < 1 mg/L",
     "+25% if Cmin 1–2 mg/L"
    ],
-   "tim": "First ECPA 24–48 h; reassess 24 h ICU / 48 h / 72 h",
+   "tim": "First ECPA 72 h; reassess every 48 h",
    "drv": "Renal + hepatic function; drug–drug interactions; obesity (minor)",
    "it": "Linezolid",
    "id": "linezolid",
@@ -400,7 +400,7 @@
    "g_it": "Ossazolidinone",
    "ind_it": "Infezioni da MRSA, VRE e Gram-positivi resistenti",
    "tox_it": "Cmin > 8 mg/L (trombocitopenia)",
-   "tim_it": "Prima ECPA a 24–48 h; rivalutare a 24 h in TI / 48 h / 72 h",
+   "tim_it": "Prima ECPA a 72 h; rivalutare ogni 48 h",
    "drv_it": "Funzione renale + epatica; interazioni farmacologiche; obesità (minore)",
    "tgt_it": [
     "Cmin 2–8 mg/L",
@@ -431,7 +431,7 @@
    "inc": [
     "+25% if Cmax < 10 × MIC"
    ],
-   "tim": "First ECPA 24–48 h; reassess 24 h ICU / 48 h / 72 h",
+   "tim": "First ECPA 48 h; reassess 48 h ICU / 72 h haematology & other; no paediatric timing published",
    "drv": "Renal function — ARC → under; AKI → over",
    "it": "Levofloxacina",
    "id": "levofloxacin",
@@ -439,7 +439,7 @@
    "g_it": "Fluorochinolone",
    "ind_it": "Infezioni da Gram-negativi e Gram-positivi sensibili",
    "tox_it": "Non definita (NA) — mantenere bassa la Cmin per limitare tossicità/resistenze",
-   "tim_it": "Prima ECPA a 24–48 h; rivalutare a 24 h in TI / 48 h / 72 h",
+   "tim_it": "Prima ECPA a 48 h; rivalutare a 48 h in TI / 72 h in ematologia e negli altri; nessun tempo pediatrico pubblicato",
    "drv_it": "Funzione renale — ARC → sottoesposizione; AKI → sovraesposizione",
    "tgt_it": [
     "Cmax 10 × MIC",
@@ -469,7 +469,7 @@
    "inc": [
     "+25% if Cmax < 10 × MIC"
    ],
-   "tim": "First ECPA 24–48 h; reassess 24 h ICU / 48 h / 72 h",
+   "tim": "First ECPA 48 h; reassess 48 h ICU / 72 h haematology & other; no paediatric timing published",
    "drv": "Renal function — ARC → under; AKI → over",
    "it": "Ciprofloxacina",
    "id": "ciprofloxacin",
@@ -477,7 +477,7 @@
    "g_it": "Fluorochinolone",
    "ind_it": "Infezioni da Gram-negativi sensibili",
    "tox_it": "Non definita (NA) — mantenere bassa la Cmin per limitare tossicità/resistenze",
-   "tim_it": "Prima ECPA a 24–48 h; rivalutare a 24 h in TI / 48 h / 72 h",
+   "tim_it": "Prima ECPA a 48 h; rivalutare a 48 h in TI / 72 h in ematologia e negli altri; nessun tempo pediatrico pubblicato",
    "drv_it": "Funzione renale — ARC → sottoesposizione; AKI → sovraesposizione",
    "tgt_it": [
     "Cmax 10 × MIC",
@@ -507,7 +507,7 @@
    "inc": [
     "+25% if Cmin < 10 mg/L"
    ],
-   "tim": "First ECPA 48 h (ICU); reassess twice weekly / 72 h",
+   "tim": "First ECPA 48–72 h; reassess 48 h ICU / 72 h other, paediatrics included",
    "drv": "Renal function",
    "it": "Fluconazolo",
    "id": "fluconazole",
@@ -515,7 +515,7 @@
    "g_it": "Antifungino azolico",
    "ind_it": "Candida spp. (eccetto C. glabrata / krusei)",
    "tox_it": "Non definita (NA)",
-   "tim_it": "Prima ECPA a 48 h (TI); rivalutare due volte a settimana / 72 h",
+   "tim_it": "Prima ECPA a 48–72 h; rivalutare a 48 h in TI / 72 h negli altri, pediatria compresa",
    "drv_it": "Funzione renale",
    "tgt_it": [
     "Cmin 10–20 mg/L",
@@ -545,7 +545,7 @@
    "inc": [
     "Shorten to q6–8h if Cmin < 1 mg/L"
    ],
-   "tim": "First ECPA 48 h (ICU); reassess twice weekly / 72 h",
+   "tim": "First ECPA 72 h; reassess twice weekly (every 24–48 h if overexposed)",
    "drv": "Hepatic (CYP2C19); DDIs; saturable kinetics",
    "it": "Voriconazolo",
    "id": "voriconazole",
@@ -553,7 +553,7 @@
    "g_it": "Antifungino azolico",
    "ind_it": "Infezioni da Aspergillus, Fusarium, Candida",
    "tox_it": "Cmin > 3–4 mg/L (epatotossicità, neurotossicità)",
-   "tim_it": "Prima ECPA a 48 h (TI); rivalutare due volte a settimana / 72 h",
+   "tim_it": "Prima ECPA a 72 h; rivalutare due volte a settimana (ogni 24–48 h se sovraesposto)",
    "drv_it": "Epatica (CYP2C19); interazioni; cinetica saturabile",
    "tgt_it": [
     "Cmin 1–3 mg/L",
@@ -582,7 +582,7 @@
    "inc": [
     "Shorten to q12h if Cmin < 1 mg/L"
    ],
-   "tim": "First ECPA 72 h; reassess twice weekly",
+   "tim": "First ECPA 72 h; reassess twice weekly (every 24–48 h if overexposed)",
    "drv": "Absorption (formulation, PPI, mucositis); DDIs",
    "it": "Posaconazolo",
    "id": "posaconazole",
@@ -590,7 +590,7 @@
    "g_it": "Antifungino azolico",
    "ind_it": "Profilassi di Aspergillus; infezioni da Mucor",
    "tox_it": "Cmin > 3 mg/L (pseudoiperaldosteronismo)",
-   "tim_it": "Prima ECPA a 72 h; rivalutare due volte a settimana",
+   "tim_it": "Prima ECPA a 72 h; rivalutare due volte a settimana (ogni 24–48 h se sovraesposto)",
    "drv_it": "Assorbimento (formulazione, IPP, mucosite); interazioni",
    "tgt_it": [
     "Cmin 1–3 mg/L",
@@ -618,7 +618,7 @@
    "inc": [
     "+25–50% if Cmin < 1 mg/L"
    ],
-   "tim": "First ECPA 72–96 h; reassess twice weekly",
+   "tim": "First ECPA 72–96 h; reassess once-twice weekly",
    "drv": "Hepatic; DDIs",
    "it": "Isavuconazolo",
    "id": "isavuconazole",
@@ -626,7 +626,7 @@
    "g_it": "Antifungino azolico",
    "ind_it": "Infezioni da Aspergillus, Mucor",
    "tox_it": "Cmin > 5,1 mg/L (disturbi gastrointestinali: nausea, iporessia)",
-   "tim_it": "Prima ECPA a 72–96 h; rivalutare due volte a settimana",
+   "tim_it": "Prima ECPA a 72–96 h; rivalutare una o due volte a settimana",
    "drv_it": "Epatica; interazioni",
    "tgt_it": [
     "Cmin 1–5,1 mg/L (efficacia fino a 7 mg/L)",
@@ -655,7 +655,7 @@
    "inc": [
     "Renal-function guided (as β-lactams)"
    ],
-   "tim": "As traditional / novel β-lactams",
+   "tim": "First ECPA 48 h; reassess ICU 48 h (24 h if renal function changes rapidly) / haematology & paediatrics 48 h (24 h if underexposed) / 72 h other",
    "drv": "Renal function — ARC & high-intensity CRRT → under; AKI → over",
    "it": "Fosfomicina",
    "id": "fosfomycin",
@@ -663,7 +663,7 @@
    "g_it": "Altro antibatterico",
    "ind_it": "S. aureus, Enterobacterales, P. aeruginosa (in associazione)",
    "tox_it": "Non definita (NA) — sorvegliare clinicamente ipernatriemia / ipokaliemia",
-   "tim_it": "Come i β-lattamici tradizionali / nuovi",
+   "tim_it": "Prima ECPA a 48 h; rivalutare a 48 h in TI (24 h se la funzione renale cambia rapidamente) / 48 h in ematologia e pediatria (24 h se sottoesposto) / 72 h negli altri",
    "drv_it": "Funzione renale — ARC e CRRT ad alta intensità → sottoesposizione; AKI → sovraesposizione",
    "tgt_it": [
     "fAUC/MIC 20–75 (S. aureus)",
@@ -692,7 +692,7 @@
    "inc": [
     "Additional 1500 mg dose if Cmin below target"
    ],
-   "tim": "Long-acting: 1500 mg day 1 + 1500 mg day 8; reassess ~weekly",
+   "tim": "Long-acting: 1500 mg day 1 + 1500 mg day 8; first ECPA 21–28 days after the first dose, then every 20–25 days (outpatients; no paediatric timing published)",
    "drv": "Renal function (slow elimination, t½ ~2 weeks)",
    "it": "Dalbavancina",
    "id": "dalbavancin",
@@ -700,7 +700,7 @@
    "g_it": "Altro antibatterico",
    "ind_it": "Infezioni stafilococciche/MRSA subacute–croniche (es. osteoarticolari, ambulatoriali)",
    "tox_it": "Non definita (NA)",
-   "tim_it": "A lunga durata: 1500 mg giorno 1 + 1500 mg giorno 8; rivalutare ~settimanalmente",
+   "tim_it": "A lunga durata: 1500 mg giorno 1 + 1500 mg giorno 8; prima ECPA 21–28 giorni dopo la prima dose, poi ogni 20–25 giorni (pazienti ambulatoriali; nessun tempo pediatrico pubblicato)",
    "drv_it": "Funzione renale (eliminazione lenta, t½ ~2 settimane)",
    "tgt_it": [
     "fAUC/MIC > 111,1 (stafilococchi)",
@@ -1249,7 +1249,7 @@
     "+25% if free Css/Cmin 2–4 × MIC"
    ],
    "tim": "First ECPA 24–48 h; reassess 24 h ICU / 48 h haematology & paediatrics / 72 h other",
-   "drv": "Renal function — ARC → under; renal failure / high-intensity CRRT → over. Albumin — saturable binding, the free fraction rises when albumin falls",
+   "drv": "Renal function — ARC / high-intensity CRRT → underexposure; renal failure → overexposure. Albumin — saturable binding, the free fraction rises when albumin falls",
    "it": "Cefazolina",
    "id": "cefazolin",
    "pen": "Cefazolin",
@@ -1257,7 +1257,7 @@
    "ind_it": "S. aureus meticillino-sensibile; streptococchi; E. coli e Klebsiella spp. di origine urinaria",
    "tox_it": "Nessuna soglia validata; limite superiore assunto: Cmin o Css totale > 100 mg/L",
    "tim_it": "Prima ECPA a 24–48 h; rivalutare a 24 h in TI / 48 h in ematologia e pediatria / 72 h negli altri",
-   "drv_it": "Funzione renale — ARC → sottoesposizione; insufficienza renale / CRRT ad alta intensità → sovraesposizione. Albumina — legame saturabile, la frazione libera cresce quando l’albumina scende",
+   "drv_it": "Funzione renale — ARC / CRRT ad alta intensità → sottoesposizione; insufficienza renale → sovraesposizione. Albumina — legame saturabile, la frazione libera cresce quando l’albumina scende",
    "tgt_it": [
     "Css o Cmin libera 4–8 × MIC (40–80 mg/L totali alla MIC 2 con albumina normale)"
    ],

@@ -113,6 +113,7 @@ def _num(v):
 def _scelta_molecola():
     ui.passo("Passo 1")
     st.markdown("### Seleziona la molecola")
+    st.sidebar.info("Scegli una molecola per caricare uno storico o creare un nuovo paziente.")
     st.caption("La scelta vale per la sessione: cambiando molecola i dati non scaricati si perdono.")
     nomi = list(FARMACI)
     for riga in (nomi[:3], nomi[3:]):
@@ -385,7 +386,7 @@ def _calcola(farmaco, codice, sesso, gg, eta, peso, altezza, crea, eg_sett, eg, 
     except ValueError as exc:
         st.error(str(exc))
         return
-    # Omega pubblicati senza modifiche: con pochi livelli il prior trattiene già Q e V2
+    # Omega pubblicati, senza modifiche: con pochi livelli il prior trattiene già Q e V2
     # (stima MAP, Sheiner & Beal 1982). Un parametro fisso si dichiara con omega 0 nel modello.
     om = dict(pr['omega'])
     with st.spinner("Stima MAP in corso…"):

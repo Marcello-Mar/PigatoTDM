@@ -38,7 +38,7 @@ def _k(x):
 SEDE_PROSA = {'cns': 'SNC/liquor', 'lung': 'polmone', 'bone': 'osso', 'skin': 'cute e tessuti molli',
               'abdomen': 'addome/peritoneo', 'eye': 'occhio', 'urine': 'urine'}
 
-WIDGETS_PAZ =['eta_unita', 'eta_val', 'peso', 'altezza', 'crea', 'cys', 'muscolo', 'steroidi', 'eg', 'rrt',
+WIDGETS_PAZ =['eta_unita', 'eta_val', 'peso', 'altezza', 'crea', 'cys', 'muscolo', 'steroidi', 'eg', 'rrt', 'albumina', 'aki',
               'codice', 'sesso']
 
 
@@ -78,6 +78,7 @@ def _agenti():
 def _scelta_farmaco():
     ui.passo("Passo 1")
     st.markdown("### Farmaco della consulenza")
+    st.sidebar.info("Scegli un farmaco e inizia la consulenza per caricare uno storico o creare un nuovo paziente.")
     ag = _agenti()
     gruppi = sorted({a['g_it'] for a in ag})
     g = st.selectbox("Classe", ["Tutte"] + gruppi, key=f"{P}_sel_classe")
@@ -162,17 +163,25 @@ def render():
         eta = gg / 365.25 if gg is not None else None
         rrt = c.selectbox("Depurazione extrarenale", ["Nessuna", "CRRT", "Emodialisi intermittente",
                                                       "Dialisi peritoneale"], key=_k('rrt'))
+        cys, musc, ster = ui.campi_cistatina(_k)
         albumina = None
-        if regola.get('fu_sat') or regola.get('analita') == 'oxacillina':
+        libera_calcolata = bool(regola.get('fu_sat')) or regola.get('analita') == 'oxacillina'
+        if libera_calcolata or fid in rules.LEGAME_ALTO:
+            aiuto = ("Serve a stimare la frazione libera dalla concentrazione totale: il legame è "
+                     "saturabile e la quota libera sale quando l'albumina scende. Se manca, il referto "
+                     "usa l'albumina di riferimento del modello e lo dichiara."
+                     if libera_calcolata else
+                     "Sotto 2,5 g/dL il referto avverte del rischio di sottoesposizione "
+                     "(farmaco legato alle proteine oltre il 90%).")
             albumina = st.number_input("Albumina (g/dL, facoltativa)", 0.5, 7.0, value=None, step=0.1,
-                                       format="%.1f", key=_k('albumina'),
-                                       help="Serve a stimare la frazione libera dalla concentrazione totale: "
-                                            "il legame è saturabile e la quota libera sale quando l'albumina "
-                                            "scende. Se manca, il referto usa l'albumina di riferimento del "
-                                            "modello e lo dichiara.")
+                                       format="%.1f", key=_k('albumina'), help=aiuto)
         # i modelli di legame proteico lavorano in g/L
         alb = albumina * 10 if albumina else None
-        cys, musc, ster = ui.campi_cistatina(_k)
+        aki = False
+        if rules.idrofilo(ag):
+            aki = st.checkbox("Danno renale acuto da sepsi insorto da meno di 48 ore", key=_k('aki'),
+                              help="La funzione renale recupera spesso entro 48 ore: il referto avverte di non "
+                                   "sottoesporre. Non si ricarica dallo storico, perché vale solo per oggi.")
         eg_sett = None
         if eta is not None and eta < 1:
             eg_sett = st.number_input("EG alla nascita (sett.)", 22.0, 42.0, value=None, key=_k('eg'))
@@ -305,8 +314,20 @@ def render():
         nd = b.number_input(f"Nuova dose giornaliera ({unita_dose}/die)", 0.0, 100000.0,
                             value=float(nd_def) if nd_def else None,
                             step=0.5 if unita_dose == "MUI" else 50.0, key=_k(f'nuova_{firma}_{azione}'))
-        tim_def = _ricontrollo_default(ag, eta)
-        ricontrollo = st.text_input("Ricontrollo", value=tim_def, key=_k(f'ricontrollo_{tim_def}'))
+        primo = None
+        if rules.chiede_primo_controllo(ag, eta):
+            # proposta iniziale: è il primo se lo storico non ha consulenze; poi decide l'operatore
+            st.session_state.setdefault(_k('primo'), not sto.get('monitoraggi'))
+            primo = st.checkbox("Primo controllo TDM di questa terapia", key=_k('primo'),
+                                help="Se il livello è basso al primo controllo il ricontrollo è a 24 ore, "
+                                     "dai successivi a 48 ore.")
+        tim_def, tim_assunto = rules.ricontrollo(ag, eta, val['azione'], bool(val.get('tox')), aki, primo is not False)
+        ricontrollo = st.text_input("Ricontrollo", value=tim_def, key=_k(f'ricontrollo_{tim_def}'),
+                                    help=ag.get('tim_it') or ag['tim'])
+        if ricontrollo != tim_def:
+            tim_assunto = None
+        elif tim_assunto:
+            st.caption(tim_assunto.capitalize() + ".")
         regime_txt = st.text_input("Nuovo regime (testo libero, facoltativo)",
                                    value=_regime_default(nd, modalita, tau, unita_dose, azione, tau_n),
                                    key=_k(f'regime_{firma}_{azione}_{nd}'))
@@ -314,12 +335,16 @@ def render():
                                 value=_commento(val, azione, nome, regime_txt, rene_txt, regola, sede, etich),
                                 key=_k(f'commento_{firma}_{azione}_{nd}_{regime_txt}'))
 
-    bib = rules.bibliografia(fid, tipo, ag, empirica=empirica and gruppo != "—")
+    avv = rules.avvertenze(ag, azione, bool(val.get('tox')), aki, albumina)
+    for x in avv:
+        st.warning(x[0].upper() + x[1:] + ".")
+    bib = rules.bibliografia(fid, tipo, ag, empirica=empirica and gruppo != "—", avvertenze=avv)
     con_bib = st.checkbox("Aggiungi la bibliografia al referto", value=True, key=_k('bibliografia'),
                           disabled=not bib, help="Fonti delle regole applicate (ECPA, linee guida, EUCAST).")
     referto = _componi_referto(nome, etich, sede, patogeno, azione, regola, lv, modalita, dose_die, unita_dose,
                                carico, peso, eg, rrt, kp, val, mic, mic_le, empirica, commento, ricontrollo, pen_mol, eta,
-                               bibliografia=bib if con_bib else (), gruppo=gruppo, BP=BP)
+                               bibliografia=bib if con_bib else (), gruppo=gruppo, BP=BP,
+                               avvertenze=avv, tim_assunto=tim_assunto)
     st.markdown("### Referto")
     st.code(referto, language='text', wrap_lines=True)
     st.download_button("Scarica il referto (.txt)", data=referto.encode('utf-8'),
@@ -334,8 +359,8 @@ def render():
             'data_val': datetime.now().strftime('%Y-%m-%d %H:%M'), 'farmaco': nome, 'id_farmaco': fid,
             'eta_giorni': gg, 'peso': peso, 'altezza': altezza, 'creatinina': crea, 'eg_sett': eg_sett,
             'cistatina': cys, 'muscolo_ridotto': bool(musc), 'glucocorticoidi': bool(ster),
-            'albumina': albumina,
             'egfr_valore': eg['valore'] if eg else None, 'egfr_formula': eg.get('etichetta') if eg else None,
+            'albumina': albumina, 'aki_sepsi_48h': aki, 'primo_controllo': primo,
             'rrt': rrt, 'modalita': modalita, 'dose_die': dose_die, 'dose_somministrazione': dose_som,
             'intervallo_h': tau, 'infusione_h': tinf, 'carico': carico,
             'livelli': lv.get('registro', []), 'sede': sede, 'kp': kp, 'gruppo': gruppo, 'patogeno': patogeno,
@@ -718,16 +743,6 @@ def _mostra_valutazione(v, regola, regime=""):
             st.caption(r)
 
 
-def _ricontrollo_default(ag, eta):
-    tim = ag.get('tim', '')
-    if 'β-lactam' in ag.get('g', '') or 'ECPA' in tim:
-        return "fra 48 ore con eventuale nuova consulenza TDM" if (eta is not None and eta < 18) else \
-            "fra 48–72 ore con eventuale nuova consulenza TDM"
-    if 'twice weekly' in tim:
-        return "fra 3–4 giorni (due volte a settimana)"
-    return "alla prossima occasione utile con nuova consulenza TDM"
-
-
 def _regime_default(nd, modalita, tau, unita, azione, tau_nuovo=None):
     if azione in ('SOSPENDI',) or not nd:
         return ""
@@ -796,7 +811,7 @@ TIPO_PROSA = {'Cmin (valle)': 'valle', 'Cmin': 'valle'}
 
 def _componi_referto(nome, etich, sede, patogeno, azione, regola, lv, modalita, dose_die, unita, carico, peso,
                      eg, rrt, kp, v, mic, mic_le, empirica, commento, ricontrollo, pen_mol, eta, bibliografia=(),
-                     gruppo="—", BP=None):
+                     gruppo="—", BP=None, avvertenze=(), tim_assunto=None):
     pediatrico = eta is not None and eta < 18
     sede_txt = etich[sede] if sede != 'sistemico' else "Sistemica"
     titolo = " — ".join(x for x in (nome.upper(), sede_txt, patogeno or None, azione) if x)
@@ -864,6 +879,9 @@ def _componi_referto(nome, etich, sede, patogeno, azione, regola, lv, modalita, 
                  + (" — SUPERATA" if v.get('tox') else (" — non superata" if 'nessuna soglia' not in soglia_txt else "")))
     if assunto:
         righe.append(f"- Valore assunto: {assunto}")
+    if tim_assunto:
+        righe.append(f"- Valore assunto: {tim_assunto}")
+    righe += [f"- Avvertenza: {x}" for x in avvertenze]
     if mic:
         righe.append(f"- MIC del patogeno di interesse: {'≤' if mic_le else ''}{ui.n(mic, 3)} mg/L"
                      + (f" ({patogeno})" if patogeno else "")

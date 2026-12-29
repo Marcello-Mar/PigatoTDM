@@ -61,7 +61,7 @@ REGOLE = {
                              'indicano 35 mg/L, su quattro soli casi.',
                  'assunto': 'quale soglia seguire in infusione continua: Hardi 2025 non la ricava dalla propria '
                             'meta-analisi e in letteratura circolano 35, 36 e 63 mg/L. Il referto usa 63, '
-                            'scelta del servizio del 29/12/2026, perché è l\'unico valore ricavato da dati di '
+                            'scelta del servizio, perché è l\'unico valore ricavato da dati di '
                             'infusione continua.'},
     'ampicillin': {'tipo': 'css', 'analita': 'ampicillina', 'tox': None, 'tox_nd': True},
     'ampicillin-sulbactam': {'tipo': 'css', 'analita': 'ampicillina', 'tox': None, 'tox_nd': True},
@@ -322,9 +322,8 @@ def arrotonda_dose(mg):
     elif mg >= 2000:
         passo = 250
     elif mg >= 1000:
-        # 29/12/2026, scelta di Marcello: con il passo di 250 mg una variazione del 25% proposta
-        # in questa fascia veniva applicata fra il 14% e il 33%; con 100 mg lo scarto resta entro
-        # il 5%, come nelle altre fasce.
+        # passo di 100 mg (scelta del servizio): lo scarto fra variazione proposta e applicata resta
+        # entro il 5%, come nelle altre fasce; con 250 mg un 25% diventerebbe fra il 14% e il 33%.
         passo = 100
     elif mg >= 200:
         passo = 25
@@ -370,7 +369,100 @@ def descrivi_rene(egfr, eta_anni=None):
 
 
 # ------------------------------------------------------------------
-# Bibliografia del referto (verificata su PubMed, 24/11/2026)
+# Tempi di ricontrollo (Gatti & Pea 2023, tabelle 1-4, pp. 1043-1046). Dove il testo dell'articolo
+# diverge si seguono le tabelle, che separano i reparti. L'app non chiede il reparto: nell'adulto
+# l'intervallo copre TI ed ematologia (48 h) e gli altri (72 h).
+#   ped, adulto  testo proposto; sotto / sopra: testo se il livello è sotto o sovraesposto
+#   ped_assunto  la fonte non dà un tempo pediatrico: si usa quello dell'adulto e il referto lo dichiara
+_R_48_72 = "fra 48–72 ore con eventuale nuova consulenza TDM"
+_R_48 = "fra 48 ore con eventuale nuova consulenza TDM"
+_R_24 = "fra 24 ore con eventuale nuova consulenza TDM"
+# La nota ** delle tabelle 1 e 3 anticipa a 24 h dopo una sottoesposizione al primo controllo ('ped_sotto');
+# dai controlli successivi vale il tempo ordinario.
+_RIC_BETA = {'ped': _R_48, 'adulto': _R_48_72, 'ped_sotto': _R_24, 'aki': _R_24}
+_RIC_AZOLI = {'ped': "fra 3–4 giorni (due volte a settimana)", 'adulto': "fra 3–4 giorni (due volte a settimana)",
+              'sopra': "fra 24–48 ore con eventuale nuova consulenza TDM"}
+RICONTROLLO = {
+    'fosfomycin': _RIC_BETA,
+    'linezolid': {'ped': _R_48, 'adulto': _R_48},
+    'levofloxacin': {'adulto': _R_48_72, 'ped_assunto': True},
+    'ciprofloxacin': {'adulto': _R_48_72, 'ped_assunto': True},
+    'fluconazole': {'ped': "fra 72 ore con eventuale nuova consulenza TDM", 'adulto': _R_48_72},
+    'voriconazole': _RIC_AZOLI,
+    'posaconazole': _RIC_AZOLI,
+    'isavuconazole': {'ped': "fra 4–7 giorni (una o due volte a settimana)",
+                      'adulto': "fra 4–7 giorni (una o due volte a settimana)"},
+    'dalbavancin': {'adulto': "fra 20–25 giorni con nuova consulenza TDM", 'ped_assunto': True},
+    # Gatti 2022, discussione: rivalutazione ogni 48-72 h; gli antivirali non sono in Gatti & Pea 2023
+    'ganciclovir-ganciclovir': {'ped': _R_48_72, 'adulto': _R_48_72},
+    'aciclovir': {'ped': _R_48_72, 'adulto': _R_48_72},
+}
+
+
+def chiede_primo_controllo(ag, eta):
+    """Il tempo dipende dall'essere al primo controllo solo dove la fonte lo distingue."""
+    r = RICONTROLLO.get(ag['id']) or (_RIC_BETA if 'β-lactam' in ag.get('g', '') else {})
+    return bool(r.get('ped_sotto')) and eta is not None and eta < 18
+
+
+def ricontrollo(ag, eta=None, azione=None, tossico=False, aki=False, primo=True):
+    """
+    Tempo di ricontrollo proposto. Restituisce (testo, assunto): assunto è la riga da dichiarare
+    nel referto quando la fonte non dà un tempo per quell'età, altrimenti None.
+    'azione' è quella ricavata dal livello, che dice se il paziente è sotto o sovraesposto.
+    """
+    r = RICONTROLLO.get(ag['id']) or (_RIC_BETA if 'β-lactam' in ag.get('g', '') else None)
+    if r is None:
+        return "alla prossima occasione utile con nuova consulenza TDM", None
+    pediatrico = eta is not None and eta < 18
+    if aki and r.get('aki'):
+        return r['aki'], None
+    if r.get('sopra') and (tossico or azione in ('RIDUCI', 'SOSPENDI')):
+        return r['sopra'], None
+    if pediatrico and primo and r.get('ped_sotto') and azione == 'AUMENTA':
+        return r['ped_sotto'], None
+    if pediatrico and r.get('ped_assunto'):
+        return r['adulto'], "tempo di ricontrollo dell'adulto, la fonte non ne dà uno pediatrico"
+    return r['ped' if pediatrico else 'adulto'], None
+
+
+# ------------------------------------------------------------------
+# Avvertenze del paziente critico (Gatti & Pea 2023, pp. 1040-1041). Non cambiano la dose proposta:
+# l'articolo indica la direzione del rischio, non una percentuale.
+# Idrofili a eliminazione renale nominati dalla fonte (p. 1040); i beta-lattamici si riconoscono dalla classe.
+IDROFILI = {'gentamicin', 'amikacin', 'tobramycin', 'vancomycin', 'teicoplanin', 'daptomycin', 'dalbavancin'}
+# Legame proteico > 90%. Daptomicina e teicoplanina sono gli esempi del testo (p. 1040), la dalbavancina ha
+# l'ipoalbuminemia grave fra le cause di sottoesposizione in tabella 3. Posaconazolo e isavuconazolo restano
+# fuori: il meccanismo descritto è l'aumento della clearance renale della quota libera.
+LEGAME_ALTO = {'daptomycin', 'teicoplanin', 'dalbavancin'}
+ALBUMINA_GRAVE = 2.5   # g/dL, p. 1040
+
+
+def idrofilo(ag):
+    return 'β-lactam' in ag.get('g', '') or ag['id'] in IDROFILI
+
+
+def avvertenze(ag, azione=None, tossico=False, aki=False, albumina=None):
+    """Righe 'Avvertenza' del referto."""
+    out = []
+    if aki and idrofilo(ag):
+        t = ("danno renale acuto da sepsi insorto da meno di 48 ore: in oltre metà dei pazienti critici la funzione "
+             "renale recupera entro 48 ore")
+        if tossico or azione in ('RIDUCI', 'SOSPENDI', 'ALLUNGA INTERVALLO'):
+            t += (". La riduzione si basa sul livello misurato; rivalutare presto creatinina e livello, perché con il "
+                  "recupero renale la dose ridotta può diventare insufficiente")
+        else:
+            t += ", quindi non ridurre la dose sulla sola creatinina, per non sottoesporre"
+        out.append(t)
+    if albumina is not None and albumina < ALBUMINA_GRAVE and ag['id'] in LEGAME_ALTO:
+        out.append(f"albumina {albumina:.1f}".replace('.', ',') + " g/dL (grave se < 2,5): il farmaco è legato alle "
+                   "proteine oltre il 90%, la quota libera e la clearance renale possono aumentare, con rischio di "
+                   "sottoesposizione; spesso servono dosi di mantenimento superiori a quelle standard")
+    return out
+
+
+# ------------------------------------------------------------------
+# Bibliografia del referto (verificata su PubMed)
 BIB = {
     'ecpa_cc': ("Gatti M, Cojutti PG, Bartoletti M, et al. Expert clinical pharmacological advice may make an "
                 "antimicrobial TDM program for emerging candidates more clinically useful in tailoring therapy of "
@@ -471,12 +563,16 @@ BIB = {
 }
 
 
-def bibliografia(fid, tipo, ag, empirica=False):
+def bibliografia(fid, tipo, ag, empirica=False, avvertenze=()):
     """Voci di bibliografia pertinenti al farmaco e al tipo di regola."""
     voci = []
     if tipo == 'css' or 'ECPA' in (ag.get('tim') or ''):
-        voci += [BIB['ecpa_cc'], BIB['ecpa_rev']]
-    if (REGOLE.get(fid) or {}).get('fu') and tipo == 'css' and not (REGOLE.get(fid) or {}).get('fonte_target'):
+        # fosfomicina e dalbavancina non sono fra i farmaci di Gatti 2022
+        voci += [BIB['ecpa_rev']] if fid in ('fosfomycin', 'dalbavancin') else [BIB['ecpa_cc'], BIB['ecpa_rev']]
+    elif avvertenze:
+        voci.append(BIB['ecpa_rev'])
+    if ((REGOLE.get(fid) or {}).get('fu') and tipo == 'css'
+            and not (REGOLE.get(fid) or {}).get('fonte_target')):
         voci.append(BIB['ecpa_nuovi'])
     for k in (REGOLE.get(fid) or {}).get('fonte_target', ()):
         if BIB[k] not in voci:

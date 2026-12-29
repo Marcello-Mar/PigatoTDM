@@ -3481,7 +3481,7 @@
    "Sc": 0.2,
    "Qef": 2.0
   },
-  "descr": "Rajagopalan, 6 livelli (omega Q e V2 non ridotti)",
+  "descr": "Rajagopalan, 6 livelli",
   "modello": "Rajagopalan P, Gastonguay MR. J Clin Pharmacol 2003;43:698-710 [0,27–16,9 anni]",
   "fuori_range": false,
   "note": [

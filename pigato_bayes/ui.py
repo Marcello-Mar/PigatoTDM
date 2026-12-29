@@ -22,7 +22,7 @@ EMBLEMA_SVG = """<svg viewBox="0 0 200 200" width="44" height="44" role="img" ar
 CSS = """
 <style>
 /* Il font si imposta da .streamlit/config.toml (theme.font): qui niente regole
-   globali su span/div, che sostituivano anche il font delle icone Material. */
+   globali su span/div, che sostituirebbero anche il font delle icone Material. */
 :root{--pg-ink:#0E2C52;--pg-ink-soft:#41607F;--pg-ink-faint:#516A88;--pg-line:#D3DEED;
       --pg-wine:#8A6318;--pg-tint:#E7EFF9;--pg-surface:#FFFFFF;}
 .pg-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:0 0 6px 0}
@@ -85,8 +85,8 @@ def intestazione(sottotitolo):
 
 def schede(voci):
     """
-    Griglia di valori che va a capo sullo schermo stretto (al posto di st.metric,
-    che tronca con "…"). voci: lista di dict {k, v, u?, s?, stato?: 'ok'|'ko', sel?: bool}.
+    Griglia di valori che va a capo sullo schermo stretto (st.metric
+    tronca con "…"). voci: lista di dict {k, v, u?, s?, stato?: 'ok'|'ko', sel?: bool}.
     """
     from html import escape
     parti = []
