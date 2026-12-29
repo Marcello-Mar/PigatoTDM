@@ -573,3 +573,79 @@ def test_valori_assunti_dichiarati_nel_referto():
     # (scelta di Marcello), quindi non è più un valore assunto.
     assert rules.valori_assunti(R['colistin']) is None
     assert R['colistin']['tox'] == 2.42
+
+
+# ------------------------------------------------------------------ Gatti & Pea 2023: tempi e avvertenze
+_AG = {a['id']: a for a in json.loads((RADICE / 'pigato_bayes/data/tdm_targets.json').read_text())['agents']}
+
+
+@pytest.mark.parametrize("fid,eta,azione,tox,atteso", [
+    ('meropenem', 8, 'MANTIENI', False, 'fra 48 ore'),
+    ('meropenem', 8, 'AUMENTA', False, 'fra 24 ore'),
+    ('meropenem', 40, 'MANTIENI', False, 'fra 48–72 ore'),
+    ('fosfomycin', 8, 'MANTIENI', False, 'fra 48 ore'),
+    ('fosfomycin', 8, 'AUMENTA', False, 'fra 24 ore'),
+    ('linezolid', 8, 'RIDUCI', True, 'fra 48 ore'),
+    ('fluconazole', 8, 'MANTIENI', False, 'fra 72 ore'),
+    ('fluconazole', 40, 'MANTIENI', False, 'fra 48–72 ore'),
+    ('voriconazole', 8, 'MANTIENI', False, 'fra 3–4 giorni'),
+    ('voriconazole', 8, 'RIDUCI', True, 'fra 24–48 ore'),
+    ('posaconazole', 40, 'RIDUCI', False, 'fra 24–48 ore'),
+    ('isavuconazole', 8, 'RIDUCI', True, 'fra 4–7 giorni'),
+    ('dalbavancin', 40, 'MANTIENI', False, 'fra 20–25 giorni'),
+    ('vancomycin', 8, 'MANTIENI', False, 'alla prossima occasione utile'),
+])
+def test_ricontrollo_tabelle_gatti_pea(fid, eta, azione, tox, atteso):
+    """Expert Rev Clin Pharmacol 2023;16:1035-1051, tabelle 1-4."""
+    testo, assunto = rules.ricontrollo(_AG[fid], eta, azione, tox)
+    assert testo.startswith(atteso) and assunto is None
+
+
+def test_ricontrollo_senza_tempo_pediatrico_dichiarato():
+    for fid in ('levofloxacin', 'ciprofloxacin', 'dalbavancin'):
+        assert 'adulto' in rules.ricontrollo(_AG[fid], 8)[1]
+        assert rules.ricontrollo(_AG[fid], 40)[1] is None
+
+
+def test_crrt_alta_intensita_sottoespone_i_beta_lattamici():
+    """Gatti & Pea 2023, p. 1041 e tabelle 1 e 3."""
+    for a in _AG.values():
+        for parte in a['drv_it'].split(';'):
+            if 'CRRT ad alta intensità' in parte:
+                assert 'sottoesposizione' in parte and 'sovraesposizione' not in parte, a['id']
+
+
+def test_avvertenze():
+    av = rules.avvertenze
+    assert 'sola creatinina' in av(_AG['meropenem'], 'MANTIENI', aki=True)[0]
+    # con livello alto la riduzione resta: l'avvertenza chiede di rivalutare presto
+    t = av(_AG['meropenem'], 'RIDUCI', aki=True)[0]
+    assert 'livello misurato' in t and 'non ridurre' not in t
+    assert av(_AG['linezolid'], 'MANTIENI', aki=True) == []
+    assert 'sottoesposizione' in av(_AG['daptomycin'], albumina=2.4)[0]
+    assert av(_AG['daptomycin'], albumina=2.5) == [] and av(_AG['meropenem'], albumina=1.8) == []
+    assert rules.ricontrollo(_AG['meropenem'], 40, 'MANTIENI', aki=True)[0].startswith('fra 24 ore')
+
+
+def test_avvertenze_nel_referto():
+    from streamlit.testing.v1 import AppTest
+    at = AppTest.from_function(_harness, args=('teicoplanin', [('23/11/2026', 18.0)], str(RADICE)), default_timeout=60)
+    at.run()
+    at.sidebar.text_input[0].input("TEST01")
+    at.run()
+    [x for x in at.sidebar.selectbox if x.label == "Sesso biologico"][0].set_value("Maschio")
+    at.run()
+    for k, v in {"Età (anni)": 8.0, "Peso (kg)": 26.0, "Altezza (cm)": 128.0, "Creatinina (mg/dL)": 1.4,
+                 "Albumina (g/dL, facoltativa)": 2.1, "Dose per somministrazione (mg)": 260.0}.items():
+        assert _imposta(at, k, v), k
+    [c for c in at.checkbox if c.label.startswith("Danno renale acuto")][0].check()
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    testo = at.code[0].value
+    assert testo.count("- Avvertenza:") == 2 and "albumina 2,1 g/dL" in testo
+    assert "10.1080/17512433.2023.2274984" in testo
+    [b for b in at.button if b.label.startswith("Registra")][0].click()
+    at.run()
+    m = at.session_state['storico_referto']['monitoraggi'][0]
+    assert m['albumina'] == 2.1 and m['aki_sepsi_48h'] is True
+    print(testo)
