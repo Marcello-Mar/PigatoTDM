@@ -14,7 +14,8 @@ sys.path.insert(0, str(RADICE))
 from pigato_bayes import models, pk_engine as pk  # noqa: E402
 
 
-def _harness(radice, farmaco, modello, gg, peso, altezza, crea, mic, dosi, livelli, dialisi, crrt, eg_sett):
+def _harness(radice, farmaco, modello, gg, peso, altezza, crea, mic, dosi, livelli, dialisi, crrt, eg_sett,
+             fibrosi=False):
     import sys
     sys.path.insert(0, radice)
     from datetime import datetime, timedelta
@@ -30,7 +31,7 @@ def _harness(radice, farmaco, modello, gg, peso, altezza, crea, mic, dosi, livel
         eta = gg / 365.25
         eg = renal.egfr_scelta(eta, 'Maschio', peso, altezza, crea, eg_sett)
         bp._calcola(farmaco, 'TEST', 'Maschio', gg, eta, peso, altezza, crea, eg_sett, eg, mic, crrt, 0.85, 2.0,
-                    dialisi, modello, storia, liv, -1)
+                    dialisi, modello, storia, liv, -1, fibrosi)
     R = st.session_state.get('b_risultati')
     if R:
         bp._mostra_risultati(R, sto)
@@ -242,3 +243,57 @@ def test_incompatibilita_parametri_e_residui():
     assert [x['nome'] for x in parametri] == ['V1'] and parametri[0]['z'] == pytest.approx(3.1, abs=0.01)
     _, residui = pk.incompatibilita(prior, om, prior, dosi, [{'ore': 5.0, 'conc': c * 1.35}], 0.1, errore='lineare')
     assert residui[0]['z'] == pytest.approx(3.5, abs=0.01)
+
+
+def test_tetto_ferma_l_aumento_e_lo_dichiara():
+    """Ciprofloxacina a 10 mg/kg ogni 8 h: il target chiede di più, il tetto delle schede no."""
+    _, referto = _esegui(CASI['cipro_rajagopalan'])
+    assert "Tetto di dose: 160 mg per somministrazione (10 mg/kg)" in referto
+    assert "Proposta limitata dal tetto di dose" in referto and "richiederebbe 276 mg" in referto
+    assert "Proposta: AUMENTA: 160 mg (10 mg/kg)" in referto
+
+
+def test_tetto_non_abbassa_una_dose_gia_oltre():
+    """Una dose in corso sopra il tetto non viene ridotta dal tetto: lo fanno i target."""
+    caso = list(CASI['cipro_rajagopalan'])
+    caso[7] = [(0, 320, 1.0), (8, 320, 1.0)]
+    _, referto = _esegui(caso)
+    assert "Proposta: AUMENTA: 320 mg" in referto and "limitata dal tetto" in referto
+
+
+@pytest.mark.parametrize("nome,atteso", [
+    ('amika_10h', "Tetto di dose: 750 mg per somministrazione (30 mg/kg)"),
+    ('genta_10h_bambino', "Tetto di dose: 142 mg per somministrazione (7,5 mg/kg)"),
+    ('dapto_bambino', "Tetto di dose: 360 mg per somministrazione (12 mg/kg)"),
+    ('dapto_adulto', "Tetto di dose: 960 mg per somministrazione (12 mg/kg)"),
+    ('dalba_0', "Tetto di dose: 540 mg per somministrazione (18 mg/kg)"),
+])
+def test_il_referto_dichiara_sempre_il_tetto(nome, atteso):
+    _, referto = _esegui(CASI[nome])
+    assert atteso in referto
+
+
+def test_fibrosi_cistica_alza_il_tetto_degli_aminoglicosidi():
+    """Amikacina: 30 mg/kg di norma, 40 in fibrosi cistica."""
+    caso = list(CASI['amika_10h'])
+    _, senza = _esegui(caso)
+    _, con = _esegui(caso + [True])
+    assert "750 mg per somministrazione (30 mg/kg)" in senza
+    assert "1000 mg per somministrazione (40 mg/kg)" in con and "fibrosi cistica" in con
+
+
+def test_tobramicina_fibrosi_dal_modello_di_hennig():
+    """Scegliere Hennig 2008 vale come dichiarare la fibrosi cistica: 10 mg/kg, max 600 mg."""
+    _, referto = _esegui(CASI['tobra_fc'])
+    assert "Tetto di dose: 380 mg per somministrazione (10 mg/kg)" in referto and "fibrosi cistica" in referto
+
+
+def test_tetto_per_eta_e_intervallo():
+    """Il tetto segue l'età; i limiti per 24 h si riportano all'intervallo in uso."""
+    assert models.tetto_dose('Daptomicina', 30, 3.5)[0] == pytest.approx(42.0)          # 12 mg/kg sotto i 2 mesi
+    assert models.tetto_dose('Daptomicina', 200, 7.0)[0] == pytest.approx(98.0)         # 14 mg/kg
+    assert models.tetto_dose('Daptomicina', 15 * 365, 50.0)[0] == pytest.approx(500.0)  # 10 mg/kg dai 12 anni
+    assert models.tetto_dose('Ciprofloxacina', 8 * 365, 60.0, 8.0)[0] == pytest.approx(400.0)   # tetto assoluto
+    assert models.tetto_dose('Ciprofloxacina', 40 * 365, 70.0, 24.0)[0] == pytest.approx(400.0)
+    assert models.tetto_dose('Amikacina', 8 * 365, 80.0, 24.0)[0] == pytest.approx(1500.0)      # 1,5 g al giorno
+    assert models.tetto_dose('Vancomicina', 8 * 365, 25.0) == (None, "")

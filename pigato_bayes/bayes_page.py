@@ -9,6 +9,7 @@ esplicita nello storico (JSON per paziente × molecola).
 from datetime import datetime, timedelta
 
 import hashlib
+import math
 import json
 import numpy as np
 import pandas as pd
@@ -32,7 +33,7 @@ FARMACI = {
 AMINO = ('Gentamicina', 'Amikacina', 'Tobramicina')
 
 WIDGETS = ['eta_unita', 'eta_val', 'peso', 'altezza', 'crea', 'cys', 'muscolo', 'steroidi', 'eg', 'mic', 'crrt', 'sc', 'qef',
-           'dialisi', 'modello', 'editor_dosi', 'editor_livelli', 'codice', 'sesso']
+           'dialisi', 'modello', 'fibrosi', 'editor_dosi', 'editor_livelli', 'codice', 'sesso']
 
 
 def _k(nome):
@@ -61,7 +62,8 @@ def _widget_da_json(dati):
                      ('eg_sett', 'eg'), ('cistatina', 'cys')):
         if ult.get(campo) is not None:
             st.session_state[_k(w)] = float(ult[campo])
-    for campo, w in (('muscolo_ridotto', 'muscolo'), ('glucocorticoidi', 'steroidi')):
+    for campo, w in (('muscolo_ridotto', 'muscolo'), ('glucocorticoidi', 'steroidi'),
+                     ('fibrosi_cistica', 'fibrosi')):
         st.session_state[_k(w)] = bool(ult.get(campo))
     validi = set(models.DALBA_MODELLI) | set(models.CIPRO_MODELLI) | {m for v in models.AMINO_MODELLI.values() for m in v}
     mod = ult.get('modello_scelto') or ult.get('modello_dalba')   # 'modello_dalba': file v6.0
@@ -214,6 +216,11 @@ def render():
                                 key=_k('sc'))
             Qef = b.number_input("Flusso effluente (L/h)", 0.1, 6.0, 2.0, 0.1, key=_k('qef'))
         cys, musc, ster = ui.campi_cistatina(_k)
+        fibrosi = False
+        if farmaco in AMINO:
+            fibrosi = st.checkbox("Fibrosi cistica", key=_k('fibrosi'),
+                                  help="Alza il tetto di dose: tobramicina 10 mg/kg (max 600 mg per dose), "
+                                       "amikacina 40 mg/kg.")
         modello = None
         if farmaco == 'Dalbavancina':
             modello = st.selectbox("Modello PK", list(models.DALBA_MODELLI), key=_k('modello'))
@@ -307,7 +314,7 @@ def render():
         st.warning("Righe incomplete o con data/ora non leggibile, escluse dal calcolo: " + ", ".join(scartate)
                    + ". Formato atteso GG/MM/AAAA e HH:MM.")
     firma_input = hashlib.md5(json.dumps(
-        [sesso, gg, peso, altezza, crea, cys, musc, ster, eg_sett, mic, crrt, Sc, Qef, dialisi, modello,
+        [sesso, gg, peso, altezza, crea, cys, musc, ster, eg_sett, mic, crrt, Sc, Qef, dialisi, modello, fibrosi,
          [(str(x['dt']), x['dose'], x['tinf']) for x in storia], [(str(x['dt']), x['conc']) for x in livelli]],
         default=str).encode()).hexdigest()
 
@@ -324,7 +331,7 @@ def render():
                      "Togli la riga oppure riporta il valore misurato.")
         else:
             _calcola(farmaco, codice, sesso, gg, eta, peso, altezza, crea_mod, eg_sett, eg, mic, crrt, Sc, Qef,
-                     dialisi, modello, storia, livelli, t_ult_storico)
+                     dialisi, modello, storia, livelli, t_ult_storico, fibrosi)
             if st.session_state.get(_k('risultati')):
                 st.session_state[_k('risultati')]['firma_input'] = firma_input
 
@@ -409,7 +416,7 @@ def _avvisi_incompatibilita(pr, par, storia, livelli, t0):
 
 
 def _calcola(farmaco, codice, sesso, gg, eta, peso, altezza, crea, eg_sett, eg, mic, crrt, Sc, Qef,
-             dialisi, modello, storia, livelli, t_ult_storico):
+             dialisi, modello, storia, livelli, t_ult_storico, fibrosi_cistica=False):
     t0 = min(s['dt'] for s in storia)
     dt_val = max(l['dt'] for l in livelli).strftime('%Y-%m-%d %H:%M')
     for s in storia:
@@ -479,6 +486,7 @@ def _calcola(farmaco, codice, sesso, gg, eta, peso, altezza, crea, eg_sett, eg, 
         storia=storia, livelli=livelli, t0=t0.strftime('%Y-%m-%d %H:%M'), dt_val=dt_val,
         t_ult_storico=t_ult_storico, prior=pr, par=par, descr=descr, avvisi_map=avvisi_map, auc24=auc24, cmax24=cmax24, cmin24=cmin24,
         vss=vss, thalf=thalf, tau_med=tau_med, auc24_ss=auc24_ss, cmax_ss=cmax_ss, cmin_ss=cmin_ss,
+        fibrosi_cistica=bool(fibrosi_cistica),
         crea_misurata=(eg or {}).get('creatinina', crea), cistatina=(eg or {}).get('cistatina'),
         muscolo_ridotto=(eg or {}).get('muscolo_ridotto', False), glucocorticoidi=(eg or {}).get('glucocorticoidi', False),
         avvisi_renali=(eg or {}).get('avvisi', []), registrato=False)
@@ -566,7 +574,8 @@ def _mostra_risultati(R, sto):
                 'data_val': R['dt_val'], 'farmaco': farmaco, 'eta_giorni': R['gg'], 'peso': R['peso'],
                 'altezza': R['altezza'], 'creatinina': R.get('crea_misurata', R['crea']), 'eg_sett': R['eg_sett'],
                 'cistatina': R.get('cistatina'), 'muscolo_ridotto': R.get('muscolo_ridotto', False),
-                'glucocorticoidi': R.get('glucocorticoidi', False), 'creatinina_modelli': R['crea'],
+                'glucocorticoidi': R.get('glucocorticoidi', False), 'fibrosi_cistica': R.get('fibrosi_cistica', False),
+                'creatinina_modelli': R['crea'],
                 'egfr_valore': R['egfr_valore'], 'egfr_formula': R['egfr_formula'], 'egfr_tutte': R['egfr_tutte'],
                 'crrt': bool(R['crrt']), 'Sc': R['Sc'], 'Qef': R['Qef'], 'dialisi_tipo': R['dialisi'],
                 'mic': mic, 'modello_scelto': R['modello'], 'modello': pr['nome'],
@@ -580,6 +589,33 @@ def _mostra_risultati(R, sto):
             sto['monitoraggi'].append(rec)
             R['registrato'] = True
             st.rerun()
+
+
+def _tetto(R, tau=24.0):
+    """Dose massima proponibile (mg per somministrazione) e riga da scrivere nel referto."""
+    # il modello di Hennig è quello della fibrosi cistica: sceglierlo vale come dichiararla
+    fc = R.get('fibrosi_cistica', False) or str(R.get('modello') or '').startswith('Hennig')
+    mg, fonte = models.tetto_dose(R['farmaco'], R['gg'], R['peso'], tau, fc)
+    if mg is None:
+        return None, ""
+    riga = (f"Tetto di dose: {ui.n(mg, 0)} mg per somministrazione"
+            + (f" ({ui.n(mg / R['peso'], 1)} mg/kg)" if R['peso'] else "") + f" — {fonte}")
+    return mg, riga
+
+
+def _limita_al_tetto(dose_proposta, dose_attuale, tetto):
+    """
+    (dose, limitata): la proposta non supera il tetto.
+
+    Una dose già somministrata oltre il tetto non viene abbassata qui: il tetto ferma gli aumenti,
+    le riduzioni le decidono i target e le soglie di tossicità.
+    """
+    if tetto is None:
+        return dose_proposta, False
+    limite = max(tetto, dose_attuale)
+    if dose_proposta <= limite:
+        return dose_proposta, False
+    return limite, True
 
 
 def _pannello_dapto(R, cima=None):
@@ -625,6 +661,13 @@ def _pannello_dapto(R, cima=None):
     fermo = bool(R.get('avvisi_map'))
     if fermo and azione == "AUMENTA":
         azione, f, dose_new = FERMO, 1.0, dose
+    tetto, riga_tetto = _tetto(R, tau)
+    dose_new, limitata = _limita_al_tetto(dose_new, dose, tetto)
+    if limitata:
+        f = dose_new / dose
+    nota_tetto = (f"Proposta limitata dal tetto di dose: il target AUC24/MIC {pd_['AUC_MIC_staph']} "
+                  f"richiederebbe {ui.n(dose * f_min, 0)} mg ({ui.n(dose * f_min / R['peso'], 1)} mg/kg)"
+                  if limitata else "")
     testo = f"{FERMO}. {FERMO_MOTIVO}." if azione == FERMO else (
              f"{azione}: {ui.n(dose_new, 0)} mg ({ui.n(dose_new / R['peso'], 1)} mg/kg) ogni {ui.n(tau, 0)} h "
              f"(a regime AUC24 {ui.n(auc * f, 0)} mg·h/L, Cmin {ui.n(cmin * f, 1)} mg/L){nota_banda}")
@@ -637,8 +680,10 @@ def _pannello_dapto(R, cima=None):
                 + (f" → con la nuova dose {ui.n(auc * f, 0)}" if f != 1 else ""),
                 f"Cmin a regime {ui.n(cmin, 1)} mg/L (soglia CPK 24,3)"
                 + (f" → con la nuova dose {ui.n(cmin * f, 1)}" if f != 1 else ""),
-                f"Con le dosi già somministrate: AUC24 {ui.n(R['auc24'], 0)} mg·h/L, Cmin {ui.n(R['cmin24'], 1)} mg/L"],
+                f"Con le dosi già somministrate: AUC24 {ui.n(R['auc24'], 0)} mg·h/L, Cmin {ui.n(R['cmin24'], 1)} mg/L",
+                riga_tetto],
         allerte=[(FERMO_MOTIVO if azione == FERMO else FERMO_CONFERMA) if fermo else "",
+                 nota_tetto,
                  ("C" + nota_banda.lstrip(" —")[1:]) if nota_banda else "",
                  "Target AUC24/MIC 666 non raggiungibile senza superare AUC 939 o Cmin 24,3: valutare "
                  "alternativa terapeutica" if irraggiungibile and not fermo else "",
@@ -648,7 +693,9 @@ def _pannello_dapto(R, cima=None):
     return (f"A regime: AUC24/MIC {ui.n(ratio, 0)} (target ≥666 S. aureus; ≥143 E. faecium); AUC24 {ui.n(auc, 0)} mg·h/L "
             f"(limite 939); Cmin {ui.n(cmin, 1)} mg/L (soglia CPK 24,3). Con le dosi già somministrate: AUC24 "
             f"{ui.n(R['auc24'], 0)} mg·h/L, Cmin {ui.n(R['cmin24'], 1)} mg/L\n"
-            f"Proposta: {testo}\n")
+            + (f"{riga_tetto}\n" if riga_tetto else "")
+            + (f"{nota_tetto}\n" if nota_tetto else "")
+            + f"Proposta: {testo}\n")
 
 
 def _pannello_cipro(R, cima=None):
@@ -674,6 +721,14 @@ def _pannello_cipro(R, cima=None):
     fermo = bool(R.get('avvisi_map'))
     if fermo and azione == "AUMENTA":
         f, azione = 1.0, FERMO
+    tetto, riga_tetto = _tetto(R, tau)
+    dose_tetto, limitata = _limita_al_tetto(dose * f, dose, tetto)
+    nota_tetto = ""
+    if limitata:
+        nota_tetto = (f"Proposta limitata dal tetto di dose: il target AUC24/MIC "
+                      f"{models.PD_CIPRO['AUC_MIC_target']} richiederebbe {ui.n(dose * f, 0)} mg "
+                      f"({ui.n(dose * f / R['peso'], 1)} mg/kg)")
+        f = dose_tetto / dose
     testo = f"{FERMO}. {FERMO_MOTIVO}." if azione == FERMO else (
              f"{azione}: {ui.n(dose * f, 0)} mg ({ui.n(dose * f / R['peso'], 1)} mg/kg) ogni {ui.n(tau, 0)} h "
              f"(AUC24/MIC a regime {ui.n(ratio * f, 0)})")
@@ -685,19 +740,26 @@ def _pannello_cipro(R, cima=None):
                 + (f" → con la nuova dose {ui.n(ratio * f, 0)}" if f != 1 else ""),
                 f"Cmax/MIC a regime {ui.n(cmax / mic, 1)} (≥ 10)",
                 f"Cmin a regime {ui.n(cmin, 2)} mg/L (tenere < 2)",
-                f"Con le dosi già somministrate: AUC24/MIC {ui.n(R['auc24'] / mic, 0)}, Cmin {ui.n(R['cmin24'], 2)} mg/L"],
+                f"Con le dosi già somministrate: AUC24/MIC {ui.n(R['auc24'] / mic, 0)}, Cmin {ui.n(R['cmin24'], 2)} mg/L",
+                riga_tetto],
         allerte=[(FERMO_MOTIVO if azione == FERMO else FERMO_CONFERMA) if fermo else "",
+                 nota_tetto,
                  "Cmin ≥ 2 mg/L" if cmin >= 2 else ""], tono='stop' if fermo else None, dove=cima)
     st.caption("Nessuna soglia AUC di neurotossicità validata per i fluorochinoloni.")
     return (f"A regime: AUC24/MIC {ui.n(ratio, 0)} (target ≥125); Cmax {ui.n(cmax, 2)} mg/L "
             f"(Cmax/MIC {ui.n(cmax / mic, 1)}); Cmin {ui.n(cmin, 2)} mg/L\n"
-            f"Proposta: {testo}\n")
+            + (f"{riga_tetto}\n" if riga_tetto else "")
+            + (f"{nota_tetto}\n" if nota_tetto else "")
+            + f"Proposta: {testo}\n")
 
 
 def _pannello_dalba(R, t0, cima=None):
     pr, par, storia, livelli = R['prior'], R['par'], R['storia'], R['livelli']
+    tetto, riga_tetto = _tetto(R, 24.0)
     with st.container(border=True):
         st.markdown("#### Forecast — prossima dose")
+        if riga_tetto:
+            st.caption(riga_tetto)
         a, b, c = st.columns(3, vertical_alignment="bottom")
         target = a.selectbox("Target", ["fAUC24/MIC ≥ 111,1 (target da Cojutti 2021)",
                                         "100% fT > 4×MIC (target da Baiardi 2025)"],
@@ -744,7 +806,9 @@ def _pannello_dalba(R, t0, cima=None):
             dnew = a.date_input("Data", value=(t0 + timedelta(hours=t_val + 24)).date(), format="DD/MM/YYYY",
                                 key=f"{P}_fc_data")
             onew = b.time_input("Ora", value=datetime.strptime("10:00", "%H:%M").time(), key=f"{P}_fc_ora")
-            mg = c.number_input("Dose (mg)", 50.0, 1500.0, 1500.0, 50.0, key=f"{P}_fc_dose")
+            tetto_mg = tetto if tetto else 1500.0
+            mg = c.number_input("Dose (mg)", 50.0, float(tetto_mg), float(min(1500.0, tetto_mg)), 50.0,
+                                key=f"{P}_fc_dose", help=riga_tetto or None)
             t_new = (datetime.combine(dnew, onew) - t0).total_seconds() / 3600
             s2 = sorted(storia + [{'ore': t_new, 'dose': mg, 'tinf': pr['t_inf']}], key=lambda x: x['ore'])
             tx2 = tempo_sotto_soglia(par, s2, soglia, t_new, t_new + 2400, passo=2.0, t_inf=pr['t_inf'])
@@ -754,7 +818,9 @@ def _pannello_dalba(R, t0, cima=None):
             tg = np.linspace(0, (tx2 or t_new + 500) + 48, 1000)
             st.plotly_chart(charts.forecast("Dalbavancina", tg, conc(par, s2, tg, pr['t_inf']), soglia, s2, [t_new]),
                             width="stretch", theme=None)
-    return f"Forecast con il modello {R['modello'].split(' — ')[0]} ({target}, MIC {ui.n(mic_fc, 4)}): soglia {ui.n(soglia, 2)} mg/L, {esito}\n"
+    return (f"Forecast con il modello {R['modello'].split(' — ')[0]} ({target}, MIC {ui.n(mic_fc, 4)}): "
+            f"soglia {ui.n(soglia, 2)} mg/L, {esito}\n"
+            + (f"{riga_tetto}\n" if riga_tetto else ""))
 
 
 def _simula_regime(par, storia, dose, tau, tinf, t_start, n_dosi=5):
@@ -767,9 +833,10 @@ def _simula_regime(par, storia, dose, tau, tinf, t_start, n_dosi=5):
     return picco, valle, auc * 24.0 / tau
 
 
-def _arrotonda_amino(mg, farmaco):
+def _arrotonda_amino(mg, farmaco, verso='vicino'):
     passo = 10 if farmaco == 'Amikacina' else (5 if mg >= 50 else 1)
-    return max(passo, round(mg / passo) * passo)
+    n = math.floor(mg / passo) if verso == 'giu' else round(mg / passo)
+    return max(passo, n * passo)
 
 
 def _pannello_amino(R, t0, cima=None):
@@ -811,11 +878,23 @@ def _pannello_amino(R, t0, cima=None):
             {'k': "AUC24 a regime", 'v': ui.n(pk_att[2], 0), 'u': "mg·h/L", 's': "continuando con la dose attuale"},
         ])
 
+        # il tetto si legge all'intervallo di riferimento del servizio (24 h) e vale per ogni
+        # somministrazione: negli schemi a intervallo esteso la dose per dose non cambia
+        tetto, riga_tetto = _tetto(R, models.AMINO_INTERVALLO)
+        if riga_tetto:
+            st.caption(riga_tetto)
         if lo_eff <= pk_att[0] <= hi_eff:
             dose_obj = dose_att
         else:
             mid = (lo_eff + hi_eff) / 2 if hi_eff > lo_eff else lo_eff * 1.1
             dose_obj = _arrotonda_amino(dose_att * mid / max(pk_att[0], 1e-6), farmaco)
+        dose_voluta = dose_obj
+        dose_obj, limitata = _limita_al_tetto(dose_obj, dose_att, tetto)
+        if limitata:
+            dose_obj = _arrotonda_amino(dose_obj, farmaco, verso='giu')
+        nota_tetto = (f"Proposta limitata dal tetto di dose: il picco obiettivo richiederebbe "
+                      f"{ui.n(dose_voluta, 0)} mg ({ui.n(dose_voluta / R['peso'], 1)} mg/kg)"
+                      if limitata else "")
         righe, scelta = [], None
         for tau in (24, 36, 48, 72):
             for dose in sorted({dose_att, dose_obj}, key=lambda x: (x != dose_obj, x)):
@@ -833,6 +912,8 @@ def _pannello_amino(R, t0, cima=None):
         st.caption("Valori previsti a regime (stato stazionario, dopo più dosi uguali): picco e valle in mg/L, "
                    "AUC24 in mg·h/L. Rispetto alla prima dose includono il piccolo accumulo da una dose all'altra.")
         fermo = bool(R.get('avvisi_map'))
+        if nota_tetto:
+            st.warning(nota_tetto)
         if scelta and fermo and (scelta['Dose (mg)'] > dose_att or scelta['Ogni (h)'] < tau_att):
             ui.proposta(FERMO, "", allerte=[FERMO_MOTIVO], tono='stop', dove=cima)
             prop = f"Proposta: {FERMO}. {FERMO_MOTIVO}."
@@ -852,7 +933,8 @@ def _pannello_amino(R, t0, cima=None):
                                 f"Con le dosi già somministrate: picco {ui.n(cmax_ult, 1)} mg/L",
                                 f"Prossima dose quando il livello è sotto {ui.n(valle_max, 1)} mg/L"
                                 + (f": dal {(t0 + timedelta(hours=t_lib)).strftime('%d/%m/%Y %H:%M')}" if t_lib else "")],
-                        allerte=[FERMO_CONFERMA] if fermo else [], tono='stop' if fermo else None, dove=cima)
+                        allerte=([FERMO_CONFERMA] if fermo else []) + ([nota_tetto] if nota_tetto else []),
+                        tono='stop' if fermo else None, dove=cima)
             prop = (f"Proposta: {ui.n(scelta['Dose (mg)'], 0)} mg ({ui.n(scelta['mg/kg'], 1)} mg/kg) ogni "
                     f"{scelta['Ogni (h)']} h (picco previsto a regime {ui.n(scelta['Picco'], 1)} mg/L, "
                     f"picco/MIC {ui.n(scelta['Picco/MIC'], 1)}, valle a regime {ui.n(scelta['Valle'], 2)} mg/L)")
@@ -863,4 +945,7 @@ def _pannello_amino(R, t0, cima=None):
             prop = "Nessun regime della tabella soddisfa insieme i due criteri."
     return (f"Picco con le dosi già somministrate {ui.n(cmax_ult, 1)} mg/L (picco/MIC {ui.n(cmax_ult / mic, 1)}; obiettivo ≥ "
             f"{ui.n(obiettivo, 0)}); sotto {ui.n(valle_max, 1)} mg/L dopo "
-            f"{ui.n(t_lib - t_last, 1) + ' h' if t_lib else '> 240 h'}\n{prop}\n")
+            f"{ui.n(t_lib - t_last, 1) + ' h' if t_lib else '> 240 h'}\n"
+            + (f"{riga_tetto}\n" if riga_tetto else "")
+            + (f"{nota_tetto}\n" if nota_tetto else "")
+            + f"{prop}\n")

@@ -605,6 +605,101 @@ def prior_amino(farmaco, modello, sesso, gg, peso, altezza, crea, crrt, Sc, Qef,
                 note=note, fuori_range=fuori)
 
 
+# ============================================================
+# TETTO DI DOSE
+# ============================================================
+# Dose massima che la TDM bayesiana può proporre, per farmaco ed età. Sono le dosi più alte delle
+# schede PIGATO (scelta di Marcello del 29/12/2026): oltre, la decisione resta al clinico e non esce
+# da un calcolo. Il referto dichiara sempre il tetto e, quando limita la proposta, dice che il target
+# richiederebbe di più.
+#   mgkg_dose: mg/kg per dose; mgkg_die: mg/kg per 24 h; mg_dose e mg_die: limiti assoluti.
+# Si applicano tutti; vale il più basso.
+TETTI = {
+    'Daptomicina': [
+        (60, {'mgkg_dose': 12.0, 'mgkg_die': 12.0},
+         "6 mg/kg ogni 12 h sotto i 2 mesi (UpToDate/Lexidrug, daptomicina pediatrica)"),
+        (365, {'mgkg_dose': 14.0, 'mgkg_die': 14.0},
+         "estremo alto dell'intervallo 6–14 mg/kg oltre i 2 mesi (UpToDate/Lexidrug)"),
+        (4380, {'mgkg_dose': 12.0, 'mgkg_die': 12.0},
+         "12 mg/kg nella batteriemia da S. aureus sotto i 7 anni (FDA, SmPC) e fino a 10–12 da "
+         "modelli PK a 7–11 anni (UpToDate/Lexidrug)"),
+        (6570, {'mgkg_dose': 10.0, 'mgkg_die': 10.0},
+         "fino a 8–10 mg/kg da modelli PK sopra i 12 anni (UpToDate/Lexidrug); la scheda tecnica "
+         "si ferma a 7"),
+        (None, {'mgkg_dose': 12.0, 'mgkg_die': 12.0},
+         "10 mg/kg nella batteriemia da MRSA e fino a 12 nelle infezioni gravi, enterococco "
+         "compreso (UpToDate/Lexidrug)"),
+    ],
+    'Ciprofloxacina': [
+        (6570, {'mgkg_dose': 10.0, 'mgkg_die': 30.0, 'mg_dose': 400.0, 'mg_die': 1200.0},
+         "10 mg/kg ogni 8 h, non oltre 400 mg per dose e 1,2 g al giorno (Red Book 2024-2027, "
+         "Tabella 4.3)"),
+        (None, {'mg_dose': 400.0, 'mg_die': 1200.0},
+         "400 mg ogni 8 h (Farmacotherapeutisch Kompas; IDSA AMR 2026)"),
+    ],
+    'Gentamicina': [
+        (6570, {'mgkg_dose': 7.5}, "7,5 mg/kg ogni 24 h (Red Book 2024-2027, Tabella 4.3)"),
+        (None, {'mgkg_dose': 7.0}, "7 mg/kg ogni 24 h (Farmacotherapeutisch Kompas)"),
+    ],
+    'Tobramicina': [
+        (730, {'mgkg_dose': 9.5}, "9,5 mg/kg ogni 24 h sotto i 2 anni (UpToDate/Lexidrug)"),
+        (2920, {'mgkg_dose': 8.5}, "8,5 mg/kg ogni 24 h da 2 a 7 anni (UpToDate/Lexidrug)"),
+        (6570, {'mgkg_dose': 7.0}, "7 mg/kg ogni 24 h dagli 8 anni (UpToDate/Lexidrug)"),
+        (None, {'mgkg_dose': 6.0}, "6 mg/kg ogni 24 h (Farmacotherapeutisch Kompas)"),
+    ],
+    'Amikacina': [
+        (6570, {'mgkg_dose': 30.0, 'mg_die': 1500.0},
+         "30 mg/kg ogni 24 h, non oltre 1,5 g al giorno (schede PIGATO: Viscoli 1991, EORTC 1993; "
+         "Kinderformularium)"),
+        (None, {'mgkg_dose': 15.0, 'mg_die': 1500.0},
+         "15 mg/kg ogni 24 h, non oltre 1,5 g al giorno (Farmacotherapeutisch Kompas)"),
+    ],
+    'Dalbavancina': [
+        (2190, {'mgkg_dose': 22.5, 'mg_dose': 1500.0},
+         "22,5 mg/kg sotto i 6 anni, non oltre 1500 mg (Red Book 2024-2027, Tabella 4.3)"),
+        (6570, {'mgkg_dose': 18.0, 'mg_dose': 1500.0},
+         "18 mg/kg dai 6 anni, non oltre 1500 mg (Red Book 2024-2027, Tabella 4.3)"),
+        (None, {'mg_dose': 1500.0}, "1500 mg in dose unica (SmPC Xydalba; Farmacotherapeutisch Kompas)"),
+    ],
+}
+# Fibrosi cistica: gli aminoglicosidi si dosano più alti. Scelta di Marcello del 29/12/2026 per la
+# tobramicina (10 mg/kg ogni 24 h, non oltre 600 mg per dose); l'amikacina viene dalle schede.
+TETTI_FIBROSI = {
+    'Tobramicina': ({'mgkg_dose': 10.0, 'mg_dose': 600.0},
+                    "fibrosi cistica: 10 mg/kg ogni 24 h, non oltre 600 mg per dose (scelta del servizio)"),
+    'Amikacina': ({'mgkg_dose': 40.0, 'mg_die': 1500.0},
+                  "fibrosi cistica: 40 mg/kg ogni 24 h (schede PIGATO), non oltre 1,5 g al giorno"),
+}
+# Al Gaslini gli aminoglicosidi si somministrano ogni 24 ore (scelta del servizio, 29/12/2026):
+# gli intervalli più lunghi della tabella servono solo quando la valle non scende in tempo.
+AMINO_INTERVALLO = 24
+
+
+def tetto_dose(farmaco, gg, peso, tau=24.0, fibrosi_cistica=False):
+    """
+    Dose massima proponibile (mg per somministrazione) e testo della fonte, o (None, "").
+
+    I limiti per 24 h sono riportati all'intervallo in uso: a intervalli più lunghi di 24 h vale il
+    limite per dose, perché negli schemi a intervallo esteso la dose per somministrazione non cambia.
+    """
+    bande = TETTI.get(farmaco)
+    if not bande or not peso:
+        return None, ""
+    for limite_gg, lim, fonte in bande:
+        if limite_gg is None or gg < limite_gg:
+            break
+    if fibrosi_cistica and farmaco in TETTI_FIBROSI and gg < 6570:
+        lim, fonte = TETTI_FIBROSI[farmaco]
+    q = max(float(tau), 1e-6) / 24.0
+    candidati = [lim[k] * peso for k in ('mgkg_dose',) if k in lim]
+    candidati += [lim[k] * peso * q for k in ('mgkg_die',) if k in lim]
+    candidati += [lim[k] for k in ('mg_dose',) if k in lim]
+    candidati += [lim[k] * q for k in ('mg_die',) if k in lim]
+    if not candidati:
+        return None, ""
+    return min(candidati), fonte
+
+
 VERIFICA = """
 Fonti e scelte dei modelli di popolazione
 Ogni modello è confrontato voce per voce con l'articolo originale (parametri, unità, covariate,
@@ -698,6 +793,14 @@ VALORI ASSUNTI, PERCHÉ LA FONTE NON LI DÀ
   con il valore vero e non ne pubblica i coefficienti.
 - Alhadab 2018: errore residuo 25% + 0,5 mg/L. L'articolo stampa 2,28% CV, probabile refuso di
   22,8%.
+
+TETTO DI DOSE
+- La proposta non supera la dose più alta delle schede PIGATO per quel farmaco e quell'età (scelta di
+  Marcello del 29/12/2026): oltre, la decisione resta al clinico. Il referto dichiara il tetto e la sua
+  fonte, e quando il tetto limita la proposta scrive che il target richiederebbe una dose maggiore.
+  Nella fibrosi cistica valgono i tetti più alti degli aminoglicosidi.
+- Gli aminoglicosidi si somministrano ogni 24 ore: gli intervalli più lunghi servono solo quando la
+  valle non scende in tempo.
 
 LIVELLI INCOMPATIBILI CON IL MODELLO
 - Il referto avvisa, e non propone aumenti di esposizione, quando un parametro individuale dista più
