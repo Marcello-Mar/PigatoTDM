@@ -78,6 +78,7 @@ def _agenti():
 def _scelta_farmaco():
     ui.passo("Passo 1")
     st.markdown("### Farmaco della consulenza")
+    st.sidebar.info("Scegli un farmaco e inizia la consulenza per caricare uno storico o creare un nuovo paziente.")
     ag = _agenti()
     gruppi = sorted({a['g_it'] for a in ag})
     g = st.selectbox("Classe", ["Tutte"] + gruppi, key=f"{P}_sel_classe")

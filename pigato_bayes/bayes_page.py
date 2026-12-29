@@ -113,6 +113,7 @@ def _num(v):
 def _scelta_molecola():
     ui.passo("Passo 1")
     st.markdown("### Seleziona la molecola")
+    st.sidebar.info("Scegli una molecola per caricare uno storico o creare un nuovo paziente.")
     st.caption("La scelta vale per la sessione: cambiando molecola i dati non scaricati si perdono.")
     nomi = list(FARMACI)
     for riga in (nomi[:3], nomi[3:]):
