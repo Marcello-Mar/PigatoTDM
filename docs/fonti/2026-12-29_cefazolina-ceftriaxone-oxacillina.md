@@ -43,6 +43,8 @@ con `Bmax` scalato sull'albumina misurata. `rules.totale_per_libera` è l'invers
   parametri usati da Salvador 2021 e Rivaud 2025 nel bambino critico. De Cock 2014
   (*J Antimicrob Chemother* 69:1330-1338) dà `Bmax = 136 × (albumina/34,5)`, `Kd = 46,5`
   sui soli neonati: non usato, perché il modello del 2017 copre tutta l'età pediatrica.
+- L'albumina si inserisce in g/dL nella pagina del referto, come la refertano i
+  laboratori; il codice la converte in g/L, che è l'unità di queste formule.
 - **Ceftriaxone**, `Bmax = 285,8 × (albumina/45)` mg/L, `Kd = 15,5` mg/L: equazione
   empirica in vivo di Coffey con i siti di legame scalati sull'albumina del paziente,
   cioè l'equazione *disease-adapted* di Tang 2026 (*Clin Pharmacol Ther* 120:256-264),
