@@ -60,7 +60,7 @@ def _widget_da_json(dati):
         st.session_state[_k('eta_unita')] = 'Anni'
         st.session_state[_k('eta_val')] = round(ult['eta_giorni'] / 365.25, 2)
     for campo, w in (('peso', 'peso'), ('altezza', 'altezza'), ('creatinina', 'crea'), ('eg_sett', 'eg'),
-                     ('cistatina', 'cys'), ('albumina', 'alb')):
+                     ('cistatina', 'cys'), ('albumina', 'albumina')):
         if ult.get(campo) is not None:
             st.session_state[_k(w)] = float(ult[campo])
     for campo, w in (('muscolo_ridotto', 'muscolo'), ('glucocorticoidi', 'steroidi')):
@@ -162,13 +162,16 @@ def render():
         eta = gg / 365.25 if gg is not None else None
         rrt = c.selectbox("Depurazione extrarenale", ["Nessuna", "CRRT", "Emodialisi intermittente",
                                                       "Dialisi peritoneale"], key=_k('rrt'))
-        alb = None
+        albumina = None
         if regola.get('fu_sat') or regola.get('analita') == 'oxacillina':
-            alb = st.number_input("Albumina (g/L)", 5.0, 60.0, value=None, step=0.1, format="%.1f",
-                                  key=_k('alb'),
-                                  help="Serve a stimare la frazione libera dalla concentrazione totale. "
-                                       "Se manca, il referto usa l'albumina di riferimento del modello e lo "
-                                       "dichiara. Attenzione all'unità: 3,5 g/dL sono 35 g/L.")
+            albumina = st.number_input("Albumina (g/dL, facoltativa)", 0.5, 7.0, value=None, step=0.1,
+                                       format="%.1f", key=_k('albumina'),
+                                       help="Serve a stimare la frazione libera dalla concentrazione totale: "
+                                            "il legame è saturabile e la quota libera sale quando l'albumina "
+                                            "scende. Se manca, il referto usa l'albumina di riferimento del "
+                                            "modello e lo dichiara.")
+        # i modelli di legame proteico lavorano in g/L
+        alb = albumina * 10 if albumina else None
         cys, musc, ster = ui.campi_cistatina(_k)
         eg_sett = None
         if eta is not None and eta < 1:
@@ -331,7 +334,7 @@ def render():
             'data_val': datetime.now().strftime('%Y-%m-%d %H:%M'), 'farmaco': nome, 'id_farmaco': fid,
             'eta_giorni': gg, 'peso': peso, 'altezza': altezza, 'creatinina': crea, 'eg_sett': eg_sett,
             'cistatina': cys, 'muscolo_ridotto': bool(musc), 'glucocorticoidi': bool(ster),
-            'albumina': alb,
+            'albumina': albumina,
             'egfr_valore': eg['valore'] if eg else None, 'egfr_formula': eg.get('etichetta') if eg else None,
             'rrt': rrt, 'modalita': modalita, 'dose_die': dose_die, 'dose_somministrazione': dose_som,
             'intervallo_h': tau, 'infusione_h': tinf, 'carico': carico,
@@ -830,7 +833,7 @@ def _componi_referto(nome, etich, sede, patogeno, azione, regola, lv, modalita, 
         righe.append(f"- Depurazione extrarenale: {rrt}")
     if v.get('legame'):
         m = rules.LEGAME[v['legame']]
-        righe.append(f"- Albumina: {ui.n(v['albumina'], 1)} g/L"
+        righe.append(f"- Albumina: {ui.n(v['albumina'] / 10, 1)} g/dL ({ui.n(v['albumina'], 0)} g/L)"
                      + (" — valore non disponibile, assunta l'albumina di riferimento del modello"
                         if v.get('albumina_assunta') else ""))
         righe.append(f"- Concentrazione libera stimata: {ui.n(v['c_libera'], 2 if v['c_libera'] < 10 else 1)} mg/L "
