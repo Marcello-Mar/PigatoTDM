@@ -487,6 +487,12 @@ def _input_livelli(tipo, regola, modalita, tau, tinf, nome):
     return lv
 
 
+# Che cosa rapporta il Kp della fonte: il referto moltiplica la concentrazione totale per il Kp e
+# per la frazione libera, quindi un Kp libero/libero è già il rapporto fra le quote libere.
+BASE_KP = {'total': "concentrazione totale nel sito su totale nel plasma",
+           'free': "quota libera nel sito su quota libera nel plasma"}
+
+
 def _penetrazione(pen_mol, sede, eta, PEN):
     if not pen_mol:
         return None, "Nessun dato di penetrazione nel dataset PIGATO per questa molecola."
@@ -497,8 +503,9 @@ def _penetrazione(pen_mol, sede, eta, PEN):
     kpd = s['ped_kp'] if ped else s['kp']
     q = PEN['quality_it'].get(s.get('q'), s.get('q'))
     fonte = "pediatrica" if ped else "adulto"
+    base = BASE_KP.get(kpd.get('basis'), kpd.get('basis'))
     info = (f"Kp tipico {ui.n(kpd['typ'], 2)} (intervallo {ui.n(kpd['min'], 2)}–{ui.n(kpd['max'], 2)}; base "
-            f"{kpd.get('basis')}; dato {fonte}; evidenza: {q}). "
+            f"{base}; dato {fonte}; evidenza: {q}). "
             + ((s.get('ped_text_it') if ped else s.get('text_it')) or ''))
     return float(kpd['typ']), info
 

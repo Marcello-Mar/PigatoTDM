@@ -802,3 +802,13 @@ def test_ecoff_dove_eucast_non_da_il_breakpoint():
     # cefazolina: solo vie urinarie, nessuna categoria S
     cz = bp['farmaci']['cefazolin']['enterobacterales']
     assert (cz['S'], cz['R']) == (0.001, 4) and 'origine urinaria' in cz['nota']
+
+
+def test_base_del_kp_scritta_in_chiaro():
+    """Il referto dice se il Kp rapporta concentrazioni totali o quote libere."""
+    pen = json.loads((RADICE / 'pigato_bayes/data/penetration.json').read_text())
+    kp, info = rp._penetrazione(pen['molecules']['Cefepime'], 'cns', 40.0, pen)
+    assert "base concentrazione totale nel sito su totale nel plasma" in info
+    libero = {'sites': {'cns': {'kp': {'min': 0.1, 'typ': 0.2, 'max': 0.7, 'basis': 'free'}, 'q': 'measured'}}}
+    kp, info = rp._penetrazione(libero, 'cns', 6.0, pen)
+    assert kp == 0.2 and "base quota libera nel sito su quota libera nel plasma" in info
