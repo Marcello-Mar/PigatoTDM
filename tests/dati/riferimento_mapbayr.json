@@ -1,5 +1,5 @@
 {
- "descrizione": "Valori di riferimento calcolati con R 4.3.3, mrgsolve 2.0.1 e mapbayr 0.10.2 (CRAN) il 24/11/2026, omega pubblicati senza riduzione; modelli scritti come ODE, AUC per integrazione. Script in verifica/ del rapporto. I casi M3_* (modello Mariani a 3 compartimenti, dalbavancina) sono stati aggiunti il 28/12/2026 con R 4.5.3, mrgsolve 2.0.1 e mapbayr 0.10.2; i casi B* della dalbavancina restano quelli del modello Mariani v1 a 2 compartimenti (DALBA_MODELLI_RITIRATI).",
+ "descrizione": "Valori di riferimento calcolati con mrgsolve 2.0.1 e mapbayr 0.10.2 (CRAN), omega pubblicati; modelli scritti come ODE, AUC per integrazione. Script in verifica/. I casi M3_* sono il modello Mariani della dalbavancina a 3 compartimenti; i casi B* con il modello Mariani usano la versione a 2 compartimenti, che l'app non propone (DALBA_MODELLI_RITIRATI).",
  "casi": [
   {
    "id": "D01",
@@ -3712,7 +3712,7 @@
   },
   {
    "id": "C12",
-   "descr": "Rajagopalan, 6 livelli (omega Q e V2 non ridotti)",
+   "descr": "Rajagopalan, 6 livelli",
    "chiamata": {
     "funzione": "prior_cipro",
     "args": {

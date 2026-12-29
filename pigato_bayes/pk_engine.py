@@ -1,5 +1,5 @@
 """
-Motori PK (1 e 2 compartimenti, infusione a velocità costante, sovrapposizione
+Motori PK (1, 2 e 3 compartimenti, infusione a velocità costante, sovrapposizione
 lineare delle dosi) e stimatore bayesiano MAP generico.
 
 Una dose è un dict {'ore': t di inizio infusione (h da t0), 'dose': mg,
@@ -45,7 +45,7 @@ def conc_2cmt(CL, V1, Q, V2, storia, t, t_inf=0.5):
     d_ = max(s_ ** 2 - 4 * k10 * k21, 0.0)
     a = (s_ + np.sqrt(d_)) / 2
     # β = k10·k21/α (prodotto delle radici): evita la cancellazione numerica di (s − √d)/2
-    # quando k10·k21 << s², che con parametri estremi dava β = 0 e divisione per zero
+    # quando k10·k21 << s², che con parametri estremi darebbe β = 0 e divisione per zero
     b = k10 * k21 / a
     if abs(a - b) < 1e-12:
         return conc_1cmt(CL, V1 + V2, storia, t, t_inf)

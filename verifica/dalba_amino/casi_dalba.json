@@ -5,7 +5,7 @@
    "peso": 30
   },
   "descr": "Mariani, 10 anni 30 kg, 18 mg/kg dose singola, livelli g7 e g14",
-  "modello": "Modello Mariani v1 (IRCCS Gaslini, 2 cmt; sostituito dal modello finale)",
+  "modello": "Modello Mariani v1 (IRCCS Gaslini, 2 cmt; solo per i casi di prova)",
   "fuori_range": false,
   "note": [
    "Allometria: le clearance × (peso/70)^0,75; i volumi × peso/70."
@@ -281,7 +281,7 @@
    "peso": 14
   },
   "descr": "Mariani, 3 anni 14 kg, 22,5 mg/kg, 1 livello g7",
-  "modello": "Modello Mariani v1 (IRCCS Gaslini, 2 cmt; sostituito dal modello finale)",
+  "modello": "Modello Mariani v1 (IRCCS Gaslini, 2 cmt; solo per i casi di prova)",
   "fuori_range": false,
   "note": [
    "Allometria: le clearance × (peso/70)^0,75; i volumi × peso/70."
@@ -553,7 +553,7 @@
    "peso": 60
   },
   "descr": "Mariani, 15 anni 60 kg, 1500 mg g1+g8, 5 livelli fino a g56",
-  "modello": "Modello Mariani v1 (IRCCS Gaslini, 2 cmt; sostituito dal modello finale)",
+  "modello": "Modello Mariani v1 (IRCCS Gaslini, 2 cmt; solo per i casi di prova)",
   "fuori_range": false,
   "note": [
    "Allometria: le clearance × (peso/70)^0,75; i volumi × peso/70."
@@ -851,7 +851,7 @@
    "peso": 7
   },
   "descr": "Mariani, 6 mesi 7 kg, 22,5 mg/kg",
-  "modello": "Modello Mariani v1 (IRCCS Gaslini, 2 cmt; sostituito dal modello finale)",
+  "modello": "Modello Mariani v1 (IRCCS Gaslini, 2 cmt; solo per i casi di prova)",
   "fuori_range": false,
   "note": [
    "Allometria: le clearance × (peso/70)^0,75; i volumi × peso/70."
@@ -1123,7 +1123,7 @@
    "peso": 80
   },
   "descr": "Mariani, 17 anni 80 kg, 1000 mg ogni 14 gg ×4, 6 livelli (terapia lunga)",
-  "modello": "Modello Mariani v1 (IRCCS Gaslini, 2 cmt; sostituito dal modello finale)",
+  "modello": "Modello Mariani v1 (IRCCS Gaslini, 2 cmt; solo per i casi di prova)",
   "fuori_range": false,
   "note": [
    "Allometria: le clearance × (peso/70)^0,75; i volumi × peso/70."
@@ -2975,7 +2975,7 @@
    "peso": 35
   },
   "descr": "Mariani, livello molto alto (120 mg/L a g14)",
-  "modello": "Modello Mariani v1 (IRCCS Gaslini, 2 cmt; sostituito dal modello finale)",
+  "modello": "Modello Mariani v1 (IRCCS Gaslini, 2 cmt; solo per i casi di prova)",
   "fuori_range": false,
   "note": [
    "Allometria: le clearance × (peso/70)^0,75; i volumi × peso/70."
