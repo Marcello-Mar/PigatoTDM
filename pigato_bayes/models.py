@@ -183,6 +183,8 @@ def prior_dapto(sesso, gg, peso, crea, crrt, Sc, Qef, dialisi, egfr=None, altezz
                         "solo compartimento perché il volume centrale non è pubblicato: l'emivita "
                         "risulta più corta di quella dello studio e la valle può essere "
                         "sottostimata. Variabilità del volume assunta (CV 25%).")
+        note.append("Errore residuo assunto (0,12 su scala logaritmica, circa 12%): gli studi pediatrici usati per il "
+                    "modello non lo pubblicano.")
         t_inf = 1.0 if gg < 2190 else 0.5
         in_dialisi = dialisi in ("Emodialisi (HD)", "Dialisi Peritoneale (CCPD)")
         eg = egfr

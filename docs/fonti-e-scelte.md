@@ -44,5 +44,4 @@ Le librerie di modelli (per esempio nlmixr2lib) valgono come controllo incrociat
 ## Valori assunti
 
 I valori che la fonte non dà sono elencati nel testo `VERIFICA` (modelli) e nelle sezioni "Valori
-assunti" dei documenti collegati. Quelli dei modelli e delle regole sono dichiarati anche nel referto,
-tranne l'errore residuo 0,12 della daptomicina sotto i 18 anni, che compare solo in `VERIFICA`.
+assunti" dei documenti collegati. Quelli dei modelli e delle regole sono dichiarati anche nel referto.

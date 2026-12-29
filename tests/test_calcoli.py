@@ -448,6 +448,15 @@ def test_lim_errore_proporzionale_su_scala_lineare():
     assert pr['sigma_add'] == 0.0
 
 
+def test_daptomicina_pediatrica_dichiara_errore_residuo_assunto():
+    for gg, peso in ((60, 4.5), (300, 8.5), (2000, 20), (5500, 55)):
+        pr = models.prior_dapto('Maschio', gg, peso, 0.4, False, 0, 0, 'Nessuna', altezza=100)
+        assert pr['sigma_prop'] == 0.12
+        assert any('Errore residuo assunto (0,12' in n for n in pr['note'])
+    adulto = models.prior_dapto('Maschio', 15000, 70, 0.9, False, 0, 0, 'Nessuna', altezza=175)
+    assert not any('Errore residuo assunto' in n for n in adulto['note'])
+
+
 def test_volumi_daptomicina_pediatrica_sono_i_vss_pubblicati():
     """Vss di Bradley 2014 (3-24 mesi) e Abdel-Rahman 2008 (2-17 anni)."""
     attesi = {'3-6m': 0.1277, '7-12m': 0.1349, '13-24m': 0.1217,

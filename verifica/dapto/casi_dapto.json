@@ -18,6 +18,7 @@
   "fuori_range": false,
   "note": [
    "Volume = Vss pubblicato (128 mL/kg, Bradley JS, et al. Pediatr Infect Dis J 2014;33:936-939), usato in un solo compartimento perché il volume centrale non è pubblicato: l'emivita risulta più corta di quella dello studio e la valle può essere sottostimata. Variabilità del volume assunta (CV 25%).",
+   "Errore residuo assunto (0,12 su scala logaritmica, circa 12%): gli studi pediatrici usati per il modello non lo pubblicano.",
    "Altezza mancante: non si può indicizzare per superficie corporea l'eGFR fisiologico atteso per l'età (Rhodin 2009 lo standardizza per 70 kg di peso), quindi la correzione per la funzione renale non è stata applicata. Inserire l'altezza per ottenerla."
   ],
   "prior": {
@@ -320,6 +321,7 @@
   "fuori_range": false,
   "note": [
    "Volume = Vss pubblicato (135 mL/kg, Bradley JS, et al. Pediatr Infect Dis J 2014;33:936-939), usato in un solo compartimento perché il volume centrale non è pubblicato: l'emivita risulta più corta di quella dello studio e la valle può essere sottostimata. Variabilità del volume assunta (CV 25%).",
+   "Errore residuo assunto (0,12 su scala logaritmica, circa 12%): gli studi pediatrici usati per il modello non lo pubblicano.",
    "Altezza mancante: non si può indicizzare per superficie corporea l'eGFR fisiologico atteso per l'età (Rhodin 2009 lo standardizza per 70 kg di peso), quindi la correzione per la funzione renale non è stata applicata. Inserire l'altezza per ottenerla."
   ],
   "prior": {
@@ -637,6 +639,7 @@
   "fuori_range": false,
   "note": [
    "Volume = Vss pubblicato (122 mL/kg, Bradley JS, et al. Pediatr Infect Dis J 2014;33:936-939), usato in un solo compartimento perché il volume centrale non è pubblicato: l'emivita risulta più corta di quella dello studio e la valle può essere sottostimata. Variabilità del volume assunta (CV 25%).",
+   "Errore residuo assunto (0,12 su scala logaritmica, circa 12%): gli studi pediatrici usati per il modello non lo pubblicano.",
    "Altezza mancante: non si può indicizzare per superficie corporea l'eGFR fisiologico atteso per l'età (Rhodin 2009 lo standardizza per 70 kg di peso), quindi la correzione per la funzione renale non è stata applicata. Inserire l'altezza per ottenerla."
   ],
   "prior": {
@@ -944,6 +947,7 @@
   "fuori_range": false,
   "note": [
    "Volume = Vss pubblicato (130 mL/kg, Abdel-Rahman SM, et al. Pediatr Infect Dis J 2008;27:330-334), usato in un solo compartimento perché il volume centrale non è pubblicato: l'emivita risulta più corta di quella dello studio e la valle può essere sottostimata. Variabilità del volume assunta (CV 25%).",
+   "Errore residuo assunto (0,12 su scala logaritmica, circa 12%): gli studi pediatrici usati per il modello non lo pubblicano.",
    "Altezza mancante: non si può indicizzare per superficie corporea l'eGFR fisiologico atteso per l'età (Rhodin 2009 lo standardizza per 70 kg di peso), quindi la correzione per la funzione renale non è stata applicata. Inserire l'altezza per ottenerla."
   ],
   "prior": {
@@ -1266,6 +1270,7 @@
   "fuori_range": false,
   "note": [
    "Volume = Vss pubblicato (120 mL/kg, Abdel-Rahman SM, et al. Pediatr Infect Dis J 2008;27:330-334), usato in un solo compartimento perché il volume centrale non è pubblicato: l'emivita risulta più corta di quella dello studio e la valle può essere sottostimata. Variabilità del volume assunta (CV 25%).",
+   "Errore residuo assunto (0,12 su scala logaritmica, circa 12%): gli studi pediatrici usati per il modello non lo pubblicano.",
    "Altezza mancante: non si può indicizzare per superficie corporea l'eGFR fisiologico atteso per l'età (Rhodin 2009 lo standardizza per 70 kg di peso), quindi la correzione per la funzione renale non è stata applicata. Inserire l'altezza per ottenerla."
   ],
   "prior": {
@@ -1583,6 +1588,7 @@
   "fuori_range": false,
   "note": [
    "Volume = Vss pubblicato (110 mL/kg, Abdel-Rahman SM, et al. Pediatr Infect Dis J 2008;27:330-334), usato in un solo compartimento perché il volume centrale non è pubblicato: l'emivita risulta più corta di quella dello studio e la valle può essere sottostimata. Variabilità del volume assunta (CV 25%).",
+   "Errore residuo assunto (0,12 su scala logaritmica, circa 12%): gli studi pediatrici usati per il modello non lo pubblicano.",
    "Altezza mancante: non si può indicizzare per superficie corporea l'eGFR fisiologico atteso per l'età (Rhodin 2009 lo standardizza per 70 kg di peso), quindi la correzione per la funzione renale non è stata applicata. Inserire l'altezza per ottenerla."
   ],
   "prior": {
@@ -1899,7 +1905,8 @@
   "modello": "Cohen-Wolkowiez M, et al. Pediatr Infect Dis J 2012;31:935-937 [20 lattanti < 120 giorni, EG 23–40 settimane, dose singola 6 mg/kg]",
   "fuori_range": false,
   "note": [
-   "Dati di dose singola in lattanti pretermine e a termine: nello studio CL e V non dipendono da età gestazionale, postnatale o creatinina. Variabilità ricavata dall'intervallo pubblicato (CV 20% su CL, 30% su V)."
+   "Dati di dose singola in lattanti pretermine e a termine: nello studio CL e V non dipendono da età gestazionale, postnatale o creatinina. Variabilità ricavata dall'intervallo pubblicato (CV 20% su CL, 30% su V).",
+   "Errore residuo assunto (0,12 su scala logaritmica, circa 12%): gli studi pediatrici usati per il modello non lo pubblicano."
   ],
   "prior": {
    "CL": 0.0945,
@@ -2191,6 +2198,7 @@
   "fuori_range": false,
   "note": [
    "Volume = Vss pubblicato (120 mL/kg, Abdel-Rahman SM, et al. Pediatr Infect Dis J 2008;27:330-334), usato in un solo compartimento perché il volume centrale non è pubblicato: l'emivita risulta più corta di quella dello studio e la valle può essere sottostimata. Variabilità del volume assunta (CV 25%).",
+   "Errore residuo assunto (0,12 su scala logaritmica, circa 12%): gli studi pediatrici usati per il modello non lo pubblicano.",
    "Altezza mancante: non si può indicizzare per superficie corporea l'eGFR fisiologico atteso per l'età (Rhodin 2009 lo standardizza per 70 kg di peso), quindi la correzione per la funzione renale non è stata applicata. Inserire l'altezza per ottenerla."
   ],
   "prior": {
@@ -2493,6 +2501,7 @@
   "fuori_range": false,
   "note": [
    "Volume = Vss pubblicato (130 mL/kg, Abdel-Rahman SM, et al. Pediatr Infect Dis J 2008;27:330-334), usato in un solo compartimento perché il volume centrale non è pubblicato: l'emivita risulta più corta di quella dello studio e la valle può essere sottostimata. Variabilità del volume assunta (CV 25%).",
+   "Errore residuo assunto (0,12 su scala logaritmica, circa 12%): gli studi pediatrici usati per il modello non lo pubblicano.",
    "Altezza o sesso mancanti: l'eGFR atteso per l'età non è calcolabile su superficie corporea, quindi la correzione usa la scala per 70 kg di peso (Rhodin 2009) e riduce la clearance un po' più del dovuto. Inserire l'altezza per la stima corretta.",
    "Funzione renale: CL × 0.71 (eGFR 60 contro 112 mL/min/1,73 m² attesi all'età; Dvorchik 2004, popPK adulto per analogia). Fascia dichiarata \"Moderata (GFR 30-60)\": usato il tetto di 60."
   ],
@@ -2796,6 +2805,7 @@
   "fuori_range": false,
   "note": [
    "Volume = Vss pubblicato (120 mL/kg, Abdel-Rahman SM, et al. Pediatr Infect Dis J 2008;27:330-334), usato in un solo compartimento perché il volume centrale non è pubblicato: l'emivita risulta più corta di quella dello studio e la valle può essere sottostimata. Variabilità del volume assunta (CV 25%).",
+   "Errore residuo assunto (0,12 su scala logaritmica, circa 12%): gli studi pediatrici usati per il modello non lo pubblicano.",
    "Altezza o sesso mancanti: l'eGFR atteso per l'età non è calcolabile su superficie corporea, quindi la correzione usa la scala per 70 kg di peso (Rhodin 2009) e riduce la clearance un po' più del dovuto. Inserire l'altezza per la stima corretta.",
    "Funzione renale: CL × 0.45 (eGFR 15 contro 112 mL/min/1,73 m² attesi all'età; Dvorchik 2004, popPK adulto per analogia). Fascia dichiarata \"ESRD (GFR <15)\": usato il tetto di 15."
   ],
@@ -3104,7 +3114,9 @@
   "fuori_range": false,
   "note": [
    "Volume = Vss pubblicato (135 mL/kg, Bradley JS, et al. Pediatr Infect Dis J 2014;33:936-939), usato in un solo compartimento perché il volume centrale non è pubblicato: l'emivita risulta più corta di quella dello studio e la valle può essere sottostimata. Variabilità del volume assunta (CV 25%).",
+   "Errore residuo assunto (0,12 su scala logaritmica, circa 12%): gli studi pediatrici usati per il modello non lo pubblicano.",
    "Altezza o sesso mancanti: l'eGFR atteso per l'età non è calcolabile su superficie corporea, quindi la correzione usa la scala per 70 kg di peso (Rhodin 2009) e riduce la clearance un po' più del dovuto. Inserire l'altezza per la stima corretta.",
+   "Sotto i 3 anni il riferimento renale per l'età poggia sulla massa magra di Al-Sallami, costruita su dati da 3 a 29 anni: in questa fascia è un'estrapolazione.",
    "Funzione renale: CL × 0.65 (eGFR 30 contro 82 mL/min/1,73 m² attesi all'età; Dvorchik 2004, popPK adulto per analogia). Fascia dichiarata \"Grave (GFR 15-30)\": usato il tetto di 30."
   ],
   "prior": {
@@ -3397,6 +3409,7 @@
   "fuori_range": false,
   "note": [
    "Volume = Vss pubblicato (110 mL/kg, Abdel-Rahman SM, et al. Pediatr Infect Dis J 2008;27:330-334), usato in un solo compartimento perché il volume centrale non è pubblicato: l'emivita risulta più corta di quella dello studio e la valle può essere sottostimata. Variabilità del volume assunta (CV 25%).",
+   "Errore residuo assunto (0,12 su scala logaritmica, circa 12%): gli studi pediatrici usati per il modello non lo pubblicano.",
    "Altezza o sesso mancanti: l'eGFR atteso per l'età non è calcolabile su superficie corporea, quindi la correzione usa la scala per 70 kg di peso (Rhodin 2009) e riduce la clearance un po' più del dovuto. Inserire l'altezza per la stima corretta.",
    "Funzione renale: CL × 0.88 (eGFR 90 contro 112 mL/min/1,73 m² attesi all'età; Dvorchik 2004, popPK adulto per analogia). Fascia dichiarata \"Lieve (GFR 60-90)\": usato il tetto di 90."
   ],
@@ -3700,6 +3713,7 @@
   "fuori_range": false,
   "note": [
    "Volume = Vss pubblicato (120 mL/kg, Abdel-Rahman SM, et al. Pediatr Infect Dis J 2008;27:330-334), usato in un solo compartimento perché il volume centrale non è pubblicato: l'emivita risulta più corta di quella dello studio e la valle può essere sottostimata. Variabilità del volume assunta (CV 25%).",
+   "Errore residuo assunto (0,12 su scala logaritmica, circa 12%): gli studi pediatrici usati per il modello non lo pubblicano.",
    "Funzione renale: CL × 0.69 (eGFR 45 contro 95 mL/min/1,73 m² attesi all'età; Dvorchik 2004, popPK adulto per analogia)."
   ],
   "prior": {
@@ -4002,6 +4016,7 @@
   "fuori_range": false,
   "note": [
    "Volume = Vss pubblicato (110 mL/kg, Abdel-Rahman SM, et al. Pediatr Infect Dis J 2008;27:330-334), usato in un solo compartimento perché il volume centrale non è pubblicato: l'emivita risulta più corta di quella dello studio e la valle può essere sottostimata. Variabilità del volume assunta (CV 25%).",
+   "Errore residuo assunto (0,12 su scala logaritmica, circa 12%): gli studi pediatrici usati per il modello non lo pubblicano.",
    "Funzione renale: CL × 0.57 (eGFR 22 contro 87 mL/min/1,73 m² attesi all'età; Dvorchik 2004, popPK adulto per analogia)."
   ],
   "prior": {
@@ -4304,6 +4319,7 @@
   "fuori_range": false,
   "note": [
    "Volume = Vss pubblicato (120 mL/kg, Abdel-Rahman SM, et al. Pediatr Infect Dis J 2008;27:330-334), usato in un solo compartimento perché il volume centrale non è pubblicato: l'emivita risulta più corta di quella dello studio e la valle può essere sottostimata. Variabilità del volume assunta (CV 25%).",
+   "Errore residuo assunto (0,12 su scala logaritmica, circa 12%): gli studi pediatrici usati per il modello non lo pubblicano.",
    "Dialisi fuori dalla fascia di Lim 2021 (12–17 anni): CL × 0.33 (Dvorchik 2004, CL in dialisi 0,269 L/h). Somministrare dopo la seduta di emodialisi."
   ],
   "prior": {
@@ -4611,6 +4627,8 @@
   "fuori_range": false,
   "note": [
    "Dati di dose singola in lattanti pretermine e a termine: nello studio CL e V non dipendono da età gestazionale, postnatale o creatinina. Variabilità ricavata dall'intervallo pubblicato (CV 20% su CL, 30% su V).",
+   "Errore residuo assunto (0,12 su scala logaritmica, circa 12%): gli studi pediatrici usati per il modello non lo pubblicano.",
+   "Sotto i 3 anni il riferimento renale per l'età poggia sulla massa magra di Al-Sallami, costruita su dati da 3 a 29 anni: in questa fascia è un'estrapolazione.",
    "Funzione renale: CL × 0.83 (eGFR 18 contro 35 mL/min/1,73 m² attesi all'età; Dvorchik 2004, popPK adulto per analogia)."
   ],
   "prior": {
@@ -4908,6 +4926,8 @@
   "fuori_range": false,
   "note": [
    "Dati di dose singola in lattanti pretermine e a termine: nello studio CL e V non dipendono da età gestazionale, postnatale o creatinina. Variabilità ricavata dall'intervallo pubblicato (CV 20% su CL, 30% su V).",
+   "Errore residuo assunto (0,12 su scala logaritmica, circa 12%): gli studi pediatrici usati per il modello non lo pubblicano.",
+   "Sotto i 3 anni il riferimento renale per l'età poggia sulla massa magra di Al-Sallami, costruita su dati da 3 a 29 anni: in questa fascia è un'estrapolazione.",
    "Funzione renale: CL × 0.73 (eGFR 20 contro 53 mL/min/1,73 m² attesi all'età; Dvorchik 2004, popPK adulto per analogia)."
   ],
   "prior": {
@@ -6720,6 +6740,7 @@
   "fuori_range": false,
   "note": [
    "Volume = Vss pubblicato (120 mL/kg, Abdel-Rahman SM, et al. Pediatr Infect Dis J 2008;27:330-334), usato in un solo compartimento perché il volume centrale non è pubblicato: l'emivita risulta più corta di quella dello studio e la valle può essere sottostimata. Variabilità del volume assunta (CV 25%).",
+   "Errore residuo assunto (0,12 su scala logaritmica, circa 12%): gli studi pediatrici usati per il modello non lo pubblicano.",
    "Altezza mancante: non si può indicizzare per superficie corporea l'eGFR fisiologico atteso per l'età (Rhodin 2009 lo standardizza per 70 kg di peso), quindi la correzione per la funzione renale non è stata applicata. Inserire l'altezza per ottenerla.",
    "CRRT: CL extracorporea = Sc × Qef = 0.200 L/h aggiunta."
   ],
@@ -7329,6 +7350,7 @@
   "fuori_range": false,
   "note": [
    "Volume = Vss pubblicato (120 mL/kg, Abdel-Rahman SM, et al. Pediatr Infect Dis J 2008;27:330-334), usato in un solo compartimento perché il volume centrale non è pubblicato: l'emivita risulta più corta di quella dello studio e la valle può essere sottostimata. Variabilità del volume assunta (CV 25%).",
+   "Errore residuo assunto (0,12 su scala logaritmica, circa 12%): gli studi pediatrici usati per il modello non lo pubblicano.",
    "Altezza mancante: non si può indicizzare per superficie corporea l'eGFR fisiologico atteso per l'età (Rhodin 2009 lo standardizza per 70 kg di peso), quindi la correzione per la funzione renale non è stata applicata. Inserire l'altezza per ottenerla."
   ],
   "prior": {
@@ -7995,6 +8017,7 @@
   "fuori_range": false,
   "note": [
    "Volume = Vss pubblicato (120 mL/kg, Abdel-Rahman SM, et al. Pediatr Infect Dis J 2008;27:330-334), usato in un solo compartimento perché il volume centrale non è pubblicato: l'emivita risulta più corta di quella dello studio e la valle può essere sottostimata. Variabilità del volume assunta (CV 25%).",
+   "Errore residuo assunto (0,12 su scala logaritmica, circa 12%): gli studi pediatrici usati per il modello non lo pubblicano.",
    "Altezza mancante: non si può indicizzare per superficie corporea l'eGFR fisiologico atteso per l'età (Rhodin 2009 lo standardizza per 70 kg di peso), quindi la correzione per la funzione renale non è stata applicata. Inserire l'altezza per ottenerla."
   ],
   "prior": {
@@ -8297,6 +8320,7 @@
   "fuori_range": false,
   "note": [
    "Volume = Vss pubblicato (110 mL/kg, Abdel-Rahman SM, et al. Pediatr Infect Dis J 2008;27:330-334), usato in un solo compartimento perché il volume centrale non è pubblicato: l'emivita risulta più corta di quella dello studio e la valle può essere sottostimata. Variabilità del volume assunta (CV 25%).",
+   "Errore residuo assunto (0,12 su scala logaritmica, circa 12%): gli studi pediatrici usati per il modello non lo pubblicano.",
    "Altezza mancante: non si può indicizzare per superficie corporea l'eGFR fisiologico atteso per l'età (Rhodin 2009 lo standardizza per 70 kg di peso), quindi la correzione per la funzione renale non è stata applicata. Inserire l'altezza per ottenerla."
   ],
   "prior": {
