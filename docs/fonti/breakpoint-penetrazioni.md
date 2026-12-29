@@ -15,9 +15,13 @@ tabella: **fonte letta** quando il testo della pubblicazione è stato letto e il
 ricalcolato; **coerenza e pertinenza** quando sono stati verificati solo la coerenza interna
 della voce (typ dentro min-max, base del rapporto, presenza dei riferimenti) e l'esistenza e la
 pertinenza della citazione; **estrapolazione dichiarata** per le voci che la scheda stessa
-marca come estrapolate da classe o da animale. Su 210 voci, la fonte è stata letta per esteso
+marca come estrapolate da classe o da animale. Su 231 voci, la fonte è stata letta per esteso
 solo per quelle marcate nella tabella: per le altre il controllo si è fermato a coerenza interna
-e pertinenza della citazione, e questo è il limite principale di questa verifica.
+e pertinenza della citazione, e questo è il limite principale di questa verifica. Le 21 voci di
+cefazolina, ceftriaxone e oxacillina nascono invece tutte dalla lettura della fonte: 12 portano un
+Kp ricavato dalle concentrazioni pubblicate e ricalcolato in
+[verifica/penetrazioni](../../verifica/penetrazioni/controlli_penetrazioni.py), 9 dichiarano
+l'assenza del dato dopo aver cercato la fonte.
 
 Tutti i 361 riferimenti citati sono stati risolti su PubMed o Europe PMC: 339 portano un DOI,
 20 dei 22 senza DOI sono stati trovati per citazione. I due non trovati sono discussi in fondo.
@@ -186,10 +190,21 @@ usarli al posto dei breakpoint clinici di specie quando questi mancano.
 
 ## Penetrazioni tissutali
 
-Kp armonizzato = C(sede, totale) / C(plasma, totale). Dove la fonte dà concentrazioni libere su
-entrambi i lati, il rapporto viene moltiplicato per la frazione libera, e la conversione è scritta
-nel campo `conv` della voce. La colonna qualità è quella della scheda. Dove la riga non dice
-altro, il controllo si è fermato a coerenza interna e pertinenza della citazione.
+Il dataset usa due basi, dichiarate nella colonna *Base* e nel campo `basis` di ogni voce.
+
+**totale/totale**, C(sede, totale) / C(plasma, totale), per le molecole la cui regola nel referto
+non porta una frazione libera: il rapporto al sito è allora C(plasma, totale) × Kp, confrontato con
+la MIC sul farmaco totale. Dove la fonte dà concentrazioni libere su entrambi i lati, il rapporto
+viene moltiplicato per la frazione libera, e la conversione è scritta nel campo `conv`.
+
+**libero/libero**, C(sede, libera) / C(plasma, libera), per le molecole la cui regola porta una
+frazione libera, cioè cefazolina, ceftriaxone e oxacillina. Il referto calcola il rapporto al sito
+come C(plasma, totale) × Kp × fu, che è C(plasma, libera) × Kp: con un Kp libero/libero il conto dà
+la concentrazione libera al sito senza contare il legame proteico due volte. Per queste tre
+molecole il legame è alto e saturabile, e fra le due basi corre un fattore 3-13.
+
+La colonna qualità è quella della scheda. Dove la riga non dice altro, il controllo si è fermato a
+coerenza interna e pertinenza della citazione.
 
 ### Amikacin (fu 0,95)
 
@@ -238,6 +253,18 @@ altro, il controllo si è fermato a coerenza interna e pertinenza della citazion
 | Addome / peritoneo | misurato | 0,2 / 0,4 / 0,7 | total | — | Microdialysis Study of Aztreonam-Avibactam Distribution in Peritoneal Fluid and Muscle of Rats With or Without Experi… | coerenza e pertinenza |
 | Occhio (umor acqueo / vitreo) | animale | 0,03 / 0,1 / 0,15 | total | — | Pharmacokinetics of Aztreonam in Rabbit Eyes. Barza M, McCue M. Antimicrobial Agents and Chemotherapy. 1983;24(4):468… | estrapolazione dichiarata |
 | Urine | indice urinario | 10 / 30 / 100 | urinary | — | Clinical Pharmacokinetics of Aztreonam. An Update. Mattie H. Clinical Pharmacokinetics. 1994;26(2):99-106. doi:10.216… | coerenza e pertinenza |
+
+### Cefazolin (fu 0,24)
+
+| Sede | Qualità | Kp min / typ / max | Base | Kp pediatrico | Riferimento principale | Esito |
+| --- | --- | --- | --- | --- | --- | --- |
+| SNC / liquor | misurato | 0,09 / 0,18 / 0,35 | libero/libero | — | Should We Reconsider Cefazolin for Treating Staphylococcal Meningitis? A Retrospective Analysis of Cefazolin and C… | fonte letta |
+| Polmone / ELF | nessun dato | — | — | — | — | nessun dato |
+| Osso | misurato | 0,18 / 0,25 / 0,5 | libero/libero | — | Antibiotic Penetration Into Bone and Joints: An Updated Review. Thabit AK, Fatani DF, Bamakhrama MS, et al. Intern… | fonte letta |
+| Cute / tessuti molli | misurato | 0,7 / 1 / 1,41 | libero/libero | — | Reduced Subcutaneous Tissue Distribution of Cefazolin in Morbidly Obese Versus Non-Obese Patients Determined Using… | fonte letta |
+| Addome / peritoneo | nessun dato | — | — | — | — | nessun dato |
+| Occhio (umor acqueo / vitreo) | estrapolato | — | — | — | Pharmacokinetics of the Penicillins in Man. Barza M, Weinstein L. Clinical Pharmacokinetics. 1976;1(4):297-308 | estrapolazione dichiarata |
+| Urine | indice urinario | 10 / 30 / 100 | urinary | — | Should We Reconsider Cefazolin for Treating Staphylococcal Meningitis? A Retrospective Analysis of Cefazolin and C… | fonte letta |
 
 ### Cefepime (fu 0,8)
 
@@ -322,6 +349,18 @@ altro, il controllo si è fermato a coerenza interna e pertinenza della citazion
 | Addome / peritoneo | misurato | 0,74 / 1,15 / 1,15 | total | — | Ceftolozane-Tazobactam Pharmacokinetics in the Abdominal Tissue of Patients Undergoing Lower Gastrointestinal Surgery… | fonte letta (Yoshimura 2023) |
 | Occhio (umor acqueo / vitreo) | nessun dato | — | — | — | — | nessun dato |
 | Urine | indice urinario | 10 / 30 / 100 | urinary | — | Pharmacokinetics and Safety of Single Intravenous Doses of Ceftolozane/Tazobactam in Children With Proven or Suspecte… | coerenza e pertinenza |
+
+### Ceftriaxone (fu 0,076)
+
+| Sede | Qualità | Kp min / typ / max | Base | Kp pediatrico | Riferimento principale | Esito |
+| --- | --- | --- | --- | --- | --- | --- |
+| SNC / liquor | misurato | 0,06 / 0,2 / 0,69 | libero/libero | 0,06 / 0,2 / 0,69 | Population Pharmacokinetic Modeling of Ceftriaxone in Cerebrospinal Fluid in Children: Should We Be Using Once- or… | fonte letta |
+| Polmone / ELF | estrapolato | — | — | — | In Vitro Activity of Human-Simulated Epithelial Lining Fluid Exposures of Ceftaroline, Ceftriaxone, and Vancomycin… | estrapolazione dichiarata |
+| Osso | misurato | 0,08 / 0,24 / 1,12 | libero/libero | — | Ceftriaxone Bone Penetration in Patients With Septic Non-Union of the Tibia. Garazzino S, Aprato A, Baietto L, et … | fonte letta |
+| Cute / tessuti molli | nessun dato | — | — | — | Concentrations in Plasma and Tissue Penetration of Ceftriaxone and Ornidazole During Liver Transplantation. Steib … | nessun dato |
+| Addome / peritoneo | misurato | 0,09 / 0,1 / 0,11 | libero/libero | — | Concentrations in Plasma and Tissue Penetration of Ceftriaxone and Ornidazole During Liver Transplantation. Steib … | fonte letta |
+| Occhio (umor acqueo / vitreo) | umano debole | 0,05 / 0,1 / 0,15 | libero/libero | — | Ceftriaxone. A New Cephalosporin With Aqueous Humor Levels Effective Against Enterobacteriaceae. Axelrod JL, Newto… | fonte letta |
+| Urine | indice urinario | 5 / 15 / 50 | urinary | — | High-Dose Ceftriaxone for Bacterial Meningitis and Optimization of Administration Scheme Based on Nomogram. Grégoi… | fonte letta |
 
 ### Ciprofloxacin (fu 0,7)
 
@@ -479,6 +518,18 @@ altro, il controllo si è fermato a coerenza interna e pertinenza della citazion
 | Occhio (umor acqueo / vitreo) | misurato | 0,05 / 0,1 / 0,15 | total | — | Penetration and Decay of Meropenem Into the Human Aqueous Humor and Vitreous. Schauersberger J, Amon M, Wedrich A, et… | coerenza e pertinenza |
 | Urine | indice urinario | 10 / 30 / 100 | urinary | — | Population PK/PD Modelling of Meropenem in Preterm Newborns Based on Therapeutic Drug Monitoring Data. Zyryanov S, Bo… | coerenza e pertinenza |
 
+### Oxacillin (fu 0,10)
+
+| Sede | Qualità | Kp min / typ / max | Base | Kp pediatrico | Riferimento principale | Esito |
+| --- | --- | --- | --- | --- | --- | --- |
+| SNC / liquor | estrapolato | 0,03 / 0,03 / 0,28 | libero/libero | — | The Passage of Cloxacillin Into Cerebrospinal Fluid in the Absence of Meningitis. Schievink HI, Mattie H, Thomeer … | estrapolazione dichiarata |
+| Polmone / ELF | nessun dato | — | — | — | — | nessun dato |
+| Osso | misurato | 0,18 / 0,21 / 0,21 | libero/libero | — | Antibiotic Penetration Into Bone and Joints: An Updated Review. Thabit AK, Fatani DF, Bamakhrama MS, et al. Intern… | fonte letta |
+| Cute / tessuti molli | nessun dato | — | — | — | Antibiotic Penetration Into Bone and Joints: An Updated Review. Thabit AK, Fatani DF, Bamakhrama MS, et al. Intern… | nessun dato |
+| Addome / peritoneo | nessun dato | — | — | — | — | nessun dato |
+| Occhio (umor acqueo / vitreo) | estrapolato | — | — | — | Pharmacokinetics of the Penicillins in Man. Barza M, Weinstein L. Clinical Pharmacokinetics. 1976;1(4):297-308 | estrapolazione dichiarata |
+| Urine | indice urinario | 5 / 15 / 50 | urinary | — | Pharmacokinetics of the Penicillins in Man. Barza M, Weinstein L. Clinical Pharmacokinetics. 1976;1(4):297-308 | fonte letta |
+
 ### Piperacillin + tazobactam (fu 0,7)
 
 | Sede | Qualità | Kp min / typ / max | Base | Kp pediatrico | Riferimento principale | Esito |
@@ -551,12 +602,13 @@ altro, il controllo si è fermato a coerenza interna e pertinenza della citazion
 | Occhio (umor acqueo / vitreo) | misurato | 0,4 / 0,5 / 0,7 | total | — | Voriconazole Concentration in Human Aqueous Humor and Plasma During Topical or Combined Topical and Systemic Administ… | coerenza e pertinenza |
 | Urine | indice urinario | 0,5 / 1,5 / 5 | urinary | — | Pharmacokinetic/Pharmacodynamic Profile of Voriconazole. Theuretzbacher U, Ihle F, Derendorf H. Clinical Pharmacokine… | coerenza e pertinenza |
 
-Totale: 210 voci.
+Totale: 231 voci.
 
 ### Scelte e aggiustamenti
 
-1. **Base dei rapporti.** I Kp sono totale/totale, tranne gli indici urinari e la ciprofloxacina nel
-   polmone (vedi sotto). Le voci la cui fonte misura concentrazioni
+1. **Base dei rapporti.** I Kp sono totale/totale, tranne gli indici urinari, la ciprofloxacina nel
+   polmone (vedi sotto) e le tre molecole a legame saturabile, che sono libero/libero. Le voci la
+   cui fonte misura concentrazioni
    libere sono convertite con la frazione libera: ceftolozano polmone (ELF/plasma libero
    0,50-0,62 × fu 0,82) e cute (ISF libero 0,75-0,92 × fu 0,82), linezolid cute (ISF libero
    1,3-1,4 × fu 0,69), piperacillina-tazobactam nel bambino (Wang 2026: liquor 0,02 e
@@ -572,6 +624,20 @@ Totale: 210 voci.
    0,18-0,23).
 4. **Urine.** Il valore è un indice urinario (concentrazione urinaria su plasmatica), non un
    rapporto tissutale.
+5. **Cefazolina e oxacillina, liquor.** Il valore tipico è quello a barriera integra: cefazolina
+   0,18 dal rapporto senza meningite e con meningite di Le Turnier 2020, oxacillina 0,03 dal 3%
+   del libero plasmatico che Schievink 1993 misura a meningi non infiammate. Nella meningite
+   stafilococcica l'oxacillina salirebbe a 0,18. Il referto decide sul rapporto più basso fra
+   plasma e sito, quindi il valore basso spinge ad aumentare la dose: è la direzione prudente
+   nella meningite, dove la cloxacillina è stata sospesa per fallimento in 2 pazienti su 9.
+6. **Oxacillina, liquor e target.** Le due fonti liquorali misurano cloxacillina, non oxacillina:
+   è un'analogia di classe dichiarata, la stessa che il referto usa già per il target di
+   Guilhaumou 2019.
+7. **Rapporti su omogenato di tessuto.** Osso di cefazolina, ceftriaxone e oxacillina e grasso
+   epiploico del ceftriaxone sono rapporti fra concentrazione nell'omogenato e plasma totale, usati
+   come libero/libero senza conversione. L'omogenato comprende il liquido interstiziale, quindi
+   questa scelta sottostima il farmaco libero al sito: lo scarto va nella direzione prudente ed è
+   scritto nel campo `conv` di ogni voce.
 
 ### Punti aperti e valori assunti
 
@@ -583,6 +649,24 @@ Totale: 210 voci.
 - **Pacifici**, *Clin Res Stud* 2023: unico riferimento non trovato in nessuna banca dati, la
   rivista non è indicizzata. La voce che lo cita è comunque una estrapolazione di classe
   dichiarata, quindi il riferimento non regge un valore misurato.
+- **Ceftriaxone, occhio**: 0,05 / 0,10 / 0,15 nasce dall'umor acqueo misurato (0,93 mg/L a 2 h
+  dopo 1 g, Axelrod 1985) diviso per una concentrazione sierica libera assunta di 8-10 mg/L, perché
+  lo studio non dà la sierica appaiata. È l'unica delle 21 voci nuove con un valore in parte
+  assunto, ed è marcata *umano debole*.
+- **Ceftriaxone, polmone**: nessun rapporto ELF/plasma è pubblicato nell'uomo. Le simulazioni
+  dell'esposizione polmonare assumono la penetrazione completa del farmaco libero come caso
+  migliore (MacVane 2014, *AAC* 58(12):7520-6). La voce dichiara l'assenza del dato e nella
+  polmonite il referto decide sul rapporto plasmatico.
+- **Ceftriaxone, cute**: nessuno studio di microdialisi o di bolla cutanea. Finazzi 2022
+  (*Antibiotics* 11(9):1164) attribuisce al ceftriaxone un rapporto muscolo/plasma libero di
+  0,23-0,24 citando Connors 1990, che misura cefazolina e cefuroxima: il valore non è usato.
+- **Frazione libera del ceftriaxone**: a plasma totale 63,55 mg/L l'equazione di legame del
+  referto dà 0,064, mentre Grégoire 2019 misura 0,076 sugli stessi pazienti adulti. Scarto del
+  16%, nella direzione prudente.
+- **Cefiderocol**: è l'unica molecola già nel dataset la cui regola porta una frazione libera
+  abbastanza bassa (0,42) da far divergere le due basi oltre il fattore 2. Le altre con un `fu`
+  (meropenem-vaborbactam 0,98, ceftazidima-avibactam 0,90, ceftobiprolo 0,84, ceftolozano 0,80,
+  fosfomicina 1,0) stanno entro il 25%. Le sue voci restano su base totale.
 - Le 197 voci non lette sulla fonte restano da verificare una per una se serve una garanzia più
   forte della coerenza interna.
 
