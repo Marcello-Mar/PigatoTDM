@@ -903,3 +903,39 @@ def test_dose_oltre_il_tetto_resta_possibile_e_tracciata():
     assert "Dose scelta oltre il tetto: 300 mg/die contro 195 mg/die" in testo
     assert "decisa da chi compila il referto" in testo
     assert any("oltre il tetto" in w.value for w in at.warning)
+
+
+def _percorso_ceftriaxone(paziente, dose_die, cmin, mic=0.5, albumina=None):
+    """Percorso minimo del ceftriaxone fino al referto."""
+    from streamlit.testing.v1 import AppTest
+    at = AppTest.from_function(_harness, args=('ceftriaxone', [('20/11/2026', cmin), ('23/11/2026', cmin)],
+                                               str(RADICE)), default_timeout=60)
+    at.run()
+    at.sidebar.text_input[0].input("TEST01")
+    at.run()
+    [x for x in at.sidebar.selectbox if x.label == "Sesso biologico"][0].set_value("Maschio")
+    at.run()
+    for k, v in paziente.items():
+        assert _imposta(at, k, v), k
+    if albumina is not None:
+        assert _imposta(at, "Albumina (g/dL, facoltativa)", albumina)
+    assert _imposta(at, "Dose giornaliera (mg/die)", dose_die)
+    _imposta(at, "MIC (mg/L)", mic)
+    assert not at.exception, [e.value for e in at.exception]
+    referti = [c.value for c in at.code]
+    assert referti, [i.value for i in at.info]
+    return at, referti[0]
+
+
+def test_tetto_del_ceftriaxone_nel_referto_di_consulenza():
+    """26 kg: il tetto è 100 mg/kg/die, cioè 2600 mg/die."""
+    at, testo = _percorso_ceftriaxone(BAMBINO, 2000.0, 5.0)
+    assert "- Tetto di dose: 2600 mg/die" in testo
+
+
+def test_tetto_del_ceftriaxone_limita_l_aumento():
+    """Valle libera sotto 2 × MIC: +50% porterebbe a 3000 mg/die, il tetto è 2600."""
+    at, testo = _percorso_ceftriaxone(BAMBINO, 2000.0, 1.0)
+    assert "Proposta limitata dal tetto di dose" in testo and "3000 mg/die" in testo
+    nd = [w for w in at.number_input if w.label.startswith("Nuova dose giornaliera")][0]
+    assert nd.value == 2500.0        # arrotondata per difetto, per non superare il tetto

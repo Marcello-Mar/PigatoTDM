@@ -29,6 +29,9 @@ I valori stanno in `TETTI` e `TETTI_FIBROSI` in `pigato_bayes/models.py`.
 | Amikacina | < 18 anni | 30 mg/kg/dose, max 1,5 g/die | schede PIGATO (Viscoli 1991, EORTC 1993); Kinderformularium |
 | | adulto | 15 mg/kg/dose, max 1,5 g/die | Farmacotherapeutisch Kompas |
 | | fibrosi cistica, < 18 anni | 40 mg/kg/dose | schede PIGATO |
+| Ceftriaxone | neonato (< 28 giorni) | 50 mg/kg/die | schede PIGATO |
+| | 28 giorni – 17 anni | 100 mg/kg/die, max 4 g/die | schede PIGATO: 100 mg/kg ogni 24 h, fino a 4 g/die in meningite ed endocardite |
+| | adulto | 4 g/die | schede PIGATO: 2 g ogni 24 h, 2–4 g/die in meningite ed endocardite |
 | Dalbavancina | < 6 anni | 22,5 mg/kg, max 1500 mg | Red Book 2024-2027, Tabella 4.3 |
 | | 6 – 17 anni | 18 mg/kg, max 1500 mg | Red Book 2024-2027, Tabella 4.3 |
 | | adulto | 1500 mg | SmPC Xydalba; Farmacotherapeutisch Kompas |

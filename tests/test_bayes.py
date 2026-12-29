@@ -1,5 +1,5 @@
 """
-Modulo TDM bayesiana: percorso completo per i 6 farmaci e casi limite.
+Modulo TDM bayesiana: percorso completo per i 7 farmaci e casi limite.
 Eseguire con:  python -m pytest tests -q
 """
 
@@ -31,7 +31,7 @@ def _harness(radice, farmaco, modello, gg, peso, altezza, crea, mic, dosi, livel
         eta = gg / 365.25
         eg = renal.egfr_scelta(eta, 'Maschio', peso, altezza, crea, eg_sett)
         bp._calcola(farmaco, 'TEST', 'Maschio', gg, eta, peso, altezza, crea, eg_sett, eg, mic, crrt, 0.85, 2.0,
-                    dialisi, modello, storia, liv, -1, fibrosi)
+                    dialisi, modello, storia, liv, -1, None, fibrosi)
     R = st.session_state.get('b_risultati')
     if R:
         bp._mostra_risultati(R, sto)
@@ -66,6 +66,13 @@ CASI = {
                              [(0, 400, 1.0), (12, 400, 1.0)], [(13.5, 4.5), (23.5, 1.4)], "Nessuna", False, None),
     'cipro_rajagopalan': ('Ciprofloxacina', models.CIPRO_MODELLI[1], 4 * 365, 16.0, 102.0, 0.3, 0.5,
                           [(0, 160, 1.0), (8, 160, 1.0)], [(9.5, 2.5)], "Nessuna", False, None),
+    'cef_bambino_critico': ('Ceftriaxone', None, int(2.53 * 365.25), 14.0, 93.0, 0.40, 0.5,
+                            [(0, 1400, 0.5), (24, 1400, 0.5), (48, 1400, 0.5)], [(49, 210.0), (71.5, 35.0)],
+                            "Nessuna", False, None),
+    'cef_adolescente': ('Ceftriaxone', None, 15 * 365, 50.0, 165.0, 0.8, 1.0,
+                        [(0, 2000, 0.5), (24, 2000, 0.5)], [(47.5, 28.0)], "Nessuna", False, None),
+    'cef_lattante': ('Ceftriaxone', None, 120, 5.5, 60.0, 0.25, 0.5,
+                     [(0, 550, 0.5), (24, 550, 0.5)], [(47.5, 25.0)], "Nessuna", False, None),
 }
 for i, m in enumerate(models.DALBA_MODELLI):
     CASI[f'dalba_{i}'] = ('Dalbavancina', m, 10 * 365, 30.0, 138.0, 0.45, 0.25,
@@ -297,3 +304,14 @@ def test_tetto_per_eta_e_intervallo():
     assert models.tetto_dose('Ciprofloxacina', 40 * 365, 70.0, 24.0)[0] == pytest.approx(400.0)
     assert models.tetto_dose('Amikacina', 8 * 365, 80.0, 24.0)[0] == pytest.approx(1500.0)      # 1,5 g al giorno
     assert models.tetto_dose('Vancomicina', 8 * 365, 25.0) == (None, "")
+
+
+def test_tetto_del_ceftriaxone():
+    """Ceftriaxone: 50 mg/kg nel neonato, 100 mg/kg nel bambino con il limite di 4 g al giorno."""
+    assert models.tetto_dose('Ceftriaxone', 10, 3.2, 24.0)[0] == pytest.approx(160.0)
+    assert models.tetto_dose('Ceftriaxone', 8 * 365, 25.0, 24.0)[0] == pytest.approx(2500.0)
+    # 100 mg/kg su 50 kg sarebbero 5 g: vince il limite assoluto
+    assert models.tetto_dose('Ceftriaxone', 15 * 365, 50.0, 24.0)[0] == pytest.approx(4000.0)
+    # a q12h il limite per 24 h si divide fra le due somministrazioni
+    assert models.tetto_dose('Ceftriaxone', 8 * 365, 25.0, 12.0)[0] == pytest.approx(1250.0)
+    assert models.tetto_dose('ceftriaxone', 8 * 365, 25.0, 24.0)[0] == pytest.approx(2500.0)

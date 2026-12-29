@@ -13,7 +13,7 @@ documenti collegati.
 | Breakpoint | EUCAST v16.1, foglio xlsx ufficiale | [breakpoint-penetrazioni.md](fonti/breakpoint-penetrazioni.md) |
 | Penetrazione nei tessuti | 231 voci con i riferimenti nella scheda; 34 lette sulla fonte per esteso, fra cui tutte e 21 quelle di cefazolina, ceftriaxone e oxacillina | [breakpoint-penetrazioni.md](fonti/breakpoint-penetrazioni.md) |
 | Dose massima proponibile nella stima bayesiana e nel referto di consulenza | le dosi più alte delle schede PIGATO, per farmaco ed età | [tetti-di-dose.md](fonti/tetti-di-dose.md) |
-| Verifica del calcolo | mapbayr e mrgsolve in R, 84 casi | [verifica/LEGGIMI.md](../verifica/LEGGIMI.md) |
+| Verifica del calcolo | mapbayr e mrgsolve in R, 100 casi | [verifica/LEGGIMI.md](../verifica/LEGGIMI.md) |
 
 Le librerie di modelli (per esempio nlmixr2lib) valgono come controllo incrociato, mai come fonte.
 
@@ -25,6 +25,9 @@ Le librerie di modelli (per esempio nlmixr2lib) valgono come controllo incrociat
 | Daptomicina, adulto (Soraluce): 0,123 dell'errore residuo letto come varianza | lo indicano i grafici dell'articolo |
 | Daptomicina sotto i 18 anni: correzione renale continua di Dvorchik, rapportata all'eGFR atteso per l'età (Rhodin) | nessun popPK pediatrico ha una covariata renale, e nel lattante un filtrato basso è fisiologico |
 | Ciprofloxacina, Hirt: eGFR con la formula di Schwartz del 1976 | è la scala su cui il modello è costruito |
+| Ceftriaxone, Hartman: eGFR con l'equazione di Schwartz 2012 sulla sola creatinina | è la scala su cui il modello è costruito |
+| Ceftriaxone, Hartman: IIV ed errore residuo della Tabella 2 letti come varianze | con 0,135 e 0,427 come SD la matrice a blocco CL–V1 non sarebbe definita positiva, e la PTA pubblicata non si riprodurrebbe |
+| Ceftriaxone: la libera viene dall'equazione di legame dell'app (Tang 2026), non da quella interna al modello di Hartman | Tang è validata su 176 coppie totale/libera pediatriche, Hartman stima Bmax e Kd su 43 sole valli e la dichiara imprecisa; il legame non entra nella stima, tutta sulla totale |
 | Nuovi beta-lattamici: rapporto Css/MIC sulla frazione libera | così è definito il target nella fonte |
 | Vancomicina: AUC24 400–600 a qualunque MIC | nessun dato sostiene una dose più bassa con MIC sotto 1 mg/L |
 | Dalbavancina: soglia unica 16,53 mg/L in forecast e referto | fAUC24/MIC 111,1 alla MIC 0,25 mg/L, breakpoint EUCAST |

@@ -4740,6 +4740,1508 @@
    "t_val": null
   },
   {
+   "id": "F01",
+   "descr": "Paziente tipo di Hartman, 2,5 anni 14 kg, eGFR 85,22, 100 mg/kg/die, picco + valle",
+   "chiamata": {
+    "funzione": "prior_ceftriaxone",
+    "args": {
+     "sesso": "Maschio",
+     "gg": 924,
+     "peso": 14.0,
+     "altezza": null,
+     "crea": null,
+     "crrt": false,
+     "Sc": 0.2,
+     "Qef": 2.0,
+     "egfr": 85.22
+    }
+   },
+   "prior_atteso": {
+    "CL": 0.708,
+    "V1": 2.8,
+    "Q": 1.77,
+    "V2": 2.9
+   },
+   "omega": {
+    "CL": 0.3674234614174767,
+    "V1": 0.6534523701081816,
+    "Q": 0.0,
+    "V2": 0.0
+   },
+   "storia": [
+    {
+     "ore": 0.0,
+     "dose": 1400,
+     "tinf": 0.5
+    },
+    {
+     "ore": 24.0,
+     "dose": 1400,
+     "tinf": 0.5
+    },
+    {
+     "ore": 48.0,
+     "dose": 1400,
+     "tinf": 0.5
+    }
+   ],
+   "livelli": [
+    {
+     "ore": 49.0,
+     "conc": 210.0
+    },
+    {
+     "ore": 71.5,
+     "conc": 35.0
+    }
+   ],
+   "limiti_attivi_pigato": [],
+   "finestra": {
+    "start": 48.0,
+    "len": 24.0,
+    "fattore": 1.0,
+    "dosi": [
+     {
+      "ore": 0.0,
+      "dose": 1400,
+      "tinf": 0.5
+     },
+     {
+      "ore": 24.0,
+      "dose": 1400,
+      "tinf": 0.5
+     },
+     {
+      "ore": 48.0,
+      "dose": 1400,
+      "tinf": 0.5
+     }
+    ]
+   },
+   "atteso_mapbayr": {
+    "par": {
+     "CL": 0.649676086360949,
+     "V1": 5.38726529266868,
+     "Q": 1.77,
+     "V2": 2.9
+    },
+    "AUC24": 2145.32775232741,
+    "Cmin": 30.2306992913572,
+    "t_sotto_soglia": null
+   },
+   "soglia": null,
+   "t_val": null
+  },
+  {
+   "id": "F02",
+   "descr": "Lattante 4 mesi 5,5 kg, eGFR 60, 100 mg/kg/die, una valle",
+   "chiamata": {
+    "funzione": "prior_ceftriaxone",
+    "args": {
+     "sesso": "Femmina",
+     "gg": 120,
+     "peso": 5.5,
+     "altezza": null,
+     "crea": null,
+     "crrt": false,
+     "Sc": 0.2,
+     "Qef": 2.0,
+     "egfr": 60
+    }
+   },
+   "prior_atteso": {
+    "CL": 0.3094183494024104,
+    "V1": 0.846795201249007,
+    "Q": 1.77,
+    "V2": 2.9
+   },
+   "omega": {
+    "CL": 0.3674234614174767,
+    "V1": 0.6534523701081816,
+    "Q": 0.0,
+    "V2": 0.0
+   },
+   "storia": [
+    {
+     "ore": 0.0,
+     "dose": 550,
+     "tinf": 0.5
+    },
+    {
+     "ore": 24.0,
+     "dose": 550,
+     "tinf": 0.5
+    },
+    {
+     "ore": 48.0,
+     "dose": 550,
+     "tinf": 0.5
+    }
+   ],
+   "livelli": [
+    {
+     "ore": 71.5,
+     "conc": 25.0
+    }
+   ],
+   "limiti_attivi_pigato": [],
+   "finestra": {
+    "start": 48.0,
+    "len": 24.0,
+    "fattore": 1.0,
+    "dosi": [
+     {
+      "ore": 0.0,
+      "dose": 550,
+      "tinf": 0.5
+     },
+     {
+      "ore": 24.0,
+      "dose": 550,
+      "tinf": 0.5
+     },
+     {
+      "ore": 48.0,
+      "dose": 550,
+      "tinf": 0.5
+     }
+    ]
+   },
+   "atteso_mapbayr": {
+    "par": {
+     "CL": 0.317763756868779,
+     "V1": 0.838595396380407,
+     "Q": 1.77,
+     "V2": 2.9
+    },
+    "AUC24": 1724.4235718313,
+    "Cmin": 22.3951662748109,
+    "t_sotto_soglia": null
+   },
+   "soglia": null,
+   "t_val": null
+  },
+  {
+   "id": "F03",
+   "descr": "Adolescente 15 anni 50 kg, eGFR 120, 2 g/die, una valle",
+   "chiamata": {
+    "funzione": "prior_ceftriaxone",
+    "args": {
+     "sesso": "Maschio",
+     "gg": 5479,
+     "peso": 50.0,
+     "altezza": null,
+     "crea": null,
+     "crrt": false,
+     "Sc": 0.2,
+     "Qef": 2.0,
+     "egfr": 120
+    }
+   },
+   "prior_atteso": {
+    "CL": 2.0225776948471004,
+    "V1": 14.282221074142027,
+    "Q": 1.77,
+    "V2": 2.9
+   },
+   "omega": {
+    "CL": 0.3674234614174767,
+    "V1": 0.6534523701081816,
+    "Q": 0.0,
+    "V2": 0.0
+   },
+   "storia": [
+    {
+     "ore": 0.0,
+     "dose": 2000,
+     "tinf": 0.5
+    },
+    {
+     "ore": 24.0,
+     "dose": 2000,
+     "tinf": 0.5
+    },
+    {
+     "ore": 48.0,
+     "dose": 2000,
+     "tinf": 0.5
+    }
+   ],
+   "livelli": [
+    {
+     "ore": 71.5,
+     "conc": 28.0
+    }
+   ],
+   "limiti_attivi_pigato": [],
+   "finestra": {
+    "start": 48.0,
+    "len": 24.0,
+    "fattore": 1.0,
+    "dosi": [
+     {
+      "ore": 0.0,
+      "dose": 2000,
+      "tinf": 0.5
+     },
+     {
+      "ore": 24.0,
+      "dose": 2000,
+      "tinf": 0.5
+     },
+     {
+      "ore": 48.0,
+      "dose": 2000,
+      "tinf": 0.5
+     }
+    ]
+   },
+   "atteso_mapbayr": {
+    "par": {
+     "CL": 1.48768902507414,
+     "V1": 21.0012014261008,
+     "Q": 1.77,
+     "V2": 2.9
+    },
+    "AUC24": 1328.20292410925,
+    "Cmin": 23.2547104502272,
+    "t_sotto_soglia": null
+   },
+   "soglia": null,
+   "t_val": null
+  },
+  {
+   "id": "F04",
+   "descr": "Insufficienza renale, eGFR 20, 6 anni 20 kg, valle alta",
+   "chiamata": {
+    "funzione": "prior_ceftriaxone",
+    "args": {
+     "sesso": "Femmina",
+     "gg": 2191,
+     "peso": 20.0,
+     "altezza": null,
+     "crea": null,
+     "crrt": false,
+     "Sc": 0.2,
+     "Qef": 2.0,
+     "egfr": 20
+    }
+   },
+   "prior_atteso": {
+    "CL": 0.39070452285686624,
+    "V1": 4.420104531288472,
+    "Q": 1.77,
+    "V2": 2.9
+   },
+   "omega": {
+    "CL": 0.3674234614174767,
+    "V1": 0.6534523701081816,
+    "Q": 0.0,
+    "V2": 0.0
+   },
+   "storia": [
+    {
+     "ore": 0.0,
+     "dose": 2000,
+     "tinf": 0.5
+    },
+    {
+     "ore": 24.0,
+     "dose": 2000,
+     "tinf": 0.5
+    },
+    {
+     "ore": 48.0,
+     "dose": 2000,
+     "tinf": 0.5
+    }
+   ],
+   "livelli": [
+    {
+     "ore": 71.5,
+     "conc": 180.0
+    }
+   ],
+   "limiti_attivi_pigato": [],
+   "finestra": {
+    "start": 48.0,
+    "len": 24.0,
+    "fattore": 1.0,
+    "dosi": [
+     {
+      "ore": 0.0,
+      "dose": 2000,
+      "tinf": 0.5
+     },
+     {
+      "ore": 24.0,
+      "dose": 2000,
+      "tinf": 0.5
+     },
+     {
+      "ore": 48.0,
+      "dose": 2000,
+      "tinf": 0.5
+     }
+    ]
+   },
+   "atteso_mapbayr": {
+    "par": {
+     "CL": 0.302350265340938,
+     "V1": 5.02072747317425,
+     "Q": 1.77,
+     "V2": 2.9
+    },
+    "AUC24": 6170.10548124999,
+    "Cmin": 139.850974219703,
+    "t_sotto_soglia": null
+   },
+   "soglia": null,
+   "t_val": null
+  },
+  {
+   "id": "F05",
+   "descr": "Clearance renale aumentata, eGFR 180, 3 anni 15 kg (estrapolazione dichiarata)",
+   "chiamata": {
+    "funzione": "prior_ceftriaxone",
+    "args": {
+     "sesso": "Maschio",
+     "gg": 1096,
+     "peso": 15.0,
+     "altezza": null,
+     "crea": null,
+     "crrt": false,
+     "Sc": 0.2,
+     "Qef": 2.0,
+     "egfr": 180
+    }
+   },
+   "prior_atteso": {
+    "CL": 1.1398007229864064,
+    "V1": 3.058517412041046,
+    "Q": 1.77,
+    "V2": 2.9
+   },
+   "omega": {
+    "CL": 0.3674234614174767,
+    "V1": 0.6534523701081816,
+    "Q": 0.0,
+    "V2": 0.0
+   },
+   "storia": [
+    {
+     "ore": 0.0,
+     "dose": 1500,
+     "tinf": 0.5
+    },
+    {
+     "ore": 24.0,
+     "dose": 1500,
+     "tinf": 0.5
+    },
+    {
+     "ore": 48.0,
+     "dose": 1500,
+     "tinf": 0.5
+    },
+    {
+     "ore": 72.0,
+     "dose": 1500,
+     "tinf": 0.5
+    }
+   ],
+   "livelli": [
+    {
+     "ore": 95.5,
+     "conc": 12.0
+    }
+   ],
+   "limiti_attivi_pigato": [],
+   "finestra": {
+    "start": 72.0,
+    "len": 24.0,
+    "fattore": 1.0,
+    "dosi": [
+     {
+      "ore": 0.0,
+      "dose": 1500,
+      "tinf": 0.5
+     },
+     {
+      "ore": 24.0,
+      "dose": 1500,
+      "tinf": 0.5
+     },
+     {
+      "ore": 48.0,
+      "dose": 1500,
+      "tinf": 0.5
+     },
+     {
+      "ore": 72.0,
+      "dose": 1500,
+      "tinf": 0.5
+     }
+    ]
+   },
+   "atteso_mapbayr": {
+    "par": {
+     "CL": 0.918101123092589,
+     "V1": 3.91313962772736,
+     "Q": 1.77,
+     "V2": 2.9
+    },
+    "AUC24": 1633.7944169314,
+    "Cmin": 10.4038471822575,
+    "t_sotto_soglia": null
+   },
+   "soglia": null,
+   "t_val": null
+  },
+  {
+   "id": "F06",
+   "descr": "50 mg/kg × 2, 8 anni 26 kg, eGFR 100, picco + valle",
+   "chiamata": {
+    "funzione": "prior_ceftriaxone",
+    "args": {
+     "sesso": "Femmina",
+     "gg": 2922,
+     "peso": 26.0,
+     "altezza": null,
+     "crea": null,
+     "crrt": false,
+     "Sc": 0.2,
+     "Qef": 2.0,
+     "egfr": 100
+    }
+   },
+   "prior_atteso": {
+    "CL": 1.1751633463986928,
+    "V1": 6.184150227609431,
+    "Q": 1.77,
+    "V2": 2.9
+   },
+   "omega": {
+    "CL": 0.3674234614174767,
+    "V1": 0.6534523701081816,
+    "Q": 0.0,
+    "V2": 0.0
+   },
+   "storia": [
+    {
+     "ore": 0.0,
+     "dose": 1300,
+     "tinf": 0.5
+    },
+    {
+     "ore": 12.0,
+     "dose": 1300,
+     "tinf": 0.5
+    },
+    {
+     "ore": 24.0,
+     "dose": 1300,
+     "tinf": 0.5
+    },
+    {
+     "ore": 36.0,
+     "dose": 1300,
+     "tinf": 0.5
+    },
+    {
+     "ore": 48.0,
+     "dose": 1300,
+     "tinf": 0.5
+    },
+    {
+     "ore": 60.0,
+     "dose": 1300,
+     "tinf": 0.5
+    }
+   ],
+   "livelli": [
+    {
+     "ore": 61.0,
+     "conc": 190.0
+    },
+    {
+     "ore": 71.8,
+     "conc": 60.0
+    }
+   ],
+   "limiti_attivi_pigato": [],
+   "finestra": {
+    "start": 60.0,
+    "len": 24.0,
+    "fattore": 1.0,
+    "dosi": [
+     {
+      "ore": 0.0,
+      "dose": 1300,
+      "tinf": 0.5
+     },
+     {
+      "ore": 12.0,
+      "dose": 1300,
+      "tinf": 0.5
+     },
+     {
+      "ore": 24.0,
+      "dose": 1300,
+      "tinf": 0.5
+     },
+     {
+      "ore": 36.0,
+      "dose": 1300,
+      "tinf": 0.5
+     },
+     {
+      "ore": 48.0,
+      "dose": 1300,
+      "tinf": 0.5
+     },
+     {
+      "ore": 60.0,
+      "dose": 1300,
+      "tinf": 0.5
+     },
+     {
+      "ore": 72.0,
+      "dose": 1300,
+      "tinf": 0.5
+     }
+    ]
+   },
+   "atteso_mapbayr": {
+    "par": {
+     "CL": 1.04419582336953,
+     "V1": 7.60952455163135,
+     "Q": 1.77,
+     "V2": 2.9
+    },
+    "AUC24": 2488.19543431053,
+    "Cmin": 53.8574093669349,
+    "t_sotto_soglia": null
+   },
+   "soglia": null,
+   "t_val": null
+  },
+  {
+   "id": "F07",
+   "descr": "eGFR mancante: usato il riferimento 85,22 del modello",
+   "chiamata": {
+    "funzione": "prior_ceftriaxone",
+    "args": {
+     "sesso": "Maschio",
+     "gg": 1500,
+     "peso": 13.0,
+     "altezza": null,
+     "crea": null,
+     "crrt": false,
+     "Sc": 0.2,
+     "Qef": 2.0,
+     "egfr": null
+    }
+   },
+   "prior_atteso": {
+    "CL": 0.6737046110773561,
+    "V1": 2.5466052884461727,
+    "Q": 1.77,
+    "V2": 2.9
+   },
+   "omega": {
+    "CL": 0.3674234614174767,
+    "V1": 0.6534523701081816,
+    "Q": 0.0,
+    "V2": 0.0
+   },
+   "storia": [
+    {
+     "ore": 0.0,
+     "dose": 1300,
+     "tinf": 0.5
+    },
+    {
+     "ore": 24.0,
+     "dose": 1300,
+     "tinf": 0.5
+    },
+    {
+     "ore": 48.0,
+     "dose": 1300,
+     "tinf": 0.5
+    }
+   ],
+   "livelli": [
+    {
+     "ore": 71.5,
+     "conc": 40.0
+    }
+   ],
+   "limiti_attivi_pigato": [],
+   "finestra": {
+    "start": 48.0,
+    "len": 24.0,
+    "fattore": 1.0,
+    "dosi": [
+     {
+      "ore": 0.0,
+      "dose": 1300,
+      "tinf": 0.5
+     },
+     {
+      "ore": 24.0,
+      "dose": 1300,
+      "tinf": 0.5
+     },
+     {
+      "ore": 48.0,
+      "dose": 1300,
+      "tinf": 0.5
+     }
+    ]
+   },
+   "atteso_mapbayr": {
+    "par": {
+     "CL": 0.508109539391903,
+     "V1": 3.26239582229697,
+     "Q": 1.77,
+     "V2": 2.9
+    },
+    "AUC24": 2549.12774770137,
+    "Cmin": 34.0437795269204,
+    "t_sotto_soglia": null
+   },
+   "soglia": null,
+   "t_val": null
+  },
+  {
+   "id": "F08",
+   "descr": "CRRT (Sc 0,2 × Qef 2,0), 10 anni 32 kg, eGFR 15",
+   "chiamata": {
+    "funzione": "prior_ceftriaxone",
+    "args": {
+     "sesso": "Femmina",
+     "gg": 3652,
+     "peso": 32.0,
+     "altezza": null,
+     "crea": null,
+     "crrt": true,
+     "Sc": 0.2,
+     "Qef": 2.0,
+     "egfr": 15
+    }
+   },
+   "prior_atteso": {
+    "CL": 0.8537002865342804,
+    "V1": 8.066889683742277,
+    "Q": 1.77,
+    "V2": 2.9
+   },
+   "omega": {
+    "CL": 0.3674234614174767,
+    "V1": 0.6534523701081816,
+    "Q": 0.0,
+    "V2": 0.0
+   },
+   "storia": [
+    {
+     "ore": 0.0,
+     "dose": 2000,
+     "tinf": 0.5
+    },
+    {
+     "ore": 24.0,
+     "dose": 2000,
+     "tinf": 0.5
+    },
+    {
+     "ore": 48.0,
+     "dose": 2000,
+     "tinf": 0.5
+    }
+   ],
+   "livelli": [
+    {
+     "ore": 49.0,
+     "conc": 230.0
+    },
+    {
+     "ore": 71.5,
+     "conc": 90.0
+    }
+   ],
+   "limiti_attivi_pigato": [],
+   "finestra": {
+    "start": 48.0,
+    "len": 24.0,
+    "fattore": 1.0,
+    "dosi": [
+     {
+      "ore": 0.0,
+      "dose": 2000,
+      "tinf": 0.5
+     },
+     {
+      "ore": 24.0,
+      "dose": 2000,
+      "tinf": 0.5
+     },
+     {
+      "ore": 48.0,
+      "dose": 2000,
+      "tinf": 0.5
+     }
+    ]
+   },
+   "atteso_mapbayr": {
+    "par": {
+     "CL": 0.600410560236965,
+     "V1": 11.3515806843862,
+     "Q": 1.77,
+     "V2": 2.9
+    },
+    "AUC24": 3164.23141757088,
+    "Cmin": 69.5507065358635,
+    "t_sotto_soglia": null
+   },
+   "soglia": null,
+   "t_val": null
+  },
+  {
+   "id": "F09",
+   "descr": "eGFR da altezza e creatinina (Schwartz 2012), 2,5 anni 14 kg 93 cm crea 0,40",
+   "chiamata": {
+    "funzione": "prior_ceftriaxone",
+    "args": {
+     "sesso": "Maschio",
+     "gg": 924,
+     "peso": 14.0,
+     "altezza": 93.0,
+     "crea": 0.4,
+     "crrt": false,
+     "Sc": 0.2,
+     "Qef": 2.0,
+     "egfr": null
+    }
+   },
+   "prior_atteso": {
+    "CL": 0.6943288605726903,
+    "V1": 2.8,
+    "Q": 1.77,
+    "V2": 2.9
+   },
+   "omega": {
+    "CL": 0.3674234614174767,
+    "V1": 0.6534523701081816,
+    "Q": 0.0,
+    "V2": 0.0
+   },
+   "storia": [
+    {
+     "ore": 0.0,
+     "dose": 1400,
+     "tinf": 0.5
+    },
+    {
+     "ore": 24.0,
+     "dose": 1400,
+     "tinf": 0.5
+    },
+    {
+     "ore": 48.0,
+     "dose": 1400,
+     "tinf": 0.5
+    }
+   ],
+   "livelli": [
+    {
+     "ore": 49.0,
+     "conc": 205.0
+    },
+    {
+     "ore": 71.5,
+     "conc": 33.0
+    }
+   ],
+   "limiti_attivi_pigato": [],
+   "finestra": {
+    "start": 48.0,
+    "len": 24.0,
+    "fattore": 1.0,
+    "dosi": [
+     {
+      "ore": 0.0,
+      "dose": 1400,
+      "tinf": 0.5
+     },
+     {
+      "ore": 24.0,
+      "dose": 1400,
+      "tinf": 0.5
+     },
+     {
+      "ore": 48.0,
+      "dose": 1400,
+      "tinf": 0.5
+     }
+    ]
+   },
+   "atteso_mapbayr": {
+    "par": {
+     "CL": 0.666968038298844,
+     "V1": 5.40977581932535,
+     "Q": 1.77,
+     "V2": 2.9
+    },
+    "AUC24": 2090.79036861045,
+    "Cmin": 28.7238401933536,
+    "t_sotto_soglia": null
+   },
+   "soglia": null,
+   "t_val": null
+  },
+  {
+   "id": "F10",
+   "descr": "eGFR da altezza e creatinina, adolescente 16 anni 55 kg 168 cm crea 0,85",
+   "chiamata": {
+    "funzione": "prior_ceftriaxone",
+    "args": {
+     "sesso": "Femmina",
+     "gg": 5844,
+     "peso": 55.0,
+     "altezza": 168.0,
+     "crea": 0.85,
+     "crrt": false,
+     "Sc": 0.2,
+     "Qef": 2.0,
+     "egfr": null
+    }
+   },
+   "prior_atteso": {
+    "CL": 1.6131063527156413,
+    "V1": 16.135349921397655,
+    "Q": 1.77,
+    "V2": 2.9
+   },
+   "omega": {
+    "CL": 0.3674234614174767,
+    "V1": 0.6534523701081816,
+    "Q": 0.0,
+    "V2": 0.0
+   },
+   "storia": [
+    {
+     "ore": 0.0,
+     "dose": 2000,
+     "tinf": 0.5
+    },
+    {
+     "ore": 24.0,
+     "dose": 2000,
+     "tinf": 0.5
+    },
+    {
+     "ore": 48.0,
+     "dose": 2000,
+     "tinf": 0.5
+    }
+   ],
+   "livelli": [
+    {
+     "ore": 71.5,
+     "conc": 30.0
+    }
+   ],
+   "limiti_attivi_pigato": [],
+   "finestra": {
+    "start": 48.0,
+    "len": 24.0,
+    "fattore": 1.0,
+    "dosi": [
+     {
+      "ore": 0.0,
+      "dose": 2000,
+      "tinf": 0.5
+     },
+     {
+      "ore": 24.0,
+      "dose": 2000,
+      "tinf": 0.5
+     },
+     {
+      "ore": 48.0,
+      "dose": 2000,
+      "tinf": 0.5
+     }
+    ]
+   },
+   "atteso_mapbayr": {
+    "par": {
+     "CL": 1.37438337903423,
+     "V1": 19.6319841290157,
+     "Q": 1.77,
+     "V2": 2.9
+    },
+    "AUC24": 1436.05666185444,
+    "Cmin": 25.5367377392735,
+    "t_sotto_soglia": null
+   },
+   "soglia": null,
+   "t_val": null
+  },
+  {
+   "id": "F11",
+   "descr": "Regime irregolare, infusioni 0,5/1/0,5 h, tre livelli",
+   "chiamata": {
+    "funzione": "prior_ceftriaxone",
+    "args": {
+     "sesso": "Maschio",
+     "gg": 2000,
+     "peso": 18.0,
+     "altezza": null,
+     "crea": null,
+     "crrt": false,
+     "Sc": 0.2,
+     "Qef": 2.0,
+     "egfr": 95
+    }
+   },
+   "prior_atteso": {
+    "CL": 0.8918457469261267,
+    "V1": 3.862450727007634,
+    "Q": 1.77,
+    "V2": 2.9
+   },
+   "omega": {
+    "CL": 0.3674234614174767,
+    "V1": 0.6534523701081816,
+    "Q": 0.0,
+    "V2": 0.0
+   },
+   "storia": [
+    {
+     "ore": 0.0,
+     "dose": 1800,
+     "tinf": 0.5
+    },
+    {
+     "ore": 22.0,
+     "dose": 1800,
+     "tinf": 1.0
+    },
+    {
+     "ore": 47.0,
+     "dose": 900,
+     "tinf": 0.5
+    }
+   ],
+   "livelli": [
+    {
+     "ore": 23.0,
+     "conc": 45.0
+    },
+    {
+     "ore": 47.5,
+     "conc": 120.0
+    },
+    {
+     "ore": 70.0,
+     "conc": 18.0
+    }
+   ],
+   "limiti_attivi_pigato": [],
+   "finestra": {
+    "start": 47.0,
+    "len": 24.0,
+    "fattore": 1.0,
+    "dosi": [
+     {
+      "ore": 0.0,
+      "dose": 1800,
+      "tinf": 0.5
+     },
+     {
+      "ore": 22.0,
+      "dose": 1800,
+      "tinf": 1.0
+     },
+     {
+      "ore": 47.0,
+      "dose": 900,
+      "tinf": 0.5
+     },
+     {
+      "ore": 70.5,
+      "dose": 900,
+      "tinf": 0.5
+     }
+    ]
+   },
+   "atteso_mapbayr": {
+    "par": {
+     "CL": 0.982741793449036,
+     "V1": 10.1459656355419,
+     "Q": 1.77,
+     "V2": 2.9
+    },
+    "AUC24": 1073.47006079392,
+    "Cmin": 16.4823407626326,
+    "t_sotto_soglia": null
+   },
+   "soglia": null,
+   "t_val": null
+  },
+  {
+   "id": "F12",
+   "descr": "Campionamento ricco, sette livelli, 5 anni 18 kg",
+   "chiamata": {
+    "funzione": "prior_ceftriaxone",
+    "args": {
+     "sesso": "Femmina",
+     "gg": 1826,
+     "peso": 18.0,
+     "altezza": null,
+     "crea": null,
+     "crrt": false,
+     "Sc": 0.2,
+     "Qef": 2.0,
+     "egfr": 90
+    }
+   },
+   "prior_atteso": {
+    "CL": 0.8645460192662962,
+    "V1": 3.862450727007634,
+    "Q": 1.77,
+    "V2": 2.9
+   },
+   "omega": {
+    "CL": 0.3674234614174767,
+    "V1": 0.6534523701081816,
+    "Q": 0.0,
+    "V2": 0.0
+   },
+   "storia": [
+    {
+     "ore": 0.0,
+     "dose": 1800,
+     "tinf": 0.5
+    },
+    {
+     "ore": 24.0,
+     "dose": 1800,
+     "tinf": 0.5
+    }
+   ],
+   "livelli": [
+    {
+     "ore": 24.6,
+     "conc": 260.0
+    },
+    {
+     "ore": 25.5,
+     "conc": 200.0
+    },
+    {
+     "ore": 27.0,
+     "conc": 160.0
+    },
+    {
+     "ore": 30.0,
+     "conc": 120.0
+    },
+    {
+     "ore": 36.0,
+     "conc": 75.0
+    },
+    {
+     "ore": 42.0,
+     "conc": 50.0
+    },
+    {
+     "ore": 47.8,
+     "conc": 33.0
+    }
+   ],
+   "limiti_attivi_pigato": [],
+   "finestra": {
+    "start": 24.0,
+    "len": 24.0,
+    "fattore": 1.0,
+    "dosi": [
+     {
+      "ore": 0.0,
+      "dose": 1800,
+      "tinf": 0.5
+     },
+     {
+      "ore": 24.0,
+      "dose": 1800,
+      "tinf": 0.5
+     }
+    ]
+   },
+   "atteso_mapbayr": {
+    "par": {
+     "CL": 0.830389353396304,
+     "V1": 7.30442823566438,
+     "Q": 1.77,
+     "V2": 2.9
+    },
+    "AUC24": 2117.93404716704,
+    "Cmin": 25.3237908626308,
+    "t_sotto_soglia": null
+   },
+   "soglia": null,
+   "t_val": null
+  },
+  {
+   "id": "F13",
+   "descr": "Valle molto bassa (2 mg/L): la libera sta sotto 4 × MIC",
+   "chiamata": {
+    "funzione": "prior_ceftriaxone",
+    "args": {
+     "sesso": "Maschio",
+     "gg": 3000,
+     "peso": 24.0,
+     "altezza": null,
+     "crea": null,
+     "crrt": false,
+     "Sc": 0.2,
+     "Qef": 2.0,
+     "egfr": 150
+    }
+   },
+   "prior_atteso": {
+    "CL": 1.4062421140476962,
+    "V1": 5.581931916788374,
+    "Q": 1.77,
+    "V2": 2.9
+   },
+   "omega": {
+    "CL": 0.3674234614174767,
+    "V1": 0.6534523701081816,
+    "Q": 0.0,
+    "V2": 0.0
+   },
+   "storia": [
+    {
+     "ore": 0.0,
+     "dose": 1200,
+     "tinf": 0.5
+    },
+    {
+     "ore": 24.0,
+     "dose": 1200,
+     "tinf": 0.5
+    },
+    {
+     "ore": 48.0,
+     "dose": 1200,
+     "tinf": 0.5
+    }
+   ],
+   "livelli": [
+    {
+     "ore": 71.5,
+     "conc": 2.0
+    }
+   ],
+   "limiti_attivi_pigato": [],
+   "finestra": {
+    "start": 48.0,
+    "len": 24.0,
+    "fattore": 1.0,
+    "dosi": [
+     {
+      "ore": 0.0,
+      "dose": 1200,
+      "tinf": 0.5
+     },
+     {
+      "ore": 24.0,
+      "dose": 1200,
+      "tinf": 0.5
+     },
+     {
+      "ore": 48.0,
+      "dose": 1200,
+      "tinf": 0.5
+     }
+    ]
+   },
+   "atteso_mapbayr": {
+    "par": {
+     "CL": 1.56886999750987,
+     "V1": 4.8197622205864,
+     "Q": 1.77,
+     "V2": 2.9
+    },
+    "AUC24": 764.879664353154,
+    "Cmin": 1.7518469434028,
+    "t_sotto_soglia": null
+   },
+   "soglia": null,
+   "t_val": null
+  },
+  {
+   "id": "F14",
+   "descr": "Valle molto alta (262 mg/L, il massimo della coorte EXPAT Kids): sopra la soglia dei 100",
+   "chiamata": {
+    "funzione": "prior_ceftriaxone",
+    "args": {
+     "sesso": "Femmina",
+     "gg": 400,
+     "peso": 8.0,
+     "altezza": null,
+     "crea": null,
+     "crrt": false,
+     "Sc": 0.2,
+     "Qef": 2.0,
+     "egfr": 25
+    }
+   },
+   "prior_atteso": {
+    "CL": 0.2404096467901901,
+    "V1": 1.3679471817509692,
+    "Q": 1.77,
+    "V2": 2.9
+   },
+   "omega": {
+    "CL": 0.3674234614174767,
+    "V1": 0.6534523701081816,
+    "Q": 0.0,
+    "V2": 0.0
+   },
+   "storia": [
+    {
+     "ore": 0.0,
+     "dose": 800,
+     "tinf": 0.5
+    },
+    {
+     "ore": 24.0,
+     "dose": 800,
+     "tinf": 0.5
+    },
+    {
+     "ore": 48.0,
+     "dose": 800,
+     "tinf": 0.5
+    }
+   ],
+   "livelli": [
+    {
+     "ore": 71.5,
+     "conc": 262.0
+    }
+   ],
+   "limiti_attivi_pigato": [],
+   "finestra": {
+    "start": 48.0,
+    "len": 24.0,
+    "fattore": 1.0,
+    "dosi": [
+     {
+      "ore": 0.0,
+      "dose": 800,
+      "tinf": 0.5
+     },
+     {
+      "ore": 24.0,
+      "dose": 800,
+      "tinf": 0.5
+     },
+     {
+      "ore": 48.0,
+      "dose": 800,
+      "tinf": 0.5
+     }
+    ]
+   },
+   "atteso_mapbayr": {
+    "par": {
+     "CL": 0.102672806664685,
+     "V1": 1.3320131503374,
+     "Q": 1.77,
+     "V2": 2.9
+    },
+    "AUC24": 6398.65200085418,
+    "Cmin": 160.117445215824,
+    "t_sotto_soglia": null
+   },
+   "soglia": null,
+   "t_val": null
+  },
+  {
+   "id": "F15",
+   "descr": "Un solo livello, due dosi",
+   "chiamata": {
+    "funzione": "prior_ceftriaxone",
+    "args": {
+     "sesso": "Maschio",
+     "gg": 1200,
+     "peso": 11.0,
+     "altezza": null,
+     "crea": null,
+     "crrt": false,
+     "Sc": 0.2,
+     "Qef": 2.0,
+     "egfr": 88
+    }
+   },
+   "prior_atteso": {
+    "CL": 0.6135878193982333,
+    "V1": 2.0563488029736368,
+    "Q": 1.77,
+    "V2": 2.9
+   },
+   "omega": {
+    "CL": 0.3674234614174767,
+    "V1": 0.6534523701081816,
+    "Q": 0.0,
+    "V2": 0.0
+   },
+   "storia": [
+    {
+     "ore": 0.0,
+     "dose": 1100,
+     "tinf": 0.5
+    },
+    {
+     "ore": 24.0,
+     "dose": 1100,
+     "tinf": 0.5
+    }
+   ],
+   "livelli": [
+    {
+     "ore": 47.5,
+     "conc": 38.0
+    }
+   ],
+   "limiti_attivi_pigato": [],
+   "finestra": {
+    "start": 24.0,
+    "len": 24.0,
+    "fattore": 1.0,
+    "dosi": [
+     {
+      "ore": 0.0,
+      "dose": 1100,
+      "tinf": 0.5
+     },
+     {
+      "ore": 24.0,
+      "dose": 1100,
+      "tinf": 0.5
+     }
+    ]
+   },
+   "atteso_mapbayr": {
+    "par": {
+     "CL": 0.449893419637859,
+     "V1": 2.60002410152064,
+     "Q": 1.77,
+     "V2": 2.9
+    },
+    "AUC24": 2385.16208232533,
+    "Cmin": 28.2806178394471,
+    "t_sotto_soglia": null
+   },
+   "soglia": null,
+   "t_val": null
+  },
+  {
+   "id": "F16",
+   "descr": "Fuori popolazione: 20 anni 70 kg",
+   "chiamata": {
+    "funzione": "prior_ceftriaxone",
+    "args": {
+     "sesso": "Maschio",
+     "gg": 7305,
+     "peso": 70.0,
+     "altezza": null,
+     "crea": null,
+     "crrt": false,
+     "Sc": 0.2,
+     "Qef": 2.0,
+     "egfr": 100
+    }
+   },
+   "prior_atteso": {
+    "CL": 2.2818220940101024,
+    "V1": 21.970484634990513,
+    "Q": 1.77,
+    "V2": 2.9
+   },
+   "omega": {
+    "CL": 0.3674234614174767,
+    "V1": 0.6534523701081816,
+    "Q": 0.0,
+    "V2": 0.0
+   },
+   "storia": [
+    {
+     "ore": 0.0,
+     "dose": 2000,
+     "tinf": 0.5
+    },
+    {
+     "ore": 24.0,
+     "dose": 2000,
+     "tinf": 0.5
+    },
+    {
+     "ore": 48.0,
+     "dose": 2000,
+     "tinf": 0.5
+    }
+   ],
+   "livelli": [
+    {
+     "ore": 71.5,
+     "conc": 22.0
+    }
+   ],
+   "limiti_attivi_pigato": [],
+   "finestra": {
+    "start": 48.0,
+    "len": 24.0,
+    "fattore": 1.0,
+    "dosi": [
+     {
+      "ore": 0.0,
+      "dose": 2000,
+      "tinf": 0.5
+     },
+     {
+      "ore": 24.0,
+      "dose": 2000,
+      "tinf": 0.5
+     },
+     {
+      "ore": 48.0,
+      "dose": 2000,
+      "tinf": 0.5
+     }
+    ]
+   },
+   "atteso_mapbayr": {
+    "par": {
+     "CL": 1.8861908261492,
+     "V1": 28.0090497281015,
+     "Q": 1.77,
+     "V2": 2.9
+    },
+    "AUC24": 1046.58424940593,
+    "Cmin": 18.6275228003022,
+    "t_sotto_soglia": null
+   },
+   "soglia": null,
+   "t_val": null
+  },
+  {
    "id": "B01",
    "descr": "Mariani, 10 anni 30 kg, 18 mg/kg dose singola, livelli g7 e g14",
    "chiamata": {
