@@ -807,18 +807,31 @@ def test_ecoff_dove_eucast_non_da_il_breakpoint():
 def test_base_del_kp_scritta_in_chiaro():
     """Il referto dice se il Kp rapporta concentrazioni totali o quote libere."""
     pen = json.loads((RADICE / 'pigato_bayes/data/penetration.json').read_text())
-    kp, info = rp._penetrazione(pen['molecules']['Cefepime'], 'cns', 40.0, pen)
+    kp, info, base = rp._penetrazione(pen['molecules']['Cefepime'], 'cns', 40.0, pen)
     assert "base concentrazione totale nel sito su totale nel plasma" in info
     libero = {'sites': {'cns': {'kp': {'min': 0.1, 'typ': 0.2, 'max': 0.7, 'basis': 'free'}, 'q': 'measured'}}}
-    kp, info = rp._penetrazione(libero, 'cns', 6.0, pen)
-    assert kp == 0.2 and "base quota libera nel sito su quota libera nel plasma" in info
+    kp, info, base = rp._penetrazione(libero, 'cns', 6.0, pen)
+    assert kp == 0.2 and base == 'free' and "base quota libera nel sito su quota libera nel plasma" in info
 
 
 def test_voce_senza_kp_porta_comunque_il_suo_testo():
     """Dove il Kp manca, il referto dice perché manca invece della sola frase fissa."""
     pen = json.loads((RADICE / 'pigato_bayes/data/penetration.json').read_text())
-    kp, info = rp._penetrazione(pen['molecules']['Ciprofloxacin'], 'abdomen', 40.0, pen)
+    kp, info, base = rp._penetrazione(pen['molecules']['Ciprofloxacin'], 'abdomen', 40.0, pen)
     assert kp is None and "evidenza: nessun dato" in info
     assert "liquido peritoneale" in info
-    kp, info = rp._penetrazione({'sites': {}}, 'bone', 40.0, pen)
-    assert kp is None and info == "Nessun dato di penetrazione per questa sede."
+    kp, info, base = rp._penetrazione({'sites': {}}, 'bone', 40.0, pen)
+    assert kp is None and info == "Nessun dato di penetrazione per questa sede." and base is None
+
+
+def test_kp_libero_moltiplica_la_quota_libera():
+    """Con un Kp libero/libero la concentrazione al sito parte dalla libera, non dalla totale."""
+    v = rp._valuta('css', R['cefazolin'], {'conc': 60.0, 'tipo_livello': 'Css'}, 2.0, 0.18, 'cns',
+                   2000, None, 'staphylococcus_aureus', 'cefazolin', 6.0, 2.5 * 10, kp_libero=True)
+    assert v['sito_libero'] and abs(v['c_sito'] - v['c_libera'] * 0.18) < 1e-9
+    assert abs(v['r_sito'] - v['c_sito'] / 2.0) < 1e-9
+    tot = rp._valuta('css', R['cefazolin'], {'conc': 60.0, 'tipo_livello': 'Css'}, 2.0, 0.18, 'cns',
+                     2000, None, 'staphylococcus_aureus', 'cefazolin', 6.0, 2.5 * 10)
+    # il rapporto non cambia, perché (c x fu) x Kp = (c x Kp) x fu; cambia la concentrazione mostrata
+    assert abs(tot['r_sito'] - v['r_sito']) < 1e-9 and tot['c_sito'] > v['c_sito']
+    assert not tot.get('sito_libero')
