@@ -175,8 +175,13 @@ def arrotonda_dose(mg):
         return mg
     if mg >= 4000:
         passo = 500
-    elif mg >= 1000:
+    elif mg >= 2000:
         passo = 250
+    elif mg >= 1000:
+        # 29/12/2026, scelta di Marcello: con il passo di 250 mg una variazione del 25% proposta
+        # in questa fascia veniva applicata fra il 14% e il 33%; con 100 mg lo scarto resta entro
+        # il 5%, come nelle altre fasce.
+        passo = 100
     elif mg >= 200:
         passo = 25
     elif mg >= 50:

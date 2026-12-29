@@ -81,17 +81,18 @@ riferimento mapbayr cambia.
    passaggio; è una scelta dell'app, già dichiarata nel referto.
 7. **Clearance assoluta** = eGFR × BSA/1,73: identità algebrica, non una formula pubblicata.
 
-## Limiti misurati, non corretti
+## Limiti misurati
 
 - **AUC da due livelli**: la fase di infusione è un trapezio lineare, quindi l'AUC sottostima
   quella esatta (dose/CL) fino all'8,5% con infusioni fino a 2 h e fino al 14,3% con 3 h. Con
   valle bassa e infusione breve l'errore resta sotto il 2%. Non l'ho cambiata perché è il metodo
   di Sawchuk-Zaske come lo si usa in clinica; se si vuole, la forma esatta è
   dose/(CL·τ)·24 con CL ricavata dai due livelli.
-- **Arrotondamento della dose giornaliera**: fra 1000 e 2000 mg/die il passo di 250 mg porta a
-  uno scarto fino all'11% dalla variazione proposta (900 mg +25% diventa 1000, cioè +11%; 1500
-  mg -25% diventa 1000, cioè -33%). Nelle altre fasce lo scarto non supera il 6%. In attesa di
-  decisione da Marcello.
+- **Arrotondamento della dose giornaliera**: corretto il 29/12/2026 su scelta di Marcello. Fra
+  1000 e 2000 mg/die il passo era di 250 mg e una variazione del 25% veniva applicata fra il 14%
+  e il 33% (900 mg +25% diventava 1000, cioè +11%; 1500 mg -25% diventava 1000, cioè -33%). Con
+  il passo di 100 mg lo scarto resta entro il 5%. Un test percorre tutte le dosi da 200 a 20000
+  mg con variazioni di ±25% e ±50% e verifica che lo scarto non superi il 6%.
 
 ## Segnalazioni al thread dei modelli PK (non corrette qui)
 

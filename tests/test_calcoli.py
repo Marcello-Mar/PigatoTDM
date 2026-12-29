@@ -297,7 +297,13 @@ def test_auc_non_calcolata_se_il_picco_e_in_infusione():
 
 def test_arrotonda_dose():
     assert rules.arrotonda_dose(16100) == 16000
-    assert rules.arrotonda_dose(1130) == 1250
+    assert rules.arrotonda_dose(1130) == 1100
+    assert rules.arrotonda_dose(2250) == 2250
+    # una variazione proposta del 25% non deve discostarsi di più del 6% una volta arrotondata
+    for dose in range(200, 20001, 50):
+        for pct in (-50, -25, 25, 50):
+            nuova = rules.arrotonda_dose(dose * (1 + pct / 100))
+            assert abs(nuova / (dose * (1 + pct / 100)) - 1) < 0.06, (dose, pct, nuova)
     assert rules.arrotonda_dose(612) == 600
     assert rules.arrotonda_dose(73) == 75
 
