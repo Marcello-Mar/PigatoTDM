@@ -60,8 +60,9 @@ REGOLE = {
                              'specificità 60–82%), non un limite di sicurezza; le linee guida francesi '
                              'indicano 35 mg/L, su quattro soli casi.',
                  'assunto': 'quale soglia seguire in infusione continua: Hardi 2025 non la ricava dalla propria '
-                            'meta-analisi e in letteratura circolano 35, 36 e 63 mg/L. Il referto usa 63 '
-                            '(scelta del servizio).'},
+                            'meta-analisi e in letteratura circolano 35, 36 e 63 mg/L. Il referto usa 63, '
+                            'scelta del servizio del 29/12/2026, perché è l\'unico valore ricavato da dati di '
+                            'infusione continua.'},
     'ampicillin': {'tipo': 'css', 'analita': 'ampicillina', 'tox': None, 'tox_nd': True},
     'ampicillin-sulbactam': {'tipo': 'css', 'analita': 'ampicillina', 'tox': None, 'tox_nd': True},
     # ---------------- nuovi beta-lattamici ----------------
