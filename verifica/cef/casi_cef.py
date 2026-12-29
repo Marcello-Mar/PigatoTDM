@@ -67,8 +67,8 @@ caso('F13', 'Valle molto bassa (2 mg/L): la libera sta sotto 4 × MIC',
      'Maschio', 3000, 24.0, regime(3, 24, 1200), [{'ore': 71.5, 'conc': 2.0}], egfr=150)
 caso('F14', 'Valle molto alta (262 mg/L, il massimo della coorte EXPAT Kids): sopra la soglia dei 100',
      'Femmina', 400, 8.0, regime(3, 24, 800), [{'ore': 71.5, 'conc': 262.0}], egfr=25)
-caso('F15', 'Dose singola, un solo livello',
-     'Maschio', 1200, 11.0, regime(1, 24, 1100), [{'ore': 23.5, 'conc': 38.0}], egfr=88)
+caso('F15', 'Un solo livello, due dosi',
+     'Maschio', 1200, 11.0, regime(2, 24, 1100), [{'ore': 47.5, 'conc': 38.0}], egfr=88)
 caso('F16', 'Fuori popolazione: 20 anni 70 kg',
      'Maschio', 7305, 70.0, regime(3, 24, 2000), [{'ore': 71.5, 'conc': 22.0}], egfr=100)
 

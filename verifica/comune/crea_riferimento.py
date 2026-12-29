@@ -7,6 +7,7 @@ DAL = {m.split(' ')[0]: m for m in models.DALBA_MODELLI}
 casi = []
 for farm, js, cs in [('Daptomicina', 'dapto/casi_dapto.json', 'dapto/mapbayr_dapto.csv'),
                      ('Ciprofloxacina', 'cipro/casi_cipro.json', 'cipro/mapbayr_cipro.csv'),
+                     ('Ceftriaxone', 'cef/casi_cef.json', 'cef/mapbayr_cef.csv'),
                      ('Dalbavancina', 'dalba_amino/casi_dalba.json', 'dalba_amino/mapbayr_dalba.csv'),
                      ('Dalbavancina', 'dalba_amino/casi_dalba3.json', 'dalba_amino/mapbayr_dalba3.csv'),
                      ('Aminoglicoside', 'dalba_amino/casi_amino.json', 'dalba_amino/mapbayr_amino.csv')]:
@@ -21,6 +22,10 @@ for farm, js, cs in [('Daptomicina', 'dapto/casi_dapto.json', 'dapto/mapbayr_dap
             mod = CIP[nome.split(' ')[0].replace(',', '')]
             chiamata = dict(funzione='prior_cipro', args=dict(sesso=cv['sesso'], gg=cv['gg'], peso=cv['peso'], crea=cv['crea'],
                             crrt=cv['crrt'], Sc=cv['Sc'], Qef=cv['Qef'], altezza=cv['altezza'], egfr=cv['egfr'], modello=mod))
+        elif farm == 'Ceftriaxone':
+            chiamata = dict(funzione='prior_ceftriaxone', args=dict(sesso=cv['sesso'], gg=cv['gg'], peso=cv['peso'],
+                            altezza=cv['altezza'], crea=cv['crea'], crrt=cv['crrt'], Sc=cv['Sc'], Qef=cv['Qef'],
+                            egfr=cv.get('egfr')))
         elif farm == 'Dalbavancina':
             mod = DAL['Mariani' if nome.startswith('Modello Mariani') else nome.split(' ')[0]]
             chiamata = dict(funzione='prior_dalba', args=dict(peso=cv['peso'], modello=mod))

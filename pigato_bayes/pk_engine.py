@@ -127,8 +127,20 @@ def volume_stazionario(par):
 
 
 def metriche_finestra(par, storia, t_inizio, durata=24.0, t_inf=0.5, n=400):
-    """AUC (trapezi), Cmax, Cmin nella finestra [t_inizio, t_inizio+durata]."""
-    tg = np.linspace(t_inizio, t_inizio + durata, n)
+    """
+    AUC (trapezi), Cmax, Cmin nella finestra [t_inizio, t_inizio+durata].
+
+    Alla griglia regolare si aggiungono gli istanti in cui la curva ha un angolo: inizio e fine
+    di ogni infusione, e l'istante immediatamente precedente ogni dose, dove cade la valle. Senza,
+    una valle che cade fra due punti viene letta alta: in un regime con la dose successiva vicina
+    al bordo della finestra lo scarto arriva allo 0,3%.
+    """
+    t_fine = t_inizio + durata
+    tg = [np.linspace(t_inizio, t_fine, n)]
+    for s in storia:
+        ti = _tinf(s, t_inf)
+        tg.append(np.array([s['ore'] - 1e-9, s['ore'], s['ore'] + ti]))
+    tg = np.unique(np.clip(np.concatenate(tg), t_inizio, t_fine))
     cg = conc(par, storia, tg, t_inf)
     auc = float(np.sum((cg[1:] + cg[:-1]) / 2.0 * np.diff(tg)))
     return auc, float(cg.max()), float(cg.min())

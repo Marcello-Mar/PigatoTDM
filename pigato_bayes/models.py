@@ -824,6 +824,6 @@ VALORI ASSUNTI, PERCHÉ LA FONTE NON LI DÀ
   22,8%.
 
 CONTROLLO DEL CALCOLO
-- 84 casi confrontati con mapbayr 0.10.2 e mrgsolve 2.0.1 in R, e valori a priori ricalcolati in R
+- 100 casi confrontati con mapbayr 0.10.2 e mrgsolve 2.0.1 in R, e valori a priori ricalcolati in R
   dalle equazioni degli articoli. Script ed esiti nella cartella verifica/ del repository.
 """

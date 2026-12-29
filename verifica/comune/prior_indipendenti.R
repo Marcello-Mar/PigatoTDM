@@ -123,6 +123,23 @@ prior_cipro <- function(cv, modello) {
   list(par = par, om = om, sp = sp, sa = sa, tinf = 1)
 }
 
+# ---- ceftriaxone (Hartman 2021, Tabella 2): riferimenti 14 kg ed eGFR 85,22 mL/min/1,73 m2.
+# eGFR con l'equazione di Schwartz 2012 sulla sola creatinina, 42,3 * (altezza in m / creatinina)^0,79,
+# quella citata dagli autori. Q e V2 non sono scalati sul peso. IIV ed errore residuo della tabella
+# sono varianze: qui le SD su scala log.
+prior_cef <- function(cv) {
+  peso <- cv$peso
+  eg <- NA
+  if (!is.null(cv$altezza) && !is.null(cv$crea) && !is.na(cv$altezza) && !is.na(cv$crea))
+    eg <- 42.3 * ((cv$altezza / 100) / cv$crea)^0.79
+  if (is.na(eg)) eg <- nz(cv$egfr, 85.22)
+  fw <- peso / 14
+  par <- c(CL = 0.708 * fw^0.67 * (eg / 85.22)^0.575, V1 = 2.8 * fw^1.28, Q = 1.77, V2 = 2.9)
+  if (isTRUE(cv$crrt)) par[["CL"]] <- par[["CL"]] + cv$Sc * cv$Qef
+  list(par = par, om = sqrt(c(CL = 0.135, V1 = 0.427, Q = 0, V2 = 0)),
+       sp = sqrt(0.0596), sa = 0, tinf = 0.5)
+}
+
 # ---- dalbavancina (allometria a 70 kg: clearance esponente 0,75, volumi lineari)
 # Mariani: modello DALMATA_F6_S3_priorV3 (26/11/2026), a 3 compartimenti. "Mariani v1" è la versione a 2
 # compartimenti dei casi B*, che l'app non propone: serve a provare il motore a 2 compartimenti.
@@ -174,7 +191,8 @@ rel <- function(a, b) ifelse(b == 0 & a == 0, 0, 100 * (a - b) / b)
 ris <- list()
 for (cs in casi) {
   dapto <- grepl("^(Wei|Lim|Soraluce|Cohen-Wolkowiez)", cs$modello)
-  ind <- if (dapto) prior_dapto(cs$cov) else if (grepl("Mariani|^Cojutti|^Baiardi", cs$modello))
+  ind <- if (dapto) prior_dapto(cs$cov) else if (grepl("^Hartman", cs$modello)) prior_cef(cs$cov)
+    else if (grepl("Mariani|^Cojutti|^Baiardi", cs$modello))
     prior_dalba(cs$cov, cs$modello) else if (grepl("^(Llanos|Alhadab|Hennig)", cs$modello))
     prior_amino(cs$cov, cs$modello) else prior_cipro(cs$cov, cs$modello)
   pig_om <- nz(cs$omega_pubblicati, cs$omega)
