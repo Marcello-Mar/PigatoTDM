@@ -11,7 +11,7 @@ documenti collegati.
 | Target, fasce di aggiustamento, soglie, tempi di ricontrollo e avvertenze dei referti | Gatti 2022 e 2025, Gatti e Pea 2023, linee guida per singolo farmaco | [regole-referti.md](fonti/regole-referti.md) |
 | Funzione renale, massa magra, superficie corporea, AUC da due livelli | gli articoli originali di ogni formula | [formule-renali.md](fonti/formule-renali.md) |
 | Breakpoint | EUCAST v16.1, foglio xlsx ufficiale | [breakpoint-penetrazioni.md](fonti/breakpoint-penetrazioni.md) |
-| Penetrazione nei tessuti | 210 voci con i riferimenti nella scheda; 13 lette sulla fonte per esteso | [breakpoint-penetrazioni.md](fonti/breakpoint-penetrazioni.md) |
+| Penetrazione nei tessuti | 231 voci con i riferimenti nella scheda; 34 lette sulla fonte per esteso, fra cui tutte e 21 quelle di cefazolina, ceftriaxone e oxacillina | [breakpoint-penetrazioni.md](fonti/breakpoint-penetrazioni.md) |
 | Verifica del calcolo | mapbayr e mrgsolve in R, 84 casi | [verifica/LEGGIMI.md](../verifica/LEGGIMI.md) |
 
 Le librerie di modelli (per esempio nlmixr2lib) valgono come controllo incrociato, mai come fonte.
