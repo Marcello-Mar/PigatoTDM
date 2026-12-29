@@ -27,11 +27,49 @@ Verifica aggiornata al 29/12/2026. Codice in `pigato_bayes/rules.py` (REGOLE, FA
 | Ceftazidima, 78 mg/L | Vanneste 2024 | evidenza limitata, dichiarata nel referto; Gatti 2025 usa 104 |
 | Meropenem 64,2 e piperacillina 361 mg/L (Cmin) | Imani 2017, JAC 72:2891-2897 | soglie al 50% di rischio; la nefrotossicità del meropenem è più probabile oltre 44,45 |
 | Piperacillina in continua, 157,2 mg/L | Quinton 2017 | Css |
+| Cefazolina, ceftriaxone e oxacillina, fCmin o fCss ≥ 4 × MIC | Guilhaumou 2019, Crit Care 23:104 (SFPT/SFAR), tab. 2 | sulla frazione libera, calcolata dalla concentrazione totale |
+| Cefazolina e ceftriaxone, 100 mg/L sulla totale | Zeller 2009, AAC 53:883-887; Le Turnier 2019, JAC 74:1078-1085 | evidenza limitata, dichiarata nel referto |
 
 Le percentuali di aumento e riduzione vengono da Gatti 2022: Gatti e Pea 2023 pubblica solo target
 e soglie. Le fonti scrivono le soglie basse con "<" e le alte con ">", quindi il limite superiore di
 una fascia è escluso fino al target e incluso dal target in su: Css 8 × MIC e Cmin 30 di
 teicoplanina sono nel target.
+
+## Frazione libera calcolata dalla concentrazione totale
+
+Il laboratorio dosa la concentrazione totale. Cefazolina e ceftriaxone hanno un legame proteico alto
+e saturabile, quindi la quota libera cresce con la concentrazione totale e quando l'albumina scende:
+una percentuale fissa sbaglia in entrambe le direzioni. `rules.concentrazione_libera` risolve la
+legge di azione di massa a un sito di legame, con `Bmax` scalato sull'albumina del paziente;
+`rules.totale_per_libera` è l'inverso. L'albumina si inserisce in g/dL, come la refertano i
+laboratori, e il codice la converte in g/L, che è l'unità delle formule. Se manca, il referto usa
+l'albumina di riferimento del modello e lo dichiara.
+
+    C_libera = ½ · [ (C_tot − Bmax − Kd) + √( (C_tot − Bmax − Kd)² + 4·Kd·C_tot ) ]
+
+| Molecola | Parametri | Fonte |
+| --- | --- | --- |
+| Cefazolina | `Bmax = 210 × (albumina/39)^0,571` mg/L, `Kd = 53,7` mg/L | De Cock 2017, JAC 72:791-800, da 6 giorni a 15 anni; stessi parametri in Salvador 2021 e Rivaud 2025 |
+| Ceftriaxone | `Bmax = 285,8 × (albumina/45)` mg/L, `Kd = 15,5` mg/L | equazione *disease-adapted* di Tang 2026, Clin Pharmacol Ther 120:256-264 (517 µmol/L e Kaff 0,0357 L/µmol, convertiti con PM 552,9 g/mol) |
+| Oxacillina | frazione fissa 10% | nessun modello di legame è pubblicato; è il valore di letteratura di Neuville 2017 e Lee 2026 |
+
+Per la cefazolina non si usa De Cock 2014 (`Bmax = 136 × (albumina/34,5)`, `Kd = 46,5`), costruito
+sui soli neonati, perché il modello del 2017 copre tutta l'età pediatrica. Di Tang 2026 non si usa il
+modello di apprendimento automatico, più accurato (errore percentuale assoluto medio 28,9% contro
+43,1%), perché l'articolo non ne pubblica i coefficienti.
+
+La prova è su Le Turnier 2019, tabella 1: valle totale mediana 52,60 mg/L e libera 3,30 mg/L, mentre
+il modello con albumina normale dà 3,24 mg/L, scarto −1,8%. Nel sottogruppo con neurotossicità
+(totale 70,00, libera 13,32) il modello dà 4,60 mg/L, un terzo dell'osservato: quei pazienti hanno
+insufficienza renale e verosimilmente albumina bassa, che l'articolo non riporta, e con albumina
+20 g/L il modello sale a 12,7 mg/L. Lo scarto è dichiarato in
+`test_ceftriaxone_riproduce_le_turnier_2019`, non corretto nel codice.
+
+Quel che ne segue al letto del paziente: la frazione libera pediatrica della cefazolina esce 23–37%,
+non il 15–20% dell'adulto della tabella, e per una libera di 8 mg/L (4 × MIC 2) servono 35 mg/L
+totali con albumina 39 g/L, 29 con albumina 25. Per il ceftriaxone servono 35 mg/L totali con
+albumina 45 g/L: i 20 della tabella corrispondono a un'albumina di circa 25 g/L, cioè al paziente
+critico su cui la fonte è costruita.
 
 ## Scelte del servizio
 
@@ -41,6 +79,9 @@ teicoplanina sono nel target.
 | Cefepime in continua: 63 mg/L | è l'unico valore ricavato da dati di infusione continua (regressioni di due studi, sensibilità e specificità 60–82%). È una concentrazione associata alla neurotossicità, non un limite di sicurezza; le linee guida francesi danno 35 su quattro casi, e 20 in intermittente su un solo studio |
 | Gentamicina: la soglia AUC24 > 700 mg·h/L non è applicata | la regola usa picco e valle |
 | Dose giornaliera arrotondata a 100 mg fra 1000 e 2000 mg/die | lo scarto fra variazione proposta e applicata resta entro il 5% |
+| La frazione libera di cefazolina e ceftriaxone è calcolata dalla totale | il laboratorio dosa solo la totale e il legame è saturabile |
+| I limiti superiori di Guilhaumou (cefazolina 80, cloxacillina 50 mg/L) non sono soglie di tossicità | la fonte li ricava da 8 × MIC sulla frazione libera: sono bersagli di efficacia |
+| Oxacillina: nessuna soglia, con controllo delle transaminasi | l'epatotossicità non dipende dalla concentrazione ed è frequente in pediatria (22% dei bambini, Maraqa 2002, contro 0% con nafcillina); le valli di Neuville 2017 sono misurate con metodo microbiologico, che comprende i metaboliti attivi |
 | Nessuna soglia di tossicità per analogia | se la letteratura non la dà, il referto lo scrive |
 
 ## Tempi di ricontrollo
@@ -92,6 +133,9 @@ e 3).
 | Fosfomicina | nessun limite superiore fuori da *S. aureus* | nessuno è pubblicato |
 | Levofloxacina, ciprofloxacina, dalbavancina sotto i 18 anni | tempo di ricontrollo dell'adulto | la fonte non ne dà uno pediatrico |
 | Ceftarolina | fasce dei beta-lattamici | per analogia, nessuna fascia propria pubblicata |
+| Cefazolina, ceftriaxone, oxacillina | fasce dei beta-lattamici | la fonte dà un target e un limite superiore, non percentuali di aggiustamento |
+| Oxacillina | target e limite della cloxacillina, frazione libera 10% | Guilhaumou 2019 ha la cloxacillina, non l'oxacillina |
+| Cefazolina, ceftriaxone | soglia 100 mg/L sulla totale | nessuna relazione concentrazione-tossicità è pubblicata: per la cefazolina è il limite assunto da Salvador 2021 e Rivaud 2025, che nasce dall'osservazione di Zeller 2009 (nessuna tossicità sotto 100 mg/L, un evento a 127); per il ceftriaxone è la soglia di Le Turnier 2019, odds ratio 4,06 (IC 95% 1,31–12,60) su un esito composito, sensibilità 40% e specificità 85%, non validata nel bambino |
 
 Imani 2017 non dice se le concentrazioni siano totali o libere: le soglie di meropenem e
 piperacillina sono confrontate con la concentrazione totale.

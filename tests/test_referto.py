@@ -700,7 +700,7 @@ def test_barra_laterale_spiega_la_scelta(modulo, bottone):
     assert not at.exception
     assert not any("per caricare uno storico" in x.value for x in at.sidebar.info)
     assert at.sidebar.text_input
-# ------------------------------- cefazolina, ceftriaxone e oxacillina (29/12/2026)
+# ------------------------------------------- cefazolina, ceftriaxone e oxacillina
 def val_alb(fid, conc, mic, albumina=None, **kw):
     return rp._valuta(R[fid]['tipo'], R[fid], {'conc': conc, 'tipo_livello': 'Cmin'}, mic,
                       kw.get('kp'), kw.get('sede', 'sistemico'), 1000, None, kw.get('gruppo', '—'),

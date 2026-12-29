@@ -6,7 +6,7 @@ App Streamlit per la TDM degli antimicrobici, parte della famiglia PIGATO
 ## Moduli
 - **TDM bayesiana** (MAP): daptomicina, ciprofloxacina, dalbavancina (forecast della prossima dose),
   gentamicina, amikacina, tobramicina (anche da un solo livello, es. a 10 h).
-- **Referto di consulenza**: 32 farmaci di `tdm_data.json`. Funzione renale con la formula per età,
+- **Referto di consulenza**: 35 farmaci di `tdm_data.json`. Funzione renale con la formula per età,
   penetrazione al sito (dataset PIGATO), MIC misurata o breakpoint EUCAST v16.1 in empirica,
   proposta riduci/mantieni/aumenta modificabile, testo del referto. Tempi di ricontrollo e avvertenze
   (danno renale acuto da sepsi, albumina bassa) da Gatti e Pea 2023, in `rules.py`.
@@ -60,6 +60,6 @@ pip install pytest
 python -m pytest tests -q
 ```
 - `tests/test_calcoli.py`: eGFR, FFM, motore PK, MAP, prior di popolazione e regole contro valori calcolati a mano.
-- `tests/test_referto.py`: decisioni per tipo di regola, referto completo sui 32 farmaci (bambino e adulto con IR), JSON andata e ritorno.
+- `tests/test_referto.py`: decisioni per tipo di regola, referto completo sui 35 farmaci (bambino e adulto con IR), JSON andata e ritorno.
 - `tests/test_bayes.py`: percorso completo dei 6 farmaci bayesiani, casi limite (neonato pretermine, CRRT, HD, IR).
 
