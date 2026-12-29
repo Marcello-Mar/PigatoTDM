@@ -38,7 +38,7 @@ teicoplanina sono nel target.
 | Scelta | Perché |
 | --- | --- |
 | Aminoglicosidi sopra la soglia di valle: si allunga l'intervallo, la dose non cambia | ridurre la dose abbasserebbe il rapporto picco/MIC |
-| Cefepime in continua: 63 mg/L | è l'unico valore ricavato da dati di infusione continua (regressioni di due studi, sensibilità e specificità 60–82%). È una concentrazione associata alla neurotossicità, non un limite di sicurezza; le linee guida francesi danno 35 su quattro casi |
+| Cefepime in continua: 63 mg/L | è l'unico valore ricavato da dati di infusione continua (regressioni di due studi, sensibilità e specificità 60–82%). È una concentrazione associata alla neurotossicità, non un limite di sicurezza; le linee guida francesi danno 35 su quattro casi, e 20 in intermittente su un solo studio |
 | Gentamicina: la soglia AUC24 > 700 mg·h/L non è applicata | la regola usa picco e valle |
 | Dose giornaliera arrotondata a 100 mg fra 1000 e 2000 mg/die | lo scarto fra variazione proposta e applicata resta entro il 5% |
 | Nessuna soglia di tossicità per analogia | se la letteratura non la dà, il referto lo scrive |
