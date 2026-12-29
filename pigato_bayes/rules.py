@@ -65,6 +65,46 @@ REGOLE = {
                             'infusione continua.'},
     'ampicillin': {'tipo': 'css', 'analita': 'ampicillina', 'tox': None, 'tox_nd': True},
     'ampicillin-sulbactam': {'tipo': 'css', 'analita': 'ampicillina', 'tox': None, 'tox_nd': True},
+    'cefazolin': {'fonte_target': ('bl_fr', 'cefa_ped'), 'tipo': 'css', 'analita': 'cefazolina', 'fu_sat': 'cefazolina',
+                  'ecoff': 2.0, 'tox': 100, 'tox_css': 100, 'tox_debole': True,
+                  'tox_txt': 'neurotossicità', 'tox_fonte': ('cefa_zeller', 'cefa_binding'),
+                  'tox_nota': 'Nessuna soglia di tossicità della cefazolina è stata ricavata da dati di '
+                              'concentrazione: il limite di 100 mg/L sulla concentrazione totale è quello '
+                              'assunto da Salvador 2021 e Rivaud 2025 nel bambino critico, e nasce '
+                              'dall\'osservazione di Zeller 2009 (nessuna tossicità sotto i 100 mg/L in '
+                              'infusione continua; un evento avverso a 127 mg/L).',
+                  'assunto': 'due punti. 1) Le fasce ECPA dei beta-lattamici sono applicate per analogia: la '
+                             'fonte della cefazolina (Guilhaumou 2019) dà un target di frazione libera ≥ 4 × MIC '
+                             'e un limite superiore, non fasce di aggiustamento. 2) Il limite di 100 mg/L è '
+                             'assunto, non ricavato da una relazione concentrazione-tossicità.'},
+    'ceftriaxone': {'fonte_target': ('bl_fr', 'cef_ped'), 'tipo': 'css', 'analita': 'ceftriaxone', 'fu_sat': 'ceftriaxone',
+                    'ecoff': 0.5, 'tox': 100, 'tox_css': 100, 'tox_debole': True,
+                    'tox_txt': 'eventi avversi, soprattutto neurologici',
+                    'tox_fonte': ('cef_leturnier', 'cef_binding'),
+                    'tox_nota': 'Valle totale > 100 mg/L: in 196 adulti trattati ad alte dosi per infezione '
+                                'del SNC si associava agli eventi avversi da ceftriaxone (OR 4,06, IC 95% '
+                                '1,31–12,60), con sensibilità 40% e specificità 85% (Le Turnier 2019). È una '
+                                'soglia scelta per l\'alta specificità, su un esito composito e non sulla sola '
+                                'neurotossicità; non è validata nel bambino.',
+                    'assunto': 'le fasce ECPA dei beta-lattamici sono applicate per analogia: la fonte del '
+                               'ceftriaxone (Guilhaumou 2019) dà un target di frazione libera ≥ 4 × MIC e un '
+                               'limite superiore, non fasce di aggiustamento.'},
+    'oxacillin': {'fonte_target': ('bl_fr', 'oxa_neo'), 'tipo': 'css', 'analita': 'oxacillina', 'fu': 0.10, 'ecoff': 0.5,
+                  'tox_sorveglianza': 'e controllo delle transaminasi, perché l\'epatotossicità '
+                                      'dell\'oxacillina non dipende dalla concentrazione',
+                  'tox': None, 'tox_nd': True, 'tox_fonte': ('oxa_neuville', 'oxa_maraqa'),
+                  'tox_nota': 'Nessuna soglia validata. In 62 adulti critici trattati con oxacillina o '
+                              'cloxacillina gli undici con eventi neurologici avevano valli totali fra 97 e '
+                              '302 mg/L, misurate però con metodo microbiologico, che comprende i metaboliti '
+                              'attivi (Neuville 2017). Indipendente dalla concentrazione, l\'epatotossicità: '
+                              'nel 22% dei bambini in terapia parenterale domiciliare (Maraqa 2002). '
+                              'Controllare le transaminasi.',
+                  'assunto': 'due punti. 1) Frazione libera fissa al 10%: nessun modello di legame proteico è '
+                             'pubblicato per l\'oxacillina; il 10% è il valore di letteratura usato da Lee 2026 '
+                             'nel neonato e da Neuville 2017 nell\'adulto, e sottostima la quota libera quando '
+                             'l\'albumina è bassa. 2) Il target 20–50 mg/L totali di Guilhaumou 2019 è della '
+                             'cloxacillina, applicato all\'oxacillina per analogia; le fasce ECPA sono a loro '
+                             'volta applicate per analogia.'},
     # ---------------- nuovi beta-lattamici ----------------
     'avibactam-ceftazidime': {'tipo': 'css', 'analita': 'ceftazidima', 'tox': 78, 'tox_css': 78, 'tox_debole': True,
                               'tox_txt': 'neurotossicità', 'tox_fonte': ('tox_caz',),
@@ -210,6 +250,48 @@ REGOLE = {
     'sulfamethoxazole-trimethoprim': {'tipo': 'smx', 'analita': 'cotrimossazolo',
                                       'tmp': (5, 15), 'smx': (100, 200), 'tox_fonte': ('smx',)},
 }
+
+
+# Legame proteico saturabile (un sito di legame, soluzione della legge di azione di massa).
+# Cu = ½·[(Ct − Bmax − Kd) + √((Ct − Bmax − Kd)² + 4·Kd·Ct)], con Bmax scalato sull'albumina misurata.
+# Serve ai farmaci molto legati e con legame saturabile, dove la frazione libera non è una percentuale
+# fissa: cresce con la concentrazione totale e quando l'albumina scende.
+LEGAME = {
+    'cefazolina': {'bmax': 210.0, 'alb_rif': 39.0, 'exp': 0.571, 'kd': 53.7, 'fonte': 'cefa_binding',
+                   'eta': 'da 6 giorni a 15 anni',
+                   'txt': "Bmax 210 × (albumina/39)^0,571 mg/L e Kd 53,7 mg/L (De Cock 2017, bambini da 6 "
+                          "giorni a 15 anni; gli stessi parametri usati da Salvador 2021 e Rivaud 2025 nel "
+                          "bambino critico)"},
+    'ceftriaxone': {'bmax': 285.8, 'alb_rif': 45.0, 'exp': 1.0, 'kd': 15.5, 'fonte': 'cef_binding',
+                    'eta': 'da 1 giorno a 12 anni',
+                    'txt': "Bmax 285,8 × (albumina/45) mg/L e Kd 15,5 mg/L: è l'equazione empirica in vivo di "
+                           "Coffey con i siti di legame scalati sull'albumina del paziente (equazione "
+                           "disease-adapted di Tang 2026, 517 µmol/L e Kaff 0,0357 L/µmol convertiti con PM "
+                           "552,9 g/mol)"},
+}
+
+
+def concentrazione_libera(ct, albumina, chiave):
+    """
+    Concentrazione libera (mg/L) da quella totale, con il legame saturabile di LEGAME.
+    Con albumina None si usa quella di riferimento del modello: il referto lo dichiara.
+    Restituisce (C libera, frazione libera, albumina usata, albumina assunta sì/no).
+    """
+    m = LEGAME[chiave]
+    assunta = albumina is None or albumina <= 0
+    alb = m['alb_rif'] if assunta else float(albumina)
+    bmax = m['bmax'] * (alb / m['alb_rif']) ** m['exp']
+    a = ct - bmax - m['kd']
+    cu = 0.5 * (a + math.sqrt(a * a + 4 * m['kd'] * ct))
+    return cu, (cu / ct if ct else None), alb, assunta
+
+
+def totale_per_libera(cf, albumina, chiave):
+    """Concentrazione totale che dà la libera cf: inverso di concentrazione_libera."""
+    m = LEGAME[chiave]
+    alb = m['alb_rif'] if (albumina is None or albumina <= 0) else float(albumina)
+    bmax = m['bmax'] * (alb / m['alb_rif']) ** m['exp']
+    return cf * (1 + bmax / (m['kd'] + cf))
 
 
 def classifica_fasce(valore, fasce, target_incluso=True):
@@ -442,6 +524,40 @@ BIB = {
     'tox_vanco_ci': ("Chambers ST, et al. Determinants of vancomycin nephrotoxicity when administered to outpatients "
                      "as a continuous 24-hour infusion. Int J Antimicrob Agents. 2020;55(6):105972. "
                      "doi:10.1016/j.ijantimicag.2020.105972"),
+    'bl_fr': ("Guilhaumou R, Benaboud S, Bennis Y, et al. Optimization of the treatment with beta-lactam "
+              "antibiotics in critically ill patients-guidelines from the French Society of Pharmacology and "
+              "Therapeutics (Société Française de Pharmacologie et Thérapeutique, SFPT) and the French Society "
+              "of Anaesthesia and Intensive Care Medicine (Société Française d'Anesthésie et Réanimation, "
+              "SFAR). Crit Care. 2019;23(1):104. doi:10.1186/s13054-019-2378-9"),
+    'cefa_binding': ("De Cock PA, Mulla H, Desmet S, et al. Population pharmacokinetics of cefazolin before, "
+                     "during and after cardiopulmonary bypass to optimize dosing regimens for children "
+                     "undergoing cardiac surgery. J Antimicrob Chemother. 2017;72(3):791-800. "
+                     "doi:10.1093/jac/dkw496"),
+    'cefa_zeller': ("Zeller V, Durand F, Kitzis MD, et al. Continuous cefazolin infusion to treat bone and "
+                    "joint infections: clinical efficacy, feasibility, safety, and serum and bone "
+                    "concentrations. Antimicrob Agents Chemother. 2009;53(3):883-887. doi:10.1128/AAC.00389-08"),
+    'cefa_ped': ("Salvador E, Oualha M, Bille E, et al. Population pharmacokinetics of cefazolin in critically "
+                 "ill children infected with methicillin-sensitive Staphylococcus aureus. Clin Microbiol "
+                 "Infect. 2021;27(3):413-419. doi:10.1016/j.cmi.2020.04.022"),
+    'cef_binding': ("Tang BH, Li QY, Sun J, et al. Machine learning prediction of unbound ceftriaxone "
+                    "concentrations in children: capturing developmental changes in protein binding for "
+                    "precision dosing. Clin Pharmacol Ther. 2026;120(1):256-264. doi:10.1002/cpt.70309"),
+    'cef_leturnier': ("Le Turnier P, Navas D, Garot D, et al. Tolerability of high-dose ceftriaxone in CNS "
+                      "infections: a prospective multicentre cohort study. J Antimicrob Chemother. "
+                      "2019;74(4):1078-1085. doi:10.1093/jac/dky553"),
+    'cef_ped': ("Tang Girdwood S, Dong M, Tang P, et al. Population pharmacokinetic modeling of total and free "
+                "ceftriaxone in critically ill children and young adults and Monte Carlo simulations support "
+                "twice daily dosing for target attainment. Antimicrob Agents Chemother. 2022;66(1):e0142721. "
+                "doi:10.1128/AAC.01427-21"),
+    'oxa_neuville': ("Neuville M, El-Helali N, Magalhaes E, et al. Systematic overdosing of oxa- and "
+                     "cloxacillin in severe infections treated in ICU: risk factors and side effects. Ann "
+                     "Intensive Care. 2017;7(1):34. doi:10.1186/s13613-017-0255-8"),
+    'oxa_maraqa': ("Maraqa NF, Gomez MM, Rathore MH, Alvarez AM. Higher occurrence of hepatotoxicity and rash "
+                   "in patients treated with oxacillin, compared with those treated with nafcillin and other "
+                   "commonly used antimicrobials. Clin Infect Dis. 2002;34(1):50-54. doi:10.1086/338047"),
+    'oxa_neo': ("Lee A, Liu C, Tran MT, et al. Population pharmacokinetics and safety of continuous oxacillin "
+                "in preterm and term neonates and infants. Antimicrob Agents Chemother. 2026;70(1):e0177725. "
+                "doi:10.1128/aac.01777-25"),
     'eucast': ("EUCAST. Breakpoint tables for interpretation of MICs and zone diameters, version 16.1 "
                "(valida dal 24/06/2026). https://www.eucast.org"),
 }
@@ -455,8 +571,12 @@ def bibliografia(fid, tipo, ag, empirica=False, avvertenze=()):
         voci += [BIB['ecpa_rev']] if fid in ('fosfomycin', 'dalbavancin') else [BIB['ecpa_cc'], BIB['ecpa_rev']]
     elif avvertenze:
         voci.append(BIB['ecpa_rev'])
-    if (REGOLE.get(fid) or {}).get('fu') and tipo == 'css':
+    if ((REGOLE.get(fid) or {}).get('fu') and tipo == 'css'
+            and not (REGOLE.get(fid) or {}).get('fonte_target')):
         voci.append(BIB['ecpa_nuovi'])
+    for k in (REGOLE.get(fid) or {}).get('fonte_target', ()):
+        if BIB[k] not in voci:
+            voci.append(BIB[k])
     for k in (REGOLE.get(fid) or {}).get('tox_fonte', ()):
         if BIB[k] not in voci:
             voci.append(BIB[k])
@@ -508,4 +628,5 @@ def soglia_tox(regola, continua, pediatrico=False):
     if tipo == 'smx':
         return (f"trimetoprim > {n(regola['tmp'][1])} mg/L; sulfametossazolo > {n(regola['smx'][1])} mg/L "
                 "(delirium, iperkaliemia, acidosi, mioclono)"), None
-    return (f"nessuna soglia di tossicità validata in letteratura per {an}: sorveglianza clinica"), None
+    return (f"nessuna soglia di tossicità validata in letteratura per {an}: sorveglianza clinica"
+            + (f" {regola['tox_sorveglianza']}" if regola.get('tox_sorveglianza') else "")), regola.get('tox_nota')

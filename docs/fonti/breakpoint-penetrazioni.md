@@ -157,6 +157,26 @@ Totale: 107 voci specie-correlate. Nessun valore S o R diverso da quello pubblic
   corrisponde alla nota 13 di EUCAST, "mai riportare S, solo I".
 - I breakpoint di meningite (`R_men`) coincidono con le righe dedicate del foglio.
 
+### Cefazolina, ceftriaxone e oxacillina
+
+Per gli stafilococchi EUCAST non pubblica breakpoint di MIC per nessuna delle tre: la sensibilità si
+deduce dalla cefoxitina, e cefazolina e ceftriaxone su stafilococchi meticillino-sensibili vanno
+refertati come «sensibili, esposizione aumentata» (I). Le voci hanno quindi S e R nulli, e in terapia
+empirica il referto usa l'ECOFF della fonte dei target (cefazolina 2, ceftriaxone 0,5, oxacillina
+0,5 mg/L), dichiarandolo come ECOFF e non come breakpoint. Per gli streptococchi A, B, C e G la
+sensibilità si deduce dalla penicillina e la fonte non dà un ECOFF: lì non c'è MIC predefinita.
+
+| Molecola | Gruppo | S ≤ | R > | Nota |
+| --- | --- | --- | --- | --- |
+| Cefazolina | Enterobacterales | 0,001 | 4 | solo infezioni di origine urinaria, *E. coli* e *Klebsiella* spp. escluso *K. aerogenes*; nessuna categoria S |
+| Ceftriaxone | Enterobacterales | 1 | 2 | meningite: R > 1 |
+| Ceftriaxone | *S. pneumoniae* | 0,5 | 2 | endocardite e meningite: R > 0,5 |
+| Ceftriaxone | Streptococchi viridanti | 0,5 | 0,5 | |
+| Ceftriaxone | *H. influenzae* | 0,125 | 0,125 | |
+
+Le voci di *N. gonorrhoeae*, *N. meningitidis*, *M. catarrhalis* e *K. kingae* del foglio EUCAST non
+sono inserite: quei gruppi non esistono nel dataset dell'app.
+
 ### Breakpoint PK/PD non specie-correlati: non riportati
 
 L'app fa scegliere solo gruppi di patogeni con un breakpoint clinico di specie (scelta del

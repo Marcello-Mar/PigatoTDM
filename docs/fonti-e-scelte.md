@@ -29,6 +29,8 @@ Le librerie di modelli (per esempio nlmixr2lib) valgono come controllo incrociat
 | Dalbavancina: soglia unica 16,53 mg/L in forecast e referto | fAUC24/MIC 111,1 alla MIC 0,25 mg/L, breakpoint EUCAST |
 | Beta-lattamico sottoesposto sotto i 18 anni: ricontrollo a 24 h al primo controllo, a 48 h dai successivi | Gatti e Pea 2023 anticipano solo dopo il primo controllo |
 | Danno renale acuto da sepsi da meno di 48 h e albumina sotto 2,5 g/dL: avvertenza, dose invariata | la fonte indica la direzione del rischio, non una percentuale |
+| Cefazolina e ceftriaxone: frazione libera calcolata dalla concentrazione totale, con legame saturabile e albumina del paziente | il laboratorio dosa solo la totale e una percentuale fissa sbaglia in entrambe le direzioni |
+| Dove EUCAST non pubblica un breakpoint di MIC (stafilococchi con cefazolina, ceftriaxone e oxacillina): MIC empirica dall'ECOFF | la sensibilità si deduce dalla cefoxitina; il referto dichiara che è un ECOFF |
 | Penetrazione: Kp riportati a concentrazione totale su totale | le fonti mescolano rapporti liberi e totali |
 | Breakpoint PK/PD non specie-correlati esclusi | EUCAST li ha tolti dalle tabelle cliniche |
 
