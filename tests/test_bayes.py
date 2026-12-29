@@ -71,13 +71,18 @@ for i, m in enumerate(models.DALBA_MODELLI):
                           [(0, 675, 0.5), (168, 675, 0.5)], [(168, 30.0), (336, 25.0)], "Nessuna", False, None)
 
 
+# casi i cui livelli escono dal modello oltre 3 deviazioni standard (omega stretti di Lim, CRRT a flusso fisso)
+FUORI_MODELLO = {'tobra_crrt', 'dapto_HD_adolescente'}
+
+
 @pytest.mark.parametrize("nome", list(CASI))
 def test_bayes_percorso_completo(nome):
     from streamlit.testing.v1 import AppTest
     at = AppTest.from_function(_harness, args=(str(RADICE), *CASI[nome]), default_timeout=120)
     at.run()
     assert not at.exception, [e.value for e in at.exception]
-    assert not at.error, [e.value for e in at.error]
+    assert bool(at.error) == (nome in FUORI_MODELLO), [e.value for e in at.error]
+    assert all("incompatibili con il modello" in e.value for e in at.error)
     R = at.session_state['b_risultati']
     par = R['par']
     assert all(v > 0 for v in par.values() if v)
@@ -177,3 +182,63 @@ def test_avviso_parametro_al_limite_a_video_e_nel_referto():
     assert any("limite superiore" in e.value for e in at.error)
     referto = [c.value for c in at.code if 'Proposta' in c.value or 'Forecast' in c.value]
     assert referto and "ATTENZIONE" in referto[-1]
+
+
+def _esegui(caso):
+    from streamlit.testing.v1 import AppTest
+    at = AppTest.from_function(_harness, args=(str(RADICE), *caso), default_timeout=120)
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    return at, [c.value for c in at.code if 'Proposta' in c.value or 'Forecast' in c.value][-1]
+
+
+def _dapto(livelli):
+    """10 anni, 30 kg, quattro dosi da 280 mg in infusione breve; attesi circa 80 mg/L dopo la dose delle 72 h."""
+    return ('Daptomicina', None, 10 * 365, 30.0, 138.0, 0.4, 0.5,
+            [(0, 280, 0.08), (24, 280, 0.08), (48, 280, 0.08), (72, 280, 0.08)], livelli, "Nessuna", False, None)
+
+
+def test_picco_incompatibile_non_produce_un_aumento():
+    """Un picco dieci volte più basso dell'atteso gonfia il volume e abbassa l'AUC: niente dose, si verifica il campione."""
+    at, referto = _esegui(_dapto([(71.9, 1.2), (72.5, 5.8)]))
+    assert "AUMENTA" not in referto and "VERIFICA I LIVELLI" in referto
+    assert "Livelli incompatibili con il modello" in referto and "volume centrale" in referto
+    assert "Senza il livello di 5,8 mg/L" in referto          # indica il campione da controllare
+    assert at.session_state['b_risultati']['par']['V1'] > 5 * at.session_state['b_risultati']['prior']['par']['V1']
+
+
+@pytest.mark.parametrize("livelli", [[(71.9, 1.2)], [(71.9, 1.2), (72.5, 58.0)]])
+def test_livelli_compatibili_non_danno_avvisi(livelli):
+    at, referto = _esegui(_dapto(livelli))
+    assert not at.error and "ATTENZIONE" not in referto and "MANTIENI" in referto
+
+
+def test_riduzione_resta_anche_con_livelli_incompatibili():
+    """Un livello molto alto può essere un accumulo vero: la riduzione si propone, da confermare."""
+    caso = list(CASI['amika_10h'])
+    caso[8] = [(10, 35.0)]
+    at, referto = _esegui(caso)
+    assert "incompatibili" in referto and "VERIFICA I LIVELLI" not in referto and "Proposta: 330 mg" in referto
+
+
+@pytest.mark.parametrize("nome,livelli", [
+    ('cipro_rajagopalan', [(9.5, 0.25)]),                       # residuo oltre soglia, parametri nella norma
+    ('dapto_HD_adolescente', [(47.5, 2.5)]),
+])
+def test_nessun_aumento_con_livelli_incompatibili(nome, livelli):
+    caso = list(CASI[nome])
+    caso[8] = livelli
+    _, referto = _esegui(caso)
+    assert "VERIFICA I LIVELLI" in referto and "AUMENTA" not in referto
+
+
+def test_incompatibilita_parametri_e_residui():
+    prior, om = {'CL': 1.0, 'V1': 10.0}, {'CL': 0.3, 'V1': 0.2}
+    dosi = [{'ore': 0.0, 'dose': 100.0, 'tinf': 0.5}]
+    c = float(pk.conc(prior, dosi, 5.0)[0])
+    assert pk.incompatibilita(prior, om, prior, dosi, [{'ore': 5.0, 'conc': c}], 0.1) == ([], [])
+    par = {'CL': 1.0, 'V1': 10.0 * 2.718281828 ** 0.62}         # 3,1 deviazioni standard
+    parametri, _ = pk.incompatibilita(prior, om, par, dosi, [], 0.1)
+    assert [x['nome'] for x in parametri] == ['V1'] and parametri[0]['z'] == pytest.approx(3.1, abs=0.01)
+    _, residui = pk.incompatibilita(prior, om, prior, dosi, [{'ore': 5.0, 'conc': c * 1.35}], 0.1, errore='lineare')
+    assert residui[0]['z'] == pytest.approx(3.5, abs=0.01)

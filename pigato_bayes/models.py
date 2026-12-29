@@ -699,6 +699,15 @@ VALORI ASSUNTI, PERCHÉ LA FONTE NON LI DÀ
 - Alhadab 2018: errore residuo 25% + 0,5 mg/L. L'articolo stampa 2,28% CV, probabile refuso di
   22,8%.
 
+LIVELLI INCOMPATIBILI CON IL MODELLO
+- Il referto avvisa, e non propone aumenti di esposizione, quando un parametro individuale dista più
+  di 3 deviazioni standard (omega) dal valore di popolazione, o quando la stima manca un livello di
+  oltre 3 volte l'errore residuo. La soglia è una scelta del servizio: su 3285 pazienti simulati dai
+  modelli dell'app, con livelli corretti, scatta in 1 caso.
+- Una riduzione resta proposta, da confermare, perché un livello alto può essere un accumulo vero.
+- Limite: una valle isolata troppo bassa può essere compatibile con una clearance alta e non far
+  scattare l'avviso.
+
 CONTROLLO DEL CALCOLO
 - 84 casi confrontati con mapbayr 0.10.2 e mrgsolve 2.0.1 in R, e valori a priori ricalcolati in R
   dalle equazioni degli articoli. Script ed esiti nella cartella verifica/ del repository.

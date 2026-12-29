@@ -15,7 +15,7 @@ import pandas as pd
 import streamlit as st
 
 from . import charts, models, renal, storage, ui
-from .pk_engine import (conc, emivite, mappa_bayesiana, metriche_finestra, tempo_sotto_soglia,
+from .pk_engine import (conc, emivite, incompatibilita, mappa_bayesiana, metriche_finestra, tempo_sotto_soglia,
                         volume_stazionario)
 
 MODULO = 'bayes'
@@ -366,6 +366,48 @@ def _prior(farmaco, sesso, gg, peso, altezza, crea, eg_sett, eg, crrt, Sc, Qef, 
     return models.prior_amino(farmaco, modello, sesso, gg, peso, altezza, crea, crrt, Sc, Qef, eg_sett=eg_sett)
 
 
+NOMI_PARAMETRI = {'CL': "clearance", 'V1': "volume centrale", 'Q': "clearance intercompartimentale",
+                  'V2': "volume periferico", 'Q3': "clearance verso il compartimento profondo",
+                  'V3': "volume profondo"}
+FERMO = "VERIFICA I LIVELLI"
+FERMO_MOTIVO = ("Nessun aumento di esposizione proposto: la stima poggia su livelli incompatibili con il modello. "
+                "Controllare orari, dosi, sede del prelievo e valore del laboratorio, poi ripetere il calcolo")
+FERMO_CONFERMA = "Proposta da confermare: la stima poggia su livelli incompatibili con il modello"
+
+
+def _avvisi_incompatibilita(pr, par, storia, livelli, t0):
+    """Frasi per pagina e referto quando i livelli non sono compatibili con il modello; vuoto altrimenti."""
+    arg = (pr['sigma_prop'], pr['sigma_add'], pr['t_inf'])
+    err = pr.get('errore', 'log')
+    parametri, residui = incompatibilita(pr['par'], pr['omega'], par, storia, livelli, *arg, errore=err)
+    if not parametri and not residui:
+        return []
+
+    def nome_livello(l):
+        return f"{ui.n(l['conc'], 2)} mg/L del {(t0 + timedelta(hours=l['ore'])).strftime('%d/%m/%Y %H:%M')}"
+
+    fatti = [f"{NOMI_PARAMETRI[x['nome']]} {ui.n(x['rapporto'], 2)} volte il valore di popolazione" for x in parametri]
+    fatti += [f"livello di {nome_livello(livelli[x['i']])} non riprodotto dalla stima ({ui.n(x['previsto'], 2)} mg/L)"
+              for x in residui]
+    avvisi = ["Livelli incompatibili con il modello: " + "; ".join(fatti)
+              + ". La stima non è attendibile: controllare orari, dosi, sede del prelievo e valore del laboratorio."]
+    if len(livelli) > 1:
+        # quale livello, tolto, riporta la stima dentro il modello
+        sospetti = []
+        for i, l in enumerate(livelli):
+            altri = livelli[:i] + livelli[i + 1:]
+            p2, _ = mappa_bayesiana(pr['par'], pr['omega'], storia, altri, *arg, errore=err)
+            if not any(incompatibilita(pr['par'], pr['omega'], p2, storia, altri, *arg, errore=err)):
+                sospetti.append(l)
+        if len(sospetti) == 1:
+            avvisi.append(f"Senza il livello di {nome_livello(sospetti[0])} la stima rientra nel modello: "
+                          "è il primo da verificare.")
+        elif sospetti:
+            avvisi.append("I livelli sono in contrasto fra loro: la stima rientra nel modello togliendone uno, "
+                          "ma i dati non dicono quale sia sbagliato.")
+    return avvisi
+
+
 def _calcola(farmaco, codice, sesso, gg, eta, peso, altezza, crea, eg_sett, eg, mic, crrt, Sc, Qef,
              dialisi, modello, storia, livelli, t_ult_storico):
     t0 = min(s['dt'] for s in storia)
@@ -397,6 +439,7 @@ def _calcola(farmaco, codice, sesso, gg, eta, peso, altezza, crea, eg_sett, eg, 
         except ValueError as exc:
             st.error(str(exc))
             return
+    avvisi_map = avvisi_map + _avvisi_incompatibilita(pr, par, storia, livelli, t0)
     t_last = storia[-1]['ore']
     taus = np.diff([s['ore'] for s in storia])
     tau_med = float(np.median(taus)) if len(taus) else None
@@ -579,22 +622,28 @@ def _pannello_dapto(R, cima=None):
         azione, f = "MANTIENI", 1.0
     dose_new = dose * f
     irraggiungibile = f_min > f_max
-    testo = (f"{azione}: {ui.n(dose_new, 0)} mg ({ui.n(dose_new / R['peso'], 1)} mg/kg) ogni {ui.n(tau, 0)} h "
+    fermo = bool(R.get('avvisi_map'))
+    if fermo and azione == "AUMENTA":
+        azione, f, dose_new = FERMO, 1.0, dose
+    testo = f"{FERMO}. {FERMO_MOTIVO}." if azione == FERMO else (
+             f"{azione}: {ui.n(dose_new, 0)} mg ({ui.n(dose_new / R['peso'], 1)} mg/kg) ogni {ui.n(tau, 0)} h "
              f"(a regime AUC24 {ui.n(auc * f, 0)} mg·h/L, Cmin {ui.n(cmin * f, 1)} mg/L){nota_banda}")
-    pct = f" {'+' if f > 1 else '−'}{ui.n(abs(f - 1) * 100, 0)}%" if azione != "MANTIENI" else ""
+    pct = f" {'+' if f > 1 else '−'}{ui.n(abs(f - 1) * 100, 0)}%" if azione not in ("MANTIENI", FERMO) else ""
     ui.proposta(
-        azione + pct, f"{ui.n(dose_new, 0)} mg ({ui.n(dose_new / R['peso'], 1)} mg/kg) ogni {ui.n(tau, 0)} h",
+        azione + pct, "" if azione == FERMO else
+        f"{ui.n(dose_new, 0)} mg ({ui.n(dose_new / R['peso'], 1)} mg/kg) ogni {ui.n(tau, 0)} h",
         motivi=[f"AUC24/MIC a regime {ui.n(ratio, 0)} (target ≥ 666 S. aureus, ≥ 143 E. faecium)",
                 f"AUC24 a regime {ui.n(auc, 0)} mg·h/L (limite 939)"
                 + (f" → con la nuova dose {ui.n(auc * f, 0)}" if f != 1 else ""),
                 f"Cmin a regime {ui.n(cmin, 1)} mg/L (soglia CPK 24,3)"
                 + (f" → con la nuova dose {ui.n(cmin * f, 1)}" if f != 1 else ""),
                 f"Con le dosi già somministrate: AUC24 {ui.n(R['auc24'], 0)} mg·h/L, Cmin {ui.n(R['cmin24'], 1)} mg/L"],
-        allerte=[("C" + nota_banda.lstrip(" —")[1:]) if nota_banda else "",
+        allerte=[(FERMO_MOTIVO if azione == FERMO else FERMO_CONFERMA) if fermo else "",
+                 ("C" + nota_banda.lstrip(" —")[1:]) if nota_banda else "",
                  "Target AUC24/MIC 666 non raggiungibile senza superare AUC 939 o Cmin 24,3: valutare "
-                 "alternativa terapeutica" if irraggiungibile else "",
+                 "alternativa terapeutica" if irraggiungibile and not fermo else "",
                  "Cmin oltre la soglia CPK" if tox else ""],
-        tono='stop' if (tox or irraggiungibile) else ('cambia' if (azione != "MANTIENI" or nota_banda) else 'ok'),
+        tono='stop' if (tox or irraggiungibile or fermo) else ('cambia' if (azione != "MANTIENI" or nota_banda) else 'ok'),
         dove=cima)
     return (f"A regime: AUC24/MIC {ui.n(ratio, 0)} (target ≥666 S. aureus; ≥143 E. faecium); AUC24 {ui.n(auc, 0)} mg·h/L "
             f"(limite 939); Cmin {ui.n(cmin, 1)} mg/L (soglia CPK 24,3). Con le dosi già somministrate: AUC24 "
@@ -622,17 +671,23 @@ def _pannello_cipro(R, cima=None):
         f, azione = 0.75, "RIDUCI"
     else:
         f, azione = 1.0, "MANTIENI"
-    testo = (f"{azione}: {ui.n(dose * f, 0)} mg ({ui.n(dose * f / R['peso'], 1)} mg/kg) ogni {ui.n(tau, 0)} h "
+    fermo = bool(R.get('avvisi_map'))
+    if fermo and azione == "AUMENTA":
+        f, azione = 1.0, FERMO
+    testo = f"{FERMO}. {FERMO_MOTIVO}." if azione == FERMO else (
+             f"{azione}: {ui.n(dose * f, 0)} mg ({ui.n(dose * f / R['peso'], 1)} mg/kg) ogni {ui.n(tau, 0)} h "
              f"(AUC24/MIC a regime {ui.n(ratio * f, 0)})")
     ui.proposta(
-        azione + (f" {'+' if f > 1 else '−'}{ui.n(abs(f - 1) * 100, 0)}%" if azione != "MANTIENI" else ""),
+        azione + (f" {'+' if f > 1 else '−'}{ui.n(abs(f - 1) * 100, 0)}%" if azione not in ("MANTIENI", FERMO) else ""),
+        "" if azione == FERMO else
         f"{ui.n(dose * f, 0)} mg ({ui.n(dose * f / R['peso'], 1)} mg/kg) ogni {ui.n(tau, 0)} h",
         motivi=[f"AUC24/MIC a regime {ui.n(ratio, 0)} (target ≥ 125)"
                 + (f" → con la nuova dose {ui.n(ratio * f, 0)}" if f != 1 else ""),
                 f"Cmax/MIC a regime {ui.n(cmax / mic, 1)} (≥ 10)",
                 f"Cmin a regime {ui.n(cmin, 2)} mg/L (tenere < 2)",
                 f"Con le dosi già somministrate: AUC24/MIC {ui.n(R['auc24'] / mic, 0)}, Cmin {ui.n(R['cmin24'], 2)} mg/L"],
-        allerte=["Cmin ≥ 2 mg/L" if cmin >= 2 else ""], dove=cima)
+        allerte=[(FERMO_MOTIVO if azione == FERMO else FERMO_CONFERMA) if fermo else "",
+                 "Cmin ≥ 2 mg/L" if cmin >= 2 else ""], tono='stop' if fermo else None, dove=cima)
     st.caption("Nessuna soglia AUC di neurotossicità validata per i fluorochinoloni.")
     return (f"A regime: AUC24/MIC {ui.n(ratio, 0)} (target ≥125); Cmax {ui.n(cmax, 2)} mg/L "
             f"(Cmax/MIC {ui.n(cmax / mic, 1)}); Cmin {ui.n(cmin, 2)} mg/L\n"
@@ -660,18 +715,29 @@ def _pannello_dalba(R, t0, cima=None):
         t_x = tempo_sotto_soglia(par, storia, soglia, t_val, t_val + 2400, passo=2.0, t_inf=pr['t_inf'])
         motivi = [f"Soglia {ui.n(soglia, 2)} mg/L ({target.split(' (')[0]}, MIC {ui.n(mic_fc, 4)}, fu {ui.n(fu, 2)})",
                   f"Concentrazione stimata all'ultimo livello: {ui.n(c_att, 1)} mg/L"]
+        fermo = bool(R.get('avvisi_map'))
+        allerte = [FERMO_CONFERMA] if fermo else []
         if t_x is None:
             esito = "soglia non raggiunta entro 100 giorni"
-            ui.proposta("MANTIENI", "nessuna dose aggiuntiva prevista entro 100 giorni", motivi, dove=cima)
+            ui.proposta("MANTIENI", "nessuna dose aggiuntiva prevista entro 100 giorni", motivi, allerte,
+                        tono='stop' if fermo else None, dove=cima)
         elif t_x <= t_val + 0.5:
             esito = f"concentrazione già sotto soglia ({ui.n(c_att, 2)} mg/L)"
-            ui.proposta("DOSE AGGIUNTIVA", "ora: concentrazione già sotto soglia", motivi, tono='stop', dove=cima)
+            if fermo:
+                ui.proposta(FERMO, "", motivi + ["La stima dà una concentrazione già sotto soglia"], [FERMO_MOTIVO],
+                            tono='stop', dove=cima)
+            else:
+                ui.proposta("DOSE AGGIUNTIVA", "ora: concentrazione già sotto soglia", motivi, tono='stop', dove=cima)
         else:
             data_x = t0 + timedelta(hours=t_x)
             esito = f"sotto soglia il {data_x.strftime('%d/%m/%Y %H:%M')} (fra {ui.n((t_x - t_val) / 24, 1)} giorni)"
-            ui.proposta("DOSE AGGIUNTIVA", f"entro il {data_x.strftime('%d/%m/%Y')}",
+            ui.proposta(FERMO if fermo else "DOSE AGGIUNTIVA",
+                        "" if fermo else f"entro il {data_x.strftime('%d/%m/%Y')}",
                         motivi + [f"Sotto soglia il {data_x.strftime('%d/%m/%Y %H:%M')} "
-                                  f"(fra {ui.n((t_x - t_val) / 24, 1)} giorni)"], dove=cima)
+                                  f"(fra {ui.n((t_x - t_val) / 24, 1)} giorni)"],
+                        [FERMO_MOTIVO] if fermo else [], tono='stop' if fermo else None, dove=cima)
+        if fermo:
+            esito += "; data da non usare finché i livelli non sono verificati"
         sim = st.checkbox("Simula una dose aggiuntiva", key=f"{P}_fc_sim")
         if sim:
             a, b, c = st.columns(3, vertical_alignment="bottom")
@@ -766,7 +832,11 @@ def _pannello_amino(R, t0, cima=None):
                                     for c in ("Dose (mg)", "mg/kg", "Picco", "Picco/MIC", "Valle", "AUC24")})
         st.caption("Valori previsti a regime (stato stazionario, dopo più dosi uguali): picco e valle in mg/L, "
                    "AUC24 in mg·h/L. Rispetto alla prima dose includono il piccolo accumulo da una dose all'altra.")
-        if scelta:
+        fermo = bool(R.get('avvisi_map'))
+        if scelta and fermo and (scelta['Dose (mg)'] > dose_att or scelta['Ogni (h)'] < tau_att):
+            ui.proposta(FERMO, "", allerte=[FERMO_MOTIVO], tono='stop', dove=cima)
+            prop = f"Proposta: {FERMO}. {FERMO_MOTIVO}."
+        elif scelta:
             d_s, t_s = scelta['Dose (mg)'], scelta['Ogni (h)']
             if d_s == dose_att and t_s == tau_att:
                 az = "MANTIENI"
@@ -782,7 +852,7 @@ def _pannello_amino(R, t0, cima=None):
                                 f"Con le dosi già somministrate: picco {ui.n(cmax_ult, 1)} mg/L",
                                 f"Prossima dose quando il livello è sotto {ui.n(valle_max, 1)} mg/L"
                                 + (f": dal {(t0 + timedelta(hours=t_lib)).strftime('%d/%m/%Y %H:%M')}" if t_lib else "")],
-                        dove=cima)
+                        allerte=[FERMO_CONFERMA] if fermo else [], tono='stop' if fermo else None, dove=cima)
             prop = (f"Proposta: {ui.n(scelta['Dose (mg)'], 0)} mg ({ui.n(scelta['mg/kg'], 1)} mg/kg) ogni "
                     f"{scelta['Ogni (h)']} h (picco previsto a regime {ui.n(scelta['Picco'], 1)} mg/L, "
                     f"picco/MIC {ui.n(scelta['Picco/MIC'], 1)}, valle a regime {ui.n(scelta['Valle'], 2)} mg/L)")

@@ -28,6 +28,7 @@ Le librerie di modelli (per esempio nlmixr2lib) valgono come controllo incrociat
 | Vancomicina: AUC24 400–600 a qualunque MIC | nessun dato sostiene una dose più bassa con MIC sotto 1 mg/L |
 | Dalbavancina: soglia unica 16,53 mg/L in forecast e referto | fAUC24/MIC 111,1 alla MIC 0,25 mg/L, breakpoint EUCAST |
 | Beta-lattamico sottoesposto sotto i 18 anni: ricontrollo a 24 h al primo controllo, a 48 h dai successivi | Gatti e Pea 2023 anticipano solo dopo il primo controllo |
+| Stima bayesiana con un parametro o un livello oltre 3 deviazioni standard dal modello: avviso nel referto e nessun aumento di esposizione proposto | un campione sbagliato gonfia volume e clearance e fa salire la dose; la riduzione resta, da confermare, perché un livello alto può essere un accumulo vero. La soglia è una scelta del servizio: su 3285 pazienti simulati dai modelli scatta senza motivo in 1 caso. Una valle isolata troppo bassa può non essere riconosciuta |
 | Danno renale acuto da sepsi da meno di 48 h e albumina sotto 2,5 g/dL: avvertenza, dose invariata | la fonte indica la direzione del rischio, non una percentuale |
 | Cefazolina e ceftriaxone: frazione libera calcolata dalla concentrazione totale, con legame saturabile e albumina del paziente | il laboratorio dosa solo la totale e una percentuale fissa sbaglia in entrambe le direzioni |
 | Dove EUCAST non pubblica un breakpoint di MIC (stafilococchi con cefazolina, ceftriaxone e oxacillina): MIC empirica dall'ECOFF | la sensibilità si deduce dalla cefoxitina; il referto dichiara che è un ECOFF |
