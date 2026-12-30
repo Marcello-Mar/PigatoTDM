@@ -7,6 +7,7 @@ Cloudflare Pages: build command `python3 web/build.py`, output directory `web/di
 Il codice Python gira nel browser dell'utente (Pyodide): nessun dato passa da un server.
 """
 
+import ast
 import json
 import shutil
 import tomllib
@@ -16,6 +17,14 @@ RADICE = Path(__file__).resolve().parents[1]
 DIST = RADICE / "web" / "dist"
 STLITE = "1.12.3"          # Streamlit 1.65, Pyodide 314 (Python 3.14)
 REQUISITI = ["numpy", "scipy", "pandas", "plotly"]
+
+
+def emblema():
+    """SVG dell'emblema letto dal sorgente: importare ui.py richiederebbe Streamlit, che qui non c'è."""
+    for nodo in ast.parse((RADICE / "pigato_bayes" / "ui.py").read_text(encoding="utf-8")).body:
+        if isinstance(nodo, ast.Assign) and nodo.targets[0].id == "EMBLEMA_SVG":
+            return ast.literal_eval(nodo.value)
+    raise ValueError("EMBLEMA_SVG non trovato in pigato_bayes/ui.py")
 
 
 def main():
@@ -49,6 +58,7 @@ def main():
         "streamlitConfig": config,
     }
     html = (RADICE / "web" / "index.template.html").read_text()
+    html = html.replace("{{EMBLEMA}}", emblema())
     html = html.replace("{{FONT}}", "\n  ".join(link_font)).replace("{{STLITE}}", STLITE).replace("{{OPZIONI}}", json.dumps(opzioni, indent=2, ensure_ascii=False))
     (DIST / "index.html").write_text(html)
     print(f"web/dist pronto: {len(file_app)} file Python/JSON, stlite {STLITE}")
