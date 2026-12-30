@@ -295,7 +295,7 @@ def render():
     # tecnica: stesso avviso con spunta, perché è ancora un livello da controllare.
     lv['plausibilita'], lv['pk_attesa'] = _plausibilita(
         lv, fid, dose_die, tau, tinf, peso, eta, altezza, sesso, eg,
-        rrt != "Nessuna", modalita == "Infusione continua", unita_dose)
+        rrt != "Nessuna", modalita == "Infusione continua", unita_dose, eg_sett=eg_sett)
     ok = True
     for i, a in enumerate(lv['plausibilita']):
         st.warning(a + ".")
@@ -329,8 +329,8 @@ def render():
                     + f" — {tetto_fonte}") if tetto_die else None
     _mostra_valutazione(val, regola, _regime_default(nuova_dose, modalita, tau, unita_dose, val['azione'], tau_n)
                         if val['azione'] not in ('MANTIENI', 'DOSE AGGIUNTIVA') else "")
-    firma = hashlib.md5(json.dumps([val['azione'], val['pct'], nuova_dose, mic, kp, sede, lv.get('conc'),
-                                    dose_die, modalita], default=str).encode()).hexdigest()[:8]
+    firma = _firma_widget(val, nuova_dose, mic, kp, sede, lv.get('conc'), dose_die, modalita,
+                          tau, tau_n, unita_dose, rene_txt, fid)
     with st.container(border=True):
         a, b = st.columns(2, vertical_alignment="bottom")
         azioni = ["RIDUCI", "MANTIENI", "AUMENTA", "SOSPENDI", "ALLUNGA INTERVALLO", "ACCORCIA INTERVALLO",
@@ -458,8 +458,23 @@ def _tabella_livelli(chiave, etichetta, n_righe=1):
     return out
 
 
+def _firma_widget(*dati):
+    """
+    Firma dei dati che entra nelle chiavi dei widget di azione, dose, regime e commento. Un dato
+    clinico nuovo deve cambiarla: altrimenti Streamlit tiene il valore già in sessione e ignora il
+    nuovo default calcolato. Perciò i chiamanti le passano tutto quello da cui quei default sono
+    calcolati — la valutazione intera (che porta anche concentrazione libera, albumina usata e
+    tossicità), l'intervallo e l'intervallo accorciato del regime, l'unità di dose, il testo renale
+    e il farmaco del commento. Prima comprendeva solo azione, percentuale e nuova dose, quindi un
+    cambio di intervallo o di funzione renale lasciava in pagina il regime e il commento calcolati
+    sui valori precedenti.
+    """
+    return hashlib.md5(json.dumps(list(dati), sort_keys=True,
+                                  default=str).encode()).hexdigest()[:8]
+
+
 def _plausibilita(lv, fid, dose_die, tau, tinf, peso, eta, altezza, sesso, eg, rrt, continua,
-                  unita_dose):
+                  unita_dose, eg_sett=None):
     """
     Avvisi sulle concentrazioni che quella dose non può dare, confrontandole con la concentrazione
     attesa a un compartimento dalla clearance e dal volume della scheda tecnica (models.PK_ATTESA),
@@ -467,7 +482,9 @@ def _plausibilita(lv, fid, dose_die, tau, tinf, peso, eta, altezza, sesso, eg, r
     """
     if unita_dose != 'mg':          # colistimetato in MUI: la scheda non dà un atteso in MUI
         return [], None
-    atteso_eta = renal.egfr_atteso_eta(int(eta * 365.25), peso=peso, altezza=altezza,
+    # eg_sett entra nella maturazione renale: senza, un pretermine verrebbe trattato come nato a
+    # 40 settimane e l'eGFR atteso sarebbe sovrastimato, quindi la clearance attesa sottostimata.
+    atteso_eta = renal.egfr_atteso_eta(int(eta * 365.25), eg_sett, peso=peso, altezza=altezza,
                                        sesso=sesso) if eta is not None else None
     if eta is not None and eta >= 18:
         atteso_eta = atteso_eta or 100.0

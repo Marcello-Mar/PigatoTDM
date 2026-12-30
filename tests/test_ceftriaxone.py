@@ -210,3 +210,41 @@ def test_le_varianze_lette_come_sd_non_riproducono_la_pta():
     p05 = 100 * np.mean(cu > 0.5)
     assert p05 > 98.5                                  # pubblicato 96,8
     assert abs(p05 - 96.8) > 1.5
+
+
+def test_albumina_obbligatoria_nel_pannello_ceftriaxone():
+    """
+    Senza albumina il pannello non propone nulla (scelta di Marcello del 30/12/2026). Prima
+    l'interfaccia dichiarava di assumere 2,7 g/dL ma il codice passava None e ricadeva su
+    alb_rif = 45 g/L, cioè 4,5 g/dL: due assunzioni diverse, e il testo era quello sbagliato.
+    """
+    from streamlit.testing.v1 import AppTest
+    from test_bayes import CASI, _harness, _sblocca     # noqa: E402
+
+    caso = list(CASI['cef_bambino_critico'])
+    assert caso[-1] == 2.7                              # l'albumina è l'ultimo campo del caso
+    senza = list(caso)
+    senza[-1] = None
+    at = AppTest.from_function(_harness, args=(str(RADICE), *senza), default_timeout=120)
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    _sblocca(at)
+    assert any("Inserisci l'albumina" in w.value for w in at.warning)
+    assert not [c.value for c in at.code if 'Proposta' in c.value]
+    # e nessun testo deve dichiarare un'albumina assunta
+    testi = " ".join([w.value for w in at.warning] + [c.value for c in at.caption])
+    assert "2,7 g/dL" not in testi and "assunta" not in testi
+
+
+def test_l_albumina_assunta_sposterebbe_la_dose_di_una_volta_e_mezza():
+    """
+    Il motivo per cui l'albumina non si assume: fra la mediana PICU di Hartman (2,7 g/dL) e
+    l'albumina di riferimento dell'equazione di Tang (4,5 g/dL) la totale che serve a
+    raggiungere il bersaglio, e quindi la dose proposta, cambia di circa 1,6 volte.
+    """
+    bersaglio = 4.0 * 1.0                               # valle libera ≥ 4 × MIC, MIC 1 mg/L
+    ct_27 = rules.totale_per_libera(bersaglio, 27.0, 'ceftriaxone')
+    ct_45 = rules.totale_per_libera(bersaglio, 45.0, 'ceftriaxone')
+    assert ct_27 == pytest.approx(39.2, abs=0.2)
+    assert ct_45 == pytest.approx(62.6, abs=0.2)
+    assert 1.55 < ct_45 / ct_27 < 1.65

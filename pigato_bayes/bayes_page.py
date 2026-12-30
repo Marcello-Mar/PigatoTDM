@@ -202,8 +202,9 @@ def render():
                                   key=_k('alb'),
                                   help="Serve a ricavare la concentrazione libera dalla totale: il legame del "
                                        "ceftriaxone è saturabile e la frazione libera sale quando l'albumina "
-                                       "scende. Vuota = 2,7 g/dL, la mediana della coorte del modello, "
-                                       "dichiarata nei risultati.")
+                                       "scende. Obbligatoria: senza di essa il pannello non calcola la valle "
+                                       "libera, perché un valore assunto sposta la dose proposta di circa una "
+                                       "volta e mezza (scelta di Marcello del 30/12/2026).")
 
         a, b, c = st.columns(3, vertical_alignment="bottom")
         eg_sett = None
@@ -377,7 +378,8 @@ def render():
 def _prior(farmaco, sesso, gg, peso, altezza, crea, eg_sett, eg, crrt, Sc, Qef, dialisi, modello):
     egv = eg['valore'] if eg else None
     if farmaco == 'Daptomicina':
-        return models.prior_dapto(sesso, gg, peso, crea, crrt, Sc, Qef, dialisi, egfr=egv, altezza=altezza)
+        return models.prior_dapto(sesso, gg, peso, crea, crrt, Sc, Qef, dialisi, egfr=egv, altezza=altezza,
+                                  eg_sett=eg_sett)
     if farmaco == 'Ciprofloxacina':
         return models.prior_cipro(sesso, gg, peso, crea, crrt, Sc, Qef, altezza=altezza, egfr=egv, modello=modello)
     if farmaco == 'Ceftriaxone':
@@ -790,12 +792,22 @@ def _pannello_ceftriaxone(R, cima=None):
     Target: frazione libera ≥ 4 × MIC per tutto l'intervallo (Guilhaumou 2019, la fonte dei
     target del referto; è anche il target più stringente di Hartman). Soglia di tossicità: valle
     totale > 100 mg/L (Le Turnier 2019), debole e non validata nel bambino.
+
+    L'albumina è obbligatoria (scelta di Marcello del 30/12/2026): il legame è saturabile e la
+    frazione libera dipende dall'albumina, quindi assumerne una sposta la dose proposta di circa
+    una volta e mezza fra 2,7 e 4,5 g/dL. Senza albumina il pannello non propone nulla.
     """
     mic = R['mic']
     cmin = R.get('cmin_ss', R['cmin24'])          # valle TOTALE a regime
     cmax = R.get('cmax_ss', R['cmax24'])
     alb_gl = R['alb'] * 10.0 if R.get('alb') else None
-    cu, fu, alb_usata, assunta = rules.concentrazione_libera(cmin, alb_gl, 'ceftriaxone')
+    if alb_gl is None:
+        st.warning("Inserisci l'albumina: senza di essa la valle libera del ceftriaxone non si ricava "
+                   "dalla totale. Il legame è saturabile, quindi la frazione libera dipende "
+                   "dall'albumina: fra 2,7 e 4,5 g/dL la dose proposta cambia di circa una volta e "
+                   "mezza, e un valore assunto non è dichiarabile come stima.")
+        return BLOCCATO
+    cu, fu, alb_usata, _ = rules.concentrazione_libera(cmin, alb_gl, 'ceftriaxone')
     bersaglio = 4.0 * mic
     ok = cu >= bersaglio
     tossico = cmin > rules.REGOLE['ceftriaxone']['tox']
@@ -823,7 +835,7 @@ def _pannello_ceftriaxone(R, cima=None):
     testo = f"{azione}: {ui.n(dose * f, 0)} mg ({ui.n(dose * f / R['peso'], 1)} mg/kg) ogni {ui.n(tau, 0)} h"
     motivi = [f"Valle libera a regime {ui.n(cu, 2)} mg/L (bersaglio 4 × MIC = {ui.n(bersaglio, 2)} mg/L)",
               f"Valle totale a regime {ui.n(cmin, 1)} mg/L, frazione libera {ui.n(fu * 100, 1)}% "
-              f"con albumina {ui.n(alb_usata / 10.0, 1)} g/dL" + (" assunta" if assunta else ""),
+              f"con albumina {ui.n(alb_usata / 10.0, 1)} g/dL inserita",
               f"Con le dosi già somministrate: valle totale {ui.n(R['cmin24'], 1)} mg/L",
               riga_tetto]
     if azione == "AUMENTA":
@@ -839,10 +851,6 @@ def _pannello_ceftriaxone(R, cima=None):
                  nota_tetto,
                  "Valle totale oltre 100 mg/L" if tossico else ""],
         tono='stop' if (dubbio or nota_tetto) else None, dove=cima)
-    if assunta:
-        st.caption("Albumina non inserita: usata la mediana della coorte di Hartman, 2,7 g/dL. Con "
-                   "un'albumina più bassa la frazione libera sale e la valle libera è più alta di quella "
-                   "stampata qui.")
     st.caption("Soglia di tossicità: valle totale > 100 mg/L (Le Turnier 2019, 196 adulti trattati ad alte "
                "dosi per infezione del SNC, OR 4,06, sensibilità 40% e specificità 85% su un esito "
                "composito). Non è validata nel bambino.")

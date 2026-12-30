@@ -1210,3 +1210,58 @@ def test_la_base_del_kp_vale_anche_fuori_dal_ramo_css():
     f = rp._valuta('fq', R['levofloxacin'], {'picco': 10.0}, 0.5, 0.71, 'cns',
                    500, None, '—', 'levofloxacin', 40.0, None, kp_fluido=True, fu_pen=0.69)
     assert f['sito_libero'] and f['sito_fluido'] and abs(f['c_sito'] - 10.0 * 0.71) < 1e-9
+
+
+# ------------------------------------- età gestazionale e firma dei widget
+def test_eta_gestazionale_entra_nella_clearance_attesa():
+    """
+    _plausibilita deve passare l'EG a renal.egfr_atteso_eta: senza, un pretermine viene
+    trattato come nato a 40 settimane, l'eGFR atteso è sovrastimato e la clearance attesa
+    sottostimata, quindi una concentrazione impossibilmente alta non viene più segnalata.
+    """
+    from pigato_bayes import renal
+    gg, peso, altezza, sesso = 10, 1.1, 37.0, 'Maschio'
+    atteso_pretermine = renal.egfr_atteso_eta(gg, 28.0, peso=peso, altezza=altezza, sesso=sesso)
+    atteso_a_termine = renal.egfr_atteso_eta(gg, None, peso=peso, altezza=altezza, sesso=sesso)
+    assert atteso_pretermine < atteso_a_termine * 0.5      # 14,0 contro 35,6 mL/min/1,73 m²
+
+    eg = {'valore': 13.6, 'formula': 'test'}
+    lv = {'conc': 200.0}
+    arg = dict(fid='meropenem', dose_die=100.0, tau=8.0, tinf=0.5, peso=peso,
+               eta=gg / 365.25, altezza=altezza, sesso=sesso, eg=eg, rrt=False,
+               continua=False, unita_dose='mg')
+    _, riga_pretermine = rp._plausibilita(lv, eg_sett=28.0, **arg)
+    _, riga_a_termine = rp._plausibilita(lv, eg_sett=None, **arg)
+    assert riga_pretermine != riga_a_termine
+    # con l'EG la clearance attesa è più alta, quindi la valle attesa più bassa
+    assert float(riga_pretermine.split("L/h")[0].split()[-1].replace(',', '.')) > \
+           float(riga_a_termine.split("L/h")[0].split()[-1].replace(',', '.'))
+
+
+def test_firma_dei_widget_cambia_con_intervallo_e_funzione_renale():
+    """
+    La firma entra nelle chiavi dei widget di azione, dose, regime e commento: deve cambiare
+    con ogni dato da cui quei default sono calcolati. Prima comprendeva solo azione, pct e
+    nuova dose, quindi un cambio di intervallo o di testo renale lasciava in pagina il regime
+    e il commento calcolati sui valori precedenti.
+    """
+    #    val,                          nuova_dose, mic, kp, sede, conc, dose_die, modalita,
+    #    tau, tau_n, unita_dose, rene_txt, fid
+    base = [{'azione': 'MANTIENI', 'pct': 0}, None, 1.0, None, 'sistemico', 12.0, 3000.0,
+            'Intermittente', 8.0, 6.0, 'mg', "funzione renale conservata", 'meropenem']
+    f0 = rp._firma_widget(*base)
+    assert rp._firma_widget(*base) == f0                     # stabile a parità di dati
+
+    def cambiando(i, v):
+        d = list(base)
+        d[i] = v
+        return rp._firma_widget(*d)
+
+    assert cambiando(8, 12.0) != f0                          # intervallo
+    assert cambiando(9, 4.0) != f0                           # intervallo accorciato
+    assert cambiando(10, 'MUI') != f0                        # unità di dose
+    assert cambiando(11, "insufficienza renale") != f0       # testo renale
+    assert cambiando(12, 'meropenem_ev') != f0               # farmaco
+    # l'albumina e la concentrazione libera arrivano dentro la valutazione
+    assert cambiando(0, {'azione': 'MANTIENI', 'pct': 0, 'albumina': 27.0}) != f0
+    assert cambiando(0, {'azione': 'MANTIENI', 'pct': 0, 'c_libera': 1.8}) != f0
