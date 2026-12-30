@@ -27,6 +27,11 @@ export async function onRequest({ request, env, next }) {
   try {
     const dec = new TextDecoder().decode(Uint8Array.from(atob(h.slice(6)), c => c.charCodeAt(0)));
     const i = dec.indexOf(":");
+    // Senza i due punti la stringa non è una credenziale Basic: indexOf darebbe -1, slice(0, -1)
+    // metterebbe nell'utente tutto tranne l'ultimo carattere e slice(0) l'intera stringa nella
+    // parola d'ordine. Non è un aggiramento, perché resta da indovinare la parola d'ordine
+    // intera, ma un'intestazione malformata va respinta e basta.
+    if (i < 0) return negato();
     utente = dec.slice(0, i); pw = dec.slice(i + 1);
   } catch { return negato(); }
   if (!uguali(pw, attesa) || (env.PIGATO_UTENTE && !uguali(utente, env.PIGATO_UTENTE))) return negato();
