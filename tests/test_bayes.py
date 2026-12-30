@@ -14,7 +14,8 @@ sys.path.insert(0, str(RADICE))
 from pigato_bayes import models, pk_engine as pk  # noqa: E402
 
 
-def _harness(radice, farmaco, modello, gg, peso, altezza, crea, mic, dosi, livelli, dialisi, crrt, eg_sett):
+def _harness(radice, farmaco, modello, gg, peso, altezza, crea, mic, dosi, livelli, dialisi, crrt, eg_sett,
+             fibrosi=False):
     import sys
     sys.path.insert(0, radice)
     from datetime import datetime, timedelta
@@ -30,7 +31,7 @@ def _harness(radice, farmaco, modello, gg, peso, altezza, crea, mic, dosi, livel
         eta = gg / 365.25
         eg = renal.egfr_scelta(eta, 'Maschio', peso, altezza, crea, eg_sett)
         bp._calcola(farmaco, 'TEST', 'Maschio', gg, eta, peso, altezza, crea, eg_sett, eg, mic, crrt, 0.85, 2.0,
-                    dialisi, modello, storia, liv, -1)
+                    dialisi, modello, storia, liv, -1, None, fibrosi)
     R = st.session_state.get('b_risultati')
     if R:
         bp._mostra_risultati(R, sto)
@@ -78,13 +79,19 @@ for i, m in enumerate(models.DALBA_MODELLI):
                           [(0, 675, 0.5), (168, 675, 0.5)], [(168, 30.0), (336, 25.0)], "Nessuna", False, None)
 
 
+# casi i cui livelli escono dal modello oltre 3 deviazioni standard (omega stretti di Lim, CRRT a flusso fisso)
+FUORI_MODELLO = {'tobra_crrt', 'dapto_HD_adolescente'}
+
+
 @pytest.mark.parametrize("nome", list(CASI))
 def test_bayes_percorso_completo(nome):
     from streamlit.testing.v1 import AppTest
     at = AppTest.from_function(_harness, args=(str(RADICE), *CASI[nome]), default_timeout=120)
     at.run()
     assert not at.exception, [e.value for e in at.exception]
-    assert not at.error, [e.value for e in at.error]
+    assert bool(at.error) == (nome in FUORI_MODELLO), [e.value for e in at.error]
+    assert all("incompatibili con il modello" in e.value for e in at.error)
+    _sblocca(at)
     R = at.session_state['b_risultati']
     par = R['par']
     assert all(v > 0 for v in par.values() if v)
@@ -116,6 +123,7 @@ def test_regime_aminoglicoside_proposto_rispetta_i_criteri():
     from streamlit.testing.v1 import AppTest
     at = AppTest.from_function(_harness, args=(str(RADICE), *CASI['amika_10h']), default_timeout=120)
     at.run()
+    _sblocca(at)
     tab = [d.value for d in at.dataframe if 'Picco/MIC' in d.value.columns][0]
     scelte = tab[tab['OK'] == 'sì']
     assert len(scelte), tab
@@ -182,5 +190,158 @@ def test_avviso_parametro_al_limite_a_video_e_nel_referto():
     at.run()
     assert not at.exception
     assert any("limite superiore" in e.value for e in at.error)
+    _sblocca(at)
     referto = [c.value for c in at.code if 'Proposta' in c.value or 'Forecast' in c.value]
     assert referto and "ATTENZIONE" in referto[-1]
+
+
+def _sblocca(at):
+    """Spunta gli avvisi: senza la spunta proposta e referto non si vedono."""
+    caselle = [c for c in at.checkbox if c.label.startswith("Ho letto l'avviso")]
+    if not caselle:
+        return at, False
+    for c in caselle:
+        c.check()
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    return at, True
+
+
+def _esegui(caso, spunta=True):
+    from streamlit.testing.v1 import AppTest
+    at = AppTest.from_function(_harness, args=(str(RADICE), *caso), default_timeout=120)
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    if spunta:
+        _sblocca(at)
+    return at, [c.value for c in at.code if 'Proposta' in c.value or 'Forecast' in c.value][-1]
+
+
+def _dapto(livelli):
+    """10 anni, 30 kg, quattro dosi da 280 mg in infusione breve; attesi circa 80 mg/L dopo la dose delle 72 h."""
+    return ('Daptomicina', None, 10 * 365, 30.0, 138.0, 0.4, 0.5,
+            [(0, 280, 0.08), (24, 280, 0.08), (48, 280, 0.08), (72, 280, 0.08)], livelli, "Nessuna", False, None)
+
+
+def test_picco_incompatibile_avvisa_e_chiede_la_spunta():
+    """Un picco dieci volte più basso dell'atteso gonfia il volume: la proposta si vede solo dopo la spunta."""
+    from streamlit.testing.v1 import AppTest
+    at = AppTest.from_function(_harness, args=(str(RADICE), *_dapto([(71.9, 1.2), (72.5, 5.8)])),
+                               default_timeout=120)
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    assert not [c for c in at.code if 'Proposta' in c.value], "il referto non deve comparire prima della spunta"
+    assert any("fuori dalla popolazione" in w.value for w in at.warning)
+    at, spuntato = _sblocca(at)
+    assert spuntato
+    referto = [c.value for c in at.code if 'Proposta' in c.value][-1]
+    assert "Livelli incompatibili con il modello" in referto and "volume centrale" in referto
+    assert "Senza il livello di 5,8 mg/L" in referto          # indica il campione da controllare
+    assert at.session_state['b_risultati']['par']['V1'] > 5 * at.session_state['b_risultati']['prior']['par']['V1']
+
+
+@pytest.mark.parametrize("livelli", [[(71.9, 1.2)], [(71.9, 1.2), (72.5, 58.0)]])
+def test_livelli_compatibili_non_danno_avvisi(livelli):
+    at, referto = _esegui(_dapto(livelli))
+    assert not at.error and "ATTENZIONE" not in referto and "MANTIENI" in referto
+
+
+def test_riduzione_resta_anche_con_livelli_incompatibili():
+    """Un livello molto alto può essere un accumulo vero: la riduzione si propone, dopo la spunta."""
+    caso = list(CASI['amika_10h'])
+    caso[8] = [(10, 35.0)]
+    at, referto = _esegui(caso)
+    assert "incompatibili" in referto and "Proposta: 330 mg" in referto
+
+
+@pytest.mark.parametrize("nome,livelli", [
+    ('cipro_rajagopalan', [(9.5, 0.25)]),                       # residuo oltre soglia, parametri nella norma
+    ('dapto_HD_adolescente', [(47.5, 2.5)]),
+])
+def test_livelli_incompatibili_bloccano_finche_non_si_spunta(nome, livelli):
+    """La proposta resta, anche se è un aumento, ma solo dopo la spunta dell'avviso."""
+    from streamlit.testing.v1 import AppTest
+    caso = list(CASI[nome])
+    caso[8] = livelli
+    at = AppTest.from_function(_harness, args=(str(RADICE), *caso), default_timeout=120)
+    at.run()
+    assert not [c for c in at.code if 'Proposta' in c.value]
+    at, _ = _sblocca(at)
+    referto = [c.value for c in at.code if 'Proposta' in c.value][-1]
+    assert "Livelli incompatibili con il modello" in referto
+
+
+def test_incompatibilita_parametri_e_residui():
+    prior, om = {'CL': 1.0, 'V1': 10.0}, {'CL': 0.3, 'V1': 0.2}
+    dosi = [{'ore': 0.0, 'dose': 100.0, 'tinf': 0.5}]
+    c = float(pk.conc(prior, dosi, 5.0)[0])
+    assert pk.incompatibilita(prior, om, prior, dosi, [{'ore': 5.0, 'conc': c}], 0.1) == ([], [])
+    par = {'CL': 1.0, 'V1': 10.0 * 2.718281828 ** 0.62}         # 3,1 deviazioni standard
+    parametri, _ = pk.incompatibilita(prior, om, par, dosi, [], 0.1)
+    assert [x['nome'] for x in parametri] == ['V1'] and parametri[0]['z'] == pytest.approx(3.1, abs=0.01)
+    _, residui = pk.incompatibilita(prior, om, prior, dosi, [{'ore': 5.0, 'conc': c * 1.35}], 0.1, errore='lineare')
+    assert residui[0]['z'] == pytest.approx(3.5, abs=0.01)
+
+
+def test_fuori_scheda_tecnica_avvisa_e_chiede_la_spunta():
+    """Ciprofloxacina a 10 mg/kg ogni 8 h: il target chiede di più della dose delle schede."""
+    from streamlit.testing.v1 import AppTest
+    at = AppTest.from_function(_harness, args=(str(RADICE), *CASI['cipro_rajagopalan']), default_timeout=120)
+    at.run()
+    assert not [c for c in at.code if 'Proposta' in c.value]
+    assert any("Fuori scheda tecnica" in w.value for w in at.warning)
+    at, _ = _sblocca(at)
+    referto = [c.value for c in at.code if 'Proposta' in c.value][-1]
+    assert "Tetto di dose: 160 mg per somministrazione (10 mg/kg)" in referto
+    assert "Fuori scheda tecnica" in referto and "276 mg" in referto
+    assert "Proposta: AUMENTA: 276 mg" in referto           # la dose calcolata resta
+
+
+@pytest.mark.parametrize("nome,atteso", [
+    ('amika_10h', "Tetto di dose: 750 mg per somministrazione (30 mg/kg)"),
+    ('genta_10h_bambino', "Tetto di dose: 142 mg per somministrazione (7,5 mg/kg)"),
+    ('dapto_bambino', "Tetto di dose: 360 mg per somministrazione (12 mg/kg)"),
+    ('dapto_adulto', "Tetto di dose: 960 mg per somministrazione (12 mg/kg)"),
+    ('dalba_0', "Tetto di dose: 540 mg per somministrazione (18 mg/kg)"),
+])
+def test_il_referto_dichiara_sempre_il_tetto(nome, atteso):
+    _, referto = _esegui(CASI[nome])
+    assert atteso in referto
+
+
+def test_fibrosi_cistica_alza_il_tetto_degli_aminoglicosidi():
+    """Amikacina: 30 mg/kg di norma, 40 in fibrosi cistica."""
+    caso = list(CASI['amika_10h'])
+    _, senza = _esegui(caso)
+    _, con = _esegui(caso + [True])
+    assert "750 mg per somministrazione (30 mg/kg)" in senza
+    assert "1000 mg per somministrazione (40 mg/kg)" in con and "fibrosi cistica" in con
+
+
+def test_tobramicina_fibrosi_dal_modello_di_hennig():
+    """Scegliere Hennig 2008 vale come dichiarare la fibrosi cistica: 10 mg/kg, max 600 mg."""
+    _, referto = _esegui(CASI['tobra_fc'])
+    assert "Tetto di dose: 380 mg per somministrazione (10 mg/kg)" in referto and "fibrosi cistica" in referto
+
+
+def test_tetto_per_eta_e_intervallo():
+    """Il tetto segue l'età; i limiti per 24 h si riportano all'intervallo in uso."""
+    assert models.tetto_dose('Daptomicina', 30, 3.5)[0] == pytest.approx(42.0)          # 12 mg/kg sotto i 2 mesi
+    assert models.tetto_dose('Daptomicina', 200, 7.0)[0] == pytest.approx(98.0)         # 14 mg/kg
+    assert models.tetto_dose('Daptomicina', 15 * 365, 50.0)[0] == pytest.approx(600.0)  # 12 mg/kg dai 12 anni
+    assert models.tetto_dose('Ciprofloxacina', 8 * 365, 60.0, 8.0)[0] == pytest.approx(400.0)   # tetto assoluto
+    assert models.tetto_dose('Ciprofloxacina', 40 * 365, 70.0, 24.0)[0] == pytest.approx(400.0)
+    assert models.tetto_dose('Amikacina', 8 * 365, 80.0, 24.0)[0] == pytest.approx(1500.0)      # 1,5 g al giorno
+    assert models.tetto_dose('Vancomicina', 8 * 365, 25.0)[0] == pytest.approx(2000.0)   # 80 mg/kg/die
+    assert models.tetto_dose('Metronidazolo', 8 * 365, 25.0) == (None, "")
+
+
+def test_tetto_del_ceftriaxone():
+    """Ceftriaxone: 50 mg/kg nel neonato, 100 mg/kg nel bambino con il limite di 4 g al giorno."""
+    assert models.tetto_dose('Ceftriaxone', 10, 3.2, 24.0)[0] == pytest.approx(160.0)
+    assert models.tetto_dose('Ceftriaxone', 8 * 365, 25.0, 24.0)[0] == pytest.approx(2500.0)
+    # 100 mg/kg su 50 kg sarebbero 5 g: vince il limite assoluto
+    assert models.tetto_dose('Ceftriaxone', 15 * 365, 50.0, 24.0)[0] == pytest.approx(4000.0)
+    # a q12h il limite per 24 h si divide fra le due somministrazioni
+    assert models.tetto_dose('Ceftriaxone', 8 * 365, 25.0, 12.0)[0] == pytest.approx(1250.0)
+    assert models.tetto_dose('ceftriaxone', 8 * 365, 25.0, 24.0)[0] == pytest.approx(2500.0)

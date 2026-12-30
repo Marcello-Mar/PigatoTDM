@@ -12,6 +12,7 @@ documenti collegati.
 | Funzione renale, massa magra, superficie corporea, AUC da due livelli | gli articoli originali di ogni formula | [formule-renali.md](fonti/formule-renali.md) |
 | Breakpoint | EUCAST v16.1, foglio xlsx ufficiale | [breakpoint-penetrazioni.md](fonti/breakpoint-penetrazioni.md) |
 | Penetrazione nei tessuti | 231 voci con i riferimenti nella scheda; 34 lette sulla fonte per esteso, fra cui tutte e 21 quelle di cefazolina, ceftriaxone e oxacillina | [breakpoint-penetrazioni.md](fonti/breakpoint-penetrazioni.md) |
+| Dose massima proponibile nella stima bayesiana e nel referto di consulenza | le dosi più alte delle schede PIGATO, per farmaco ed età | [tetti-di-dose.md](fonti/tetti-di-dose.md) |
 | Verifica del calcolo | mapbayr e mrgsolve in R, 100 casi | [verifica/LEGGIMI.md](../verifica/LEGGIMI.md) |
 
 Le librerie di modelli (per esempio nlmixr2lib) valgono come controllo incrociato, mai come fonte.
@@ -31,6 +32,9 @@ Le librerie di modelli (per esempio nlmixr2lib) valgono come controllo incrociat
 | Vancomicina: AUC24 400–600 a qualunque MIC | nessun dato sostiene una dose più bassa con MIC sotto 1 mg/L |
 | Dalbavancina: soglia unica 16,53 mg/L in forecast e referto | fAUC24/MIC 111,1 alla MIC 0,25 mg/L, breakpoint EUCAST |
 | Beta-lattamico sottoesposto sotto i 18 anni: ricontrollo a 24 h al primo controllo, a 48 h dai successivi | Gatti e Pea 2023 anticipano solo dopo il primo controllo |
+| Dose oltre il massimo delle schede PIGATO per quel farmaco e quell'età: avviso di uscita dalla scheda tecnica, dose invariata | la dose la decide il clinico; l'avviso chiede una spunta, così non può essere ignorato, e il referto non si vede finché non è spuntato |
+| Azoli: l'avviso aggiunge l'aumento guidato dal TDM (voriconazolo e posaconazolo fino al doppio della dose giornaliera) | Gatti 2022 non pubblica dosi massime, e il suo aumento esce dalla scheda tecnica per disegno |
+| Stima bayesiana con un parametro o un livello oltre 3 deviazioni standard dal modello: avviso che nomina il valore, con spunta obbligatoria, dose invariata | un campione sbagliato gonfia volume e clearance e fa salire la dose, ma la decisione resta a chi legge. La soglia è una scelta del servizio: su 3285 pazienti simulati dai modelli scatta senza motivo in 1 caso. Una valle isolata troppo bassa può non essere riconosciuta |
 | Danno renale acuto da sepsi da meno di 48 h e albumina sotto 2,5 g/dL: avvertenza, dose invariata | la fonte indica la direzione del rischio, non una percentuale |
 | Cefazolina e ceftriaxone: frazione libera calcolata dalla concentrazione totale, con legame saturabile e albumina del paziente | il laboratorio dosa solo la totale e una percentuale fissa sbaglia in entrambe le direzioni |
 | Dove EUCAST non pubblica un breakpoint di MIC (stafilococchi con cefazolina, ceftriaxone e oxacillina): MIC empirica dall'ECOFF | la sensibilità si deduce dalla cefoxitina; il referto dichiara che è un ECOFF |

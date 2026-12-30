@@ -313,8 +313,12 @@ def classifica_fasce(valore, fasce, target_incluso=True):
     return fasce[-1][2], fasce[-1][3]
 
 
-def arrotonda_dose(mg):
-    """Arrotonda una dose giornaliera a un passo clinicamente leggibile."""
+def arrotonda_dose(mg, verso='vicino'):
+    """
+    Arrotonda una dose giornaliera a un passo clinicamente leggibile.
+
+    verso='giu': arrotonda per difetto, per non superare un tetto di dose.
+    """
     if mg is None or mg <= 0:
         return mg
     if mg >= 4000:
@@ -331,7 +335,8 @@ def arrotonda_dose(mg):
         passo = 5
     else:
         passo = 1 if mg >= 10 else 0.1
-    return round(mg / passo) * passo
+    n = math.floor(mg / passo) if verso == 'giu' else round(mg / passo)
+    return n * passo
 
 
 def auc_da_due_livelli(c1, t1, c2, t2, tau, tinf):

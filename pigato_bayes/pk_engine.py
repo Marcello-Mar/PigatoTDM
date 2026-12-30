@@ -252,6 +252,43 @@ def mappa_bayesiana(prior, omega, storia, livelli, sigma_prop, sigma_add=0.0, t_
     return p, descr, avvisi
 
 
+# Oltre 3 deviazioni standard un livello o un parametro non è credibile per il modello. Su 3285 pazienti
+# simulati dai modelli dell'app, con livelli corretti, la soglia scatta in 1 caso (0,03%); con 2,5 fino
+# all'1,3%. Non è una garanzia sul campione: una valle dieci volte troppo bassa può restare compatibile
+# con una clearance alta e non far scattare nulla, soprattutto se è l'unico livello.
+SOGLIA_INCOMPATIBILE = 3.0
+
+
+def incompatibilita(prior, omega, par, storia, livelli, sigma_prop, sigma_add=0.0, t_inf=0.5, errore='log',
+                    soglia=SOGLIA_INCOMPATIBILE):
+    """
+    Segni che i livelli non sono compatibili con il modello, dopo la stima MAP.
+
+    Restituisce (parametri, residui):
+    parametri: {'nome', 'rapporto', 'z'} con |ln(individuale/popolazione)|/omega oltre la soglia;
+    residui: {'i', 'osservato', 'previsto', 'z'} per i livelli che la stima individuale non riproduce,
+    con scarto in unità dell'errore residuo del modello oltre la soglia.
+    Servono tutti e due i controlli: dove il volume è fisso (Hirt 2021) o ha un omega stretto
+    (Hennig 2008) un campione sbagliato si vede nel residuo e non nel parametro.
+    """
+    parametri = []
+    for k in PARAMETRI:
+        if omega.get(k, 0) > 0 and prior.get(k, 0) > 0:
+            z = float(np.log(par[k] / prior[k]) / omega[k])
+            if abs(z) > soglia:
+                parametri.append({'nome': k, 'rapporto': par[k] / prior[k], 'z': z})
+    residui = []
+    for i, l in enumerate(livelli):
+        f = max(float(conc(par, storia, l['ore'], t_inf)[0]), 1e-6)
+        if sigma_add > 0 or errore == 'lineare':
+            z = (l['conc'] - f) / float(np.sqrt((sigma_prop * f) ** 2 + sigma_add ** 2))
+        else:
+            z = float(np.log(l['conc'] / f)) / sigma_prop
+        if abs(z) > soglia:
+            residui.append({'i': i, 'osservato': l['conc'], 'previsto': f, 'z': z})
+    return parametri, residui
+
+
 def omega_da_cv(cv_percent):
     """CV% di una distribuzione log-normale → SD su scala log."""
     c = cv_percent / 100.0

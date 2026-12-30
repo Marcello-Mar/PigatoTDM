@@ -606,6 +606,368 @@ def prior_amino(farmaco, modello, sesso, gg, peso, altezza, crea, crrt, Sc, Qef,
 
 
 # ============================================================
+# TETTO DI DOSE
+# ============================================================
+# Dose massima che la TDM bayesiana può proporre, per farmaco ed età. Sono le dosi più alte delle
+# schede PIGATO (scelta di Marcello del 29/12/2026): oltre, la decisione resta al clinico e non esce
+# da un calcolo. Il referto dichiara sempre il tetto e, quando limita la proposta, dice che il target
+# richiederebbe di più.
+#   mgkg_dose: mg/kg per dose; mgkg_die: mg/kg per 24 h; mg_dose e mg_die: limiti assoluti.
+# Si applicano tutti; vale il più basso.
+TETTI = {
+    'Daptomicina': [
+        (60, {'mgkg_dose': 12.0, 'mgkg_die': 12.0},
+         "6 mg/kg ogni 12 h sotto i 2 mesi (UpToDate/Lexidrug, daptomicina pediatrica)"),
+        (365, {'mgkg_dose': 14.0, 'mgkg_die': 14.0},
+         "estremo alto dell'intervallo 6–14 mg/kg oltre i 2 mesi (UpToDate/Lexidrug)"),
+        (4380, {'mgkg_dose': 12.0, 'mgkg_die': 12.0},
+         "12 mg/kg nella batteriemia da S. aureus sotto i 7 anni (FDA, SmPC) e fino a 10–12 da "
+         "modelli PK a 7–11 anni (UpToDate/Lexidrug)"),
+        (6570, {'mgkg_dose': 12.0, 'mgkg_die': 12.0},
+         "12 mg/kg dai 12 anni (scelta del servizio): la scheda tecnica si ferma a 7 e i modelli PK "
+         "arrivano a 8–10 (UpToDate/Lexidrug), ma contro l'enterococco resistente alla vancomicina "
+         "l'adulto giova di dosi sopra i 10 mg/kg (Britt 2017) e la simulazione pediatrica ne chiede "
+         "10–14 a questa età (Olney 2024). Nessun dato pediatrico di esposizione misurata"),
+        (None, {'mgkg_dose': 12.0, 'mgkg_die': 12.0},
+         "10 mg/kg nella batteriemia da MRSA e fino a 12 nelle infezioni gravi, enterococco "
+         "compreso (UpToDate/Lexidrug)"),
+    ],
+    'Ciprofloxacina': [
+        (6570, {'mgkg_dose': 10.0, 'mgkg_die': 30.0, 'mg_dose': 400.0, 'mg_die': 1200.0},
+         "10 mg/kg ogni 8 h, non oltre 400 mg per dose e 1,2 g al giorno (Red Book 2024-2027, "
+         "Tabella 4.3)"),
+        (None, {'mg_dose': 400.0, 'mg_die': 1200.0},
+         "400 mg ogni 8 h (Farmacotherapeutisch Kompas; IDSA AMR 2026)"),
+    ],
+    'Gentamicina': [
+        (6570, {'mgkg_dose': 7.5}, "7,5 mg/kg ogni 24 h (Red Book 2024-2027, Tabella 4.3)"),
+        (None, {'mgkg_dose': 7.0}, "7 mg/kg ogni 24 h (Farmacotherapeutisch Kompas)"),
+    ],
+    'Tobramicina': [
+        (730, {'mgkg_dose': 9.5}, "9,5 mg/kg ogni 24 h sotto i 2 anni (UpToDate/Lexidrug)"),
+        (2920, {'mgkg_dose': 8.5}, "8,5 mg/kg ogni 24 h da 2 a 7 anni (UpToDate/Lexidrug)"),
+        (6570, {'mgkg_dose': 7.0}, "7 mg/kg ogni 24 h dagli 8 anni (UpToDate/Lexidrug)"),
+        (None, {'mgkg_dose': 6.0}, "6 mg/kg ogni 24 h (Farmacotherapeutisch Kompas)"),
+    ],
+    'Amikacina': [
+        (6570, {'mgkg_dose': 30.0, 'mg_die': 1500.0},
+         "30 mg/kg ogni 24 h, non oltre 1,5 g al giorno (schede PIGATO: Viscoli 1991, EORTC 1993; "
+         "Kinderformularium)"),
+        (None, {'mgkg_dose': 15.0, 'mg_die': 1500.0},
+         "15 mg/kg ogni 24 h, non oltre 1,5 g al giorno (Farmacotherapeutisch Kompas)"),
+    ],
+    'Ceftriaxone': [
+        (28, {'mgkg_die': 50.0},
+         "50 mg/kg ogni 24 h nel neonato, anche nella meningite (schede PIGATO)"),
+        (6570, {'mgkg_die': 100.0, 'mg_die': 4000.0},
+         "100 mg/kg al giorno, fino a 4 g al giorno nella meningite e nell'endocardite "
+         "(schede PIGATO)"),
+        (None, {'mg_die': 4000.0},
+         "2 g al giorno, fino a 4 g nella meningite e nell'endocardite (schede PIGATO)"),
+    ],
+    'Vancomicina': [
+        (28, {'mgkg_die': 60.0},
+         "15 mg/kg ogni 6 h nel neonato a PMA ≥ 45 settimane (schede PIGATO)"),
+        (90, {'mgkg_die': 60.0},
+         "15 mg/kg ogni 6 h (schede PIGATO: la dose pediatrica parte da 3 mesi)"),
+        (4380, {'mgkg_die': 80.0},
+         "20 mg/kg ogni 6 h da 3 mesi a 12 anni (schede PIGATO)"),
+        (6570, {'mgkg_die': 70.0, 'mg_die': 3600.0},
+         "17,5 mg/kg ogni 6 h dai 12 anni, dose iniziale non oltre 3,6 g al giorno (schede PIGATO)"),
+        (None, {'mgkg_die': 45.0},
+         "15 mg/kg ogni 8 h, oppure 40–45 mg/kg al giorno in infusione continua (schede PIGATO)"),
+    ],
+    'Meropenem': [
+        (6570, {'mgkg_die': 120.0, 'mg_dose': 2000.0, 'mg_die': 6000.0},
+         "40 mg/kg ogni 8 h nella meningite, non oltre 2 g per dose e 6 g al giorno (schede PIGATO)"),
+        (None, {'mg_die': 6000.0}, "2 g ogni 8 h (schede PIGATO)"),
+    ],
+    'Piperacillina-tazobactam': [
+        (28, {'mgkg_die': 480.0},
+         "piperacillina 80 mg/kg ogni 4 h oltre le 35 settimane di PMA (schede PIGATO)"),
+        (6570, {'mgkg_die': 400.0, 'mg_dose': 4000.0, 'mg_die': 16000.0},
+         "piperacillina 100 mg/kg ogni 6 h, non oltre 4 g per dose e 16 g al giorno (schede PIGATO)"),
+        (None, {'mg_die': 16000.0}, "piperacillina 4 g ogni 6 h (schede PIGATO)"),
+    ],
+    'Ceftazidima': [
+        (28, {'mgkg_die': 150.0}, "50 mg/kg per dose, non oltre 150 mg/kg al giorno (schede PIGATO)"),
+        (6570, {'mgkg_die': 300.0, 'mg_die': 12000.0},
+         "100 mg/kg ogni 8 h, non oltre 12 g al giorno (schede PIGATO)"),
+        (None, {'mg_die': 9000.0},
+         "fino a 9 g al giorno in infusione continua con funzione renale normale (schede PIGATO)"),
+    ],
+    'Cefepime': [
+        (28, {'mgkg_die': 120.0}, "40 mg/kg ogni 8 h nel neonato (schede PIGATO)"),
+        (6570, {'mgkg_die': 150.0, 'mg_die': 6000.0},
+         "50 mg/kg ogni 8 h, non oltre 6 g al giorno (schede PIGATO)"),
+        (None, {'mg_die': 6000.0}, "2 g ogni 8 h (schede PIGATO)"),
+    ],
+    'Ampicillina': [
+        (28, {'mgkg_die': 400.0},
+         "100 mg/kg ogni 6 h nella meningite, non oltre 400 mg/kg al giorno (schede PIGATO)"),
+        (6570, {'mgkg_die': 400.0, 'mg_die': 12000.0},
+         "50–67 mg/kg ogni 4 h nella meningite e nell'endocardite, non oltre 12 g al giorno "
+         "(schede PIGATO)"),
+        (None, {'mg_die': 12000.0}, "2 g ogni 4 h (schede PIGATO)"),
+    ],
+    'Ampicillina-sulbactam': [
+        (28, {'mgkg_die': 300.0},
+         "ampicillina 100 mg/kg ogni 8 h nell'Acinetobacter resistente (schede PIGATO)"),
+        (6570, {'mgkg_die': 400.0, 'mg_dose': 2000.0, 'mg_die': 12000.0},
+         "ampicillina 400 mg/kg al giorno nei Gram-negativi resistenti, non oltre 2 g per dose e "
+         "12 g al giorno (schede PIGATO)"),
+        (None, {'mg_die': 18000.0},
+         "ampicillina 18 g al giorno: 9 g della combinazione ogni 8 h nell'Acinetobacter resistente "
+         "(schede PIGATO)"),
+    ],
+    'Ceftazidima-avibactam': [
+        (28, {'mgkg_die': 90.0}, "ceftazidima 30 mg/kg ogni 8 h (schede PIGATO)"),
+        (6570, {'mgkg_die': 150.0, 'mg_dose': 2000.0},
+         "ceftazidima 50 mg/kg ogni 8 h, non oltre 2 g per dose (schede PIGATO)"),
+        (None, {'mg_die': 6000.0}, "ceftazidima 2 g ogni 8 h (schede PIGATO)"),
+    ],
+    'Meropenem-vaborbactam': [
+        (6570, {'mgkg_die': 120.0, 'mg_dose': 2000.0},
+         "meropenem 40 mg/kg ogni 8 h, non oltre 2 g per dose (schede PIGATO)"),
+        (None, {'mg_die': 6000.0}, "meropenem 2 g ogni 8 h (schede PIGATO)"),
+    ],
+    'Cefiderocol': [
+        (28, {'mgkg_die': 120.0}, "40 mg/kg ogni 8 h dalle 32 settimane di EG (schede PIGATO)"),
+        (6570, {'mgkg_die': 180.0, 'mg_dose': 2000.0},
+         "60 mg/kg ogni 8 h, non oltre 2 g per dose (schede PIGATO)"),
+        (None, {'mg_die': 8000.0},
+         "2 g ogni 6 h con clearance della creatinina ≥ 120 mL/min (schede PIGATO)"),
+    ],
+    'Ceftobiprolo': [
+        (90, {'mgkg_die': 30.0}, "15 mg/kg ogni 12 h nel neonato a termine (schede PIGATO)"),
+        (6570, {'mgkg_die': 45.0, 'mg_dose': 500.0},
+         "15 mg/kg ogni 8 h, non oltre 500 mg per dose (schede PIGATO)"),
+        (None, {'mg_die': 2000.0},
+         "500 mg ogni 6 h nei primi 8 giorni della batteriemia da S. aureus (schede PIGATO)"),
+    ],
+    'Ceftarolina': [
+        (60, {'mgkg_die': 18.0}, "6 mg/kg ogni 8 h sotto i 2 mesi (schede PIGATO)"),
+        (6570, {'mgkg_die': 45.0, 'mg_dose': 600.0, 'mg_die': 1800.0},
+         "15 mg/kg ogni 8 h nell'osteomielite, non oltre 600 mg per dose e 1,8 g al giorno "
+         "(schede PIGATO)"),
+        (None, {'mg_die': 1800.0}, "600 mg ogni 8 h (schede PIGATO)"),
+    ],
+    'Ceftolozano-tazobactam': [
+        (28, {'mgkg_die': 60.0}, "ceftolozano 20 mg/kg ogni 8 h dalle 32 settimane di EG (schede PIGATO)"),
+        (6570, {'mgkg_die': 150.0, 'mg_dose': 2000.0},
+         "ceftolozano 50 mg/kg ogni 8 h, non oltre 2 g per dose (schede PIGATO)"),
+        (None, {'mg_die': 6000.0}, "ceftolozano 2 g ogni 8 h (schede PIGATO)"),
+    ],
+    'Cefazolina': [
+        (28, {'mgkg_die': 150.0}, "50 mg/kg ogni 8 h oltre gli 8 giorni di vita (schede PIGATO)"),
+        (6570, {'mgkg_die': 150.0, 'mg_die': 12000.0},
+         "50 mg/kg ogni 8 h nelle infezioni osteoarticolari, non oltre 12 g al giorno (schede PIGATO)"),
+        (None, {'mg_die': 6000.0},
+         "1 g ogni 4 h nell'endocardite, oppure 6 g al giorno in infusione continua (schede PIGATO)"),
+    ],
+    'Oxacillina': [
+        (60, {'mgkg_die': 300.0}, "75 mg/kg ogni 6 h nella meningite a 29–60 giorni (schede PIGATO)"),
+        (6570, {'mgkg_die': 200.0, 'mg_die': 12000.0},
+         "50 mg/kg ogni 6 h, non oltre 12 g al giorno (schede PIGATO)"),
+        (None, {'mg_die': 12000.0}, "2 g ogni 4 h nella batteriemia (schede PIGATO)"),
+    ],
+    'Linezolid': [
+        (28, {'mgkg_die': 36.0, 'mg_die': 600.0},
+         "12 mg/kg ogni 8 h, non oltre 600 mg al giorno (schede PIGATO)"),
+        (6570, {'mgkg_die': 30.0, 'mg_die': 1200.0},
+         "10 mg/kg ogni 8 h fino a 11 anni, non oltre 1200 mg al giorno (schede PIGATO)"),
+        (None, {'mg_die': 1200.0}, "600 mg ogni 12 h (schede PIGATO)"),
+    ],
+    'Levofloxacina': [
+        (28, {'mgkg_die': 30.0}, "10 mg/kg ogni 8 h, solo per l'antrace (schede PIGATO)"),
+        (6570, {'mgkg_die': 20.0, 'mg_dose': 500.0, 'mg_die': 1000.0},
+         "10 mg/kg ogni 12 h, non oltre 500 mg per dose e 1 g al giorno (schede PIGATO)"),
+        (None, {'mg_die': 1000.0}, "500 mg ogni 12 h (schede PIGATO)"),
+    ],
+    'Teicoplanina': [
+        (60, {'mgkg_die': 16.0}, "carico 16 mg/kg nel neonato (schede PIGATO)"),
+        (6570, {'mgkg_die': 24.0}, "carico 12 mg/kg ogni 12 h dai 12 anni (schede PIGATO)"),
+        (None, {'mgkg_die': 24.0}, "carico 12 mg/kg ogni 12 h (schede PIGATO)"),
+    ],
+    'Fosfomicina': [
+        (28, {'mgkg_die': 200.0}, "200 mg/kg al giorno a 40–44 settimane di PMA (schede PIGATO)"),
+        (6570, {'mgkg_die': 400.0, 'mg_dose': 8000.0, 'mg_die': 24000.0},
+         "400 mg/kg al giorno, non oltre 8 g per dose e 24 g al giorno (schede PIGATO)"),
+        (None, {'mg_dose': 8000.0, 'mg_die': 24000.0},
+         "16–24 g al giorno nella meningite, non oltre 8 g per dose (schede PIGATO)"),
+    ],
+    'Colistimetato': [
+        (28, {'mgkg_die': 0.075}, "75.000 UI/kg al giorno nel pretermine (schede PIGATO)"),
+        (6570, {'mgkg_die': 0.21, 'mg_die': 12.0},
+         "70.000 UI/kg ogni 8 h sotto i 40 kg, non oltre 12 MUI al giorno (schede PIGATO)"),
+        (None, {'mg_die': 12.0},
+         "fino a 12 MUI al giorno con buona funzione renale, esperienza limitata (schede PIGATO)"),
+    ],
+    'Cotrimossazolo': [
+        (28, {'mgkg_die': 12.0},
+         "trimetoprim 3 mg/kg ogni 6 h oltre le 4 settimane (schede PIGATO: controindicato prima)"),
+        (6570, {'mgkg_die': 20.0},
+         "trimetoprim 5 mg/kg ogni 6 h nella polmonite da Pneumocystis, senza dose massima "
+         "(schede PIGATO)"),
+        (None, {'mgkg_die': 20.0},
+         "trimetoprim 20 mg/kg al giorno nella polmonite da Pneumocystis (schede PIGATO)"),
+    ],
+    'Fluconazolo': [
+        (28, {'mgkg_die': 25.0}, "carico 25 mg/kg il primo giorno (schede PIGATO)"),
+        (6570, {'mgkg_die': 25.0, 'mg_die': 1600.0},
+         "carico 25 mg/kg, e fino a 20 mg/kg al giorno nei casi eccezionali dai 12 anni, non oltre "
+         "1600 mg (schede PIGATO)"),
+        (None, {'mg_die': 800.0},
+         "800 mg al giorno nella criptococcosi meningea e come carico (schede PIGATO)"),
+    ],
+    'Voriconazolo': [
+        (6570, {'mgkg_die': 18.0},
+         "9 mg/kg ogni 12 h nelle prime 24 h sotto i 15 anni (schede PIGATO)"),
+        (None, {'mgkg_die': 12.0, 'mg_die': 800.0},
+         "carico 6 mg/kg ogni 12 h per via endovenosa, 400 mg ogni 12 h per bocca (schede PIGATO)"),
+    ],
+    'Posaconazolo': [
+        (6570, {'mgkg_die': 24.0, 'mg_die': 800.0},
+         "24 mg/kg al giorno con la sospensione, non oltre 800 mg (schede PIGATO, uso off-label)"),
+        (None, {'mg_die': 800.0}, "400 mg ogni 12 h con la sospensione (schede PIGATO)"),
+    ],
+    'Isavuconazolo': [
+        (6570, {'mgkg_die': 24.0, 'mg_die': 600.0},
+         "isavuconazolo 8 mg/kg ogni 8 h come carico sotto i 3 anni, non oltre 200 mg per dose "
+         "(schede PIGATO)"),
+        (None, {'mg_die': 600.0}, "200 mg ogni 8 h come carico (schede PIGATO)"),
+    ],
+    'Ganciclovir': [
+        (28, {'mgkg_die': 32.0},
+         "valganciclovir 16 mg/kg ogni 12 h per bocca nel CMV congenito; ganciclovir endovena "
+         "6 mg/kg ogni 12 h (schede PIGATO)"),
+        (6570, {'mgkg_die': 32.0, 'mg_die': 1800.0},
+         "valganciclovir 16 mg/kg ogni 12 h per bocca; ganciclovir endovena fino a 12,5 mg/kg ogni "
+         "12 h con clearance renale elevata (schede PIGATO)"),
+        (None, {'mg_die': 1800.0},
+         "valganciclovir 900 mg ogni 12 h nell'induzione; ganciclovir endovena 5 mg/kg ogni 12 h "
+         "(schede PIGATO)"),
+    ],
+    'Aciclovir': [
+        (4380, {'mgkg_die': 60.0},
+         "20 mg/kg ogni 8 h nell'infezione neonatale da herpes simplex; 500 mg/m² ogni 8 h nella "
+         "varicella dell'immunocompromesso (schede PIGATO)"),
+        (None, {'mgkg_die': 30.0},
+         "10 mg/kg ogni 8 h nell'encefalite erpetica dai 12 anni (schede PIGATO)"),
+    ],
+    'Aztreonam-avibactam': [
+        (6570, {}, ""),
+        (None, {'mg_die': 6000.0}, "aztreonam 1,5 g ogni 6 h (schede PIGATO)"),
+    ],
+    'Dalbavancina': [
+        (2190, {'mgkg_dose': 22.5, 'mg_dose': 1500.0},
+         "22,5 mg/kg sotto i 6 anni, non oltre 1500 mg (Red Book 2024-2027, Tabella 4.3)"),
+        (6570, {'mgkg_dose': 18.0, 'mg_dose': 1500.0},
+         "18 mg/kg dai 6 anni, non oltre 1500 mg (Red Book 2024-2027, Tabella 4.3)"),
+        (None, {'mg_dose': 1500.0}, "1500 mg in dose unica (SmPC Xydalba; Farmacotherapeutisch Kompas)"),
+    ],
+}
+# Fibrosi cistica: gli aminoglicosidi si dosano più alti. Scelta di Marcello del 29/12/2026 per la
+# tobramicina (10 mg/kg ogni 24 h, non oltre 600 mg per dose); l'amikacina viene dalle schede.
+TETTI_FIBROSI = {
+    'Tobramicina': ({'mgkg_dose': 10.0, 'mg_dose': 600.0},
+                    "fibrosi cistica: 10 mg/kg ogni 24 h, non oltre 600 mg per dose (scelta del servizio)"),
+    'Amikacina': ({'mgkg_dose': 40.0, 'mg_die': 1500.0},
+                  "fibrosi cistica: 40 mg/kg ogni 24 h (schede PIGATO), non oltre 1,5 g al giorno"),
+    'Piperacillina-tazobactam': ({'mgkg_die': 600.0, 'mg_die': 24000.0},
+                                 "fibrosi cistica: piperacillina 100 mg/kg ogni 4 h (600 mg/kg al "
+                                 "giorno), non oltre 24 g al giorno (schede PIGATO)"),
+}
+# Al Gaslini gli aminoglicosidi si somministrano ogni 24 ore (scelta del servizio, 29/12/2026):
+# gli intervalli più lunghi della tabella servono solo quando la valle non scende in tempo.
+AMINO_INTERVALLO = 24
+
+
+# Azoli: il tetto è la dose delle schede, ma il TDM chiede regolarmente di più. Gatti M, et al.
+# Crit Care 2022;26:178 (tab. 1) non pubblica dosi massime: dà solo l'aumento guidato dalla valle,
+# che per voriconazolo e posaconazolo passa per l'accorciamento dell'intervallo, cioè fino al doppio
+# della dose giornaliera. Il referto lo scrive accanto all'avviso di uscita dalla scheda tecnica.
+AZOLI_OLTRE = {
+    'Fluconazolo': "Il TDM può chiedere una dose più alta: +25% con valle sotto 10 mg/L "
+                   "(Gatti 2022, Crit Care 26:178, tab. 1)",
+    'Voriconazolo': "Il TDM può chiedere una dose più alta: con valle sotto 1 mg/L si passa a ogni 6–8 h, "
+                    "cioè fino al doppio della dose giornaliera (Gatti 2022, Crit Care 26:178, tab. 1)",
+    'Posaconazolo': "Il TDM può chiedere una dose più alta: con valle sotto 1 mg/L si passa a ogni 12 h, "
+                    "cioè il doppio della dose giornaliera (Gatti 2022, Crit Care 26:178, tab. 1)",
+    'Isavuconazolo': "Il TDM può chiedere una dose più alta: +25–50% con valle sotto 1 mg/L "
+                     "(Gatti 2022, Crit Care 26:178, tab. 1)",
+}
+
+
+# Nelle associazioni il tetto, come la dose delle schede, è riferito a un solo componente: il
+# referto lo scrive accanto al campo della dose, perché il numero inserito sia lo stesso.
+TETTI_COMPONENTE = {
+    'piperacillin-tazobactam': "piperacillina",
+    'ampicillin-sulbactam': "ampicillina",
+    'avibactam-ceftazidime': "ceftazidima",
+    'meropenem-vaborbactam': "meropenem",
+    'ceftolozane-tazobactam': "ceftolozano",
+    'avibactam-aztreonam': "aztreonam",
+    'sulfamethoxazole-trimethoprim': "trimetoprim",
+}
+
+
+# Nomi dei farmaci nel referto di consulenza (tdm_targets.json) che hanno un tetto
+TETTI_ID = {'daptomycin': 'Daptomicina', 'ciprofloxacin': 'Ciprofloxacina', 'gentamicin': 'Gentamicina',
+            'tobramycin': 'Tobramicina', 'amikacin': 'Amikacina', 'dalbavancin': 'Dalbavancina',
+            'ceftriaxone': 'Ceftriaxone', 'vancomycin': 'Vancomicina', 'meropenem': 'Meropenem',
+            'piperacillin-tazobactam': 'Piperacillina-tazobactam', 'ceftazidime': 'Ceftazidima',
+            'cefepime': 'Cefepime', 'ampicillin': 'Ampicillina',
+            'ampicillin-sulbactam': 'Ampicillina-sulbactam',
+            'avibactam-ceftazidime': 'Ceftazidima-avibactam',
+            'meropenem-vaborbactam': 'Meropenem-vaborbactam', 'cefiderocol': 'Cefiderocol',
+            'ceftobiprole': 'Ceftobiprolo', 'ceftaroline': 'Ceftarolina',
+            'ceftolozane-tazobactam': 'Ceftolozano-tazobactam', 'cefazolin': 'Cefazolina',
+            'oxacillin': 'Oxacillina', 'linezolid': 'Linezolid', 'levofloxacin': 'Levofloxacina',
+            'teicoplanin': 'Teicoplanina', 'fosfomycin': 'Fosfomicina', 'colistin': 'Colistimetato',
+            'sulfamethoxazole-trimethoprim': 'Cotrimossazolo', 'fluconazole': 'Fluconazolo',
+            'voriconazole': 'Voriconazolo', 'posaconazole': 'Posaconazolo',
+            'isavuconazole': 'Isavuconazolo', 'ganciclovir-ganciclovir': 'Ganciclovir',
+            'aciclovir': 'Aciclovir', 'avibactam-aztreonam': 'Aztreonam-avibactam'}
+
+
+def tetto_dose(farmaco, gg, peso, tau=24.0, fibrosi_cistica=False):
+    """
+    Dose massima proponibile (mg per somministrazione) e testo della fonte, o (None, "").
+
+    `farmaco` è il nome italiano della TDM bayesiana o l'identificativo del referto di consulenza.
+    I limiti per 24 h sono riportati all'intervallo in uso: a intervalli più lunghi di 24 h vale il
+    limite per dose, perché negli schemi a intervallo esteso la dose per somministrazione non cambia.
+    Senza peso restano solo i limiti assoluti.
+    """
+    nome = TETTI_ID.get(farmaco, farmaco)
+    bande = TETTI.get(nome)
+    if not bande:
+        return None, ""
+    for limite_gg, lim, fonte in bande:
+        if limite_gg is None or gg < limite_gg:
+            break
+    if fibrosi_cistica and nome in TETTI_FIBROSI and gg < 6570:
+        lim, fonte = TETTI_FIBROSI[nome]
+    q = max(float(tau), 1e-6) / 24.0
+    candidati = [lim[k] * peso for k in ('mgkg_dose',) if k in lim and peso]
+    candidati += [lim[k] * peso * q for k in ('mgkg_die',) if k in lim and peso]
+    candidati += [lim[k] for k in ('mg_dose',) if k in lim]
+    candidati += [lim[k] * q for k in ('mg_die',) if k in lim]
+    if not candidati:
+        return None, ""
+    return min(candidati), fonte
+
+
+def tetto_dose_die(farmaco, gg, peso, tau=24.0, fibrosi_cistica=False):
+    """Dose massima proponibile per 24 ore, allo stesso intervallo, e testo della fonte."""
+    mg, fonte = tetto_dose(farmaco, gg, peso, tau, fibrosi_cistica)
+    if mg is None:
+        return None, fonte
+    return mg * 24.0 / max(float(tau), 1e-6), fonte
+
+
+# ============================================================
 # CEFTRIAXONE
 # ============================================================
 
@@ -822,6 +1184,35 @@ VALORI ASSUNTI, PERCHÉ LA FONTE NON LI DÀ
   con il valore vero e non ne pubblica i coefficienti.
 - Alhadab 2018: errore residuo 25% + 0,5 mg/L. L'articolo stampa 2,28% CV, probabile refuso di
   22,8%.
+
+DUE AVVISI, NESSUN BLOCCO DELLA PROPOSTA
+Nessuno dei due avvisi cambia la dose calcolata (scelta di Marcello del 30/12/2026). Ciascuno chiede
+una spunta: finché non è spuntato, proposta e referto non si vedono, così l'avviso non può essere
+ignorato. La spunta si azzera quando cambiano i dati che hanno fatto scattare l'avviso.
+
+LIVELLI FUORI DALLA POPOLAZIONE
+- L'avviso scatta quando un parametro individuale dista più di 3 deviazioni standard (omega) dal
+  valore di popolazione, o quando la stima manca un livello di oltre 3 volte l'errore residuo. Nomina
+  il valore e invita a controllare orari, dosi, sede del prelievo e valore del laboratorio.
+- La soglia è una scelta del servizio: su 3285 pazienti simulati dai modelli dell'app, con livelli
+  corretti, scatta in 1 caso.
+- Limite: una valle isolata troppo bassa può essere compatibile con una clearance alta e non far
+  scattare l'avviso.
+
+FUORI SCHEDA TECNICA (TETTO DI DOSE)
+- L'avviso scatta quando la dose proposta supera la dose più alta delle schede PIGATO per quel farmaco
+  e quell'età. Il referto scrive il tetto, la sua fonte e la dose proposta. Nella fibrosi cistica
+  valgono i tetti più alti di tobramicina, amikacina e piperacillina.
+- Il tetto copre tutti e 35 i farmaci del referto. Nelle associazioni è riferito al componente dosato
+  (piperacillina, ampicillina, ceftazidima, meropenem, ceftolozano, aztreonam, trimetoprim), come nelle
+  schede. Per l'aztreonam-avibactam le schede non danno una dose pediatrica, quindi sotto i 18 anni non
+  c'è tetto.
+- Per gli azoli l'avviso aggiunge l'aumento guidato dal TDM, che esce dalla scheda tecnica per
+  disegno: voriconazolo e posaconazolo fino al doppio della dose giornaliera accorciando l'intervallo,
+  fluconazolo e isavuconazolo +25–50% (Gatti 2022, Crit Care 26:178, tab. 1, che non pubblica dosi
+  massime).
+- Gli aminoglicosidi si somministrano ogni 24 ore: gli intervalli più lunghi servono solo quando la
+  valle non scende in tempo.
 
 CONTROLLO DEL CALCOLO
 - 100 casi confrontati con mapbayr 0.10.2 e mrgsolve 2.0.1 in R, e valori a priori ricalcolati in R

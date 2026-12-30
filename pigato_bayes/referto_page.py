@@ -16,7 +16,7 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
-from . import renal, rules, storage, ui
+from . import models, renal, rules, storage, ui
 
 MODULO = 'referto'
 P = 'r'
@@ -39,6 +39,7 @@ SEDE_PROSA = {'cns': 'SNC/liquor', 'lung': 'polmone', 'bone': 'osso', 'skin': 'c
               'abdomen': 'addome/peritoneo', 'eye': 'occhio', 'urine': 'urine'}
 
 WIDGETS_PAZ =['eta_unita', 'eta_val', 'peso', 'altezza', 'crea', 'cys', 'muscolo', 'steroidi', 'eg', 'rrt', 'albumina', 'aki',
+              'fibrosi',
               'codice', 'sesso']
 
 
@@ -214,8 +215,17 @@ def render():
                                   0.05, key=_k('tinf'))
             dose_die = dose_som * 24.0 / tau if dose_som else None
         carico = st.checkbox("Previa dose di carico", value=(modalita == "Infusione continua"), key=_k('carico'))
+        fibrosi = False
+        if models.TETTI_ID.get(fid, fid) in models.TETTI_FIBROSI:
+            fibrosi = st.checkbox("Fibrosi cistica", key=_k('fibrosi'),
+                                  help="Alza il tetto di dose: tobramicina 10 mg/kg (max 600 mg per dose), "
+                                       "amikacina 40 mg/kg, piperacillina 600 mg/kg al giorno "
+                                       "(max 24 g).")
         if fid == 'colistin':
             st.caption("Colistimetato: inserisci la dose in MUI al posto dei mg (le etichette del referto useranno MUI).")
+        if fid in models.TETTI_COMPONENTE:
+            st.caption(f"Dose riferita alla componente {models.TETTI_COMPONENTE[fid]}, come nelle schede "
+                       f"PIGATO e nel tetto di dose.")
         if dose_die and peso:
             st.caption(f"Dose giornaliera {ui.n(dose_die, 0)} {unita_dose}/die = {ui.n(dose_die / peso, 1)} {unita_dose}/kg/die")
 
@@ -291,6 +301,12 @@ def render():
         nuova_dose = dose_die * tau / tau_n if dose_die else None   # stessa dose, più frequente
     else:
         nuova_dose = rules.arrotonda_dose(dose_die * (1 + val['pct'] / 100)) if (dose_die and val['pct'] not in (None, -100)) else None
+    # Tetto di dose: la dose più alta delle schede PIGATO per quel farmaco e quell'età. Non limita la
+    # proposta: se la dose la supera, il referto avvisa che si va fuori dalla scheda tecnica.
+    tetto_die, tetto_fonte = models.tetto_dose_die(fid, gg, peso, tau or 24.0, fibrosi) if gg is not None else (None, "")
+    val['tetto'] = (f"Tetto di dose: {ui.n(tetto_die, 0)} {unita_dose}/die"
+                    + (f" ({ui.n(tetto_die / peso, 1)} {unita_dose}/kg/die)" if peso else "")
+                    + f" — {tetto_fonte}") if tetto_die else None
     _mostra_valutazione(val, regola, _regime_default(nuova_dose, modalita, tau, unita_dose, val['azione'], tau_n)
                         if val['azione'] not in ('MANTIENI', 'DOSE AGGIUNTIVA') else "")
     firma = hashlib.md5(json.dumps([val['azione'], val['pct'], nuova_dose, mic, kp, sede, lv.get('conc'),
@@ -337,6 +353,21 @@ def render():
                                 value=_commento(val, azione, nome, regime_txt, rene_txt, regola, sede, etich),
                                 key=_k(f'commento_{firma}_{azione}_{nd}_{regime_txt}'))
 
+    # Il tetto non vincola la dose: avvisa che si esce dalla scheda tecnica. Finché l'avviso non è
+    # spuntato il referto non si vede, così non può essere ignorato (scelta di Marcello del 30/12/2026).
+    val['oltre_tetto'] = None
+    if tetto_die and nd and nd > tetto_die * 1.001:
+        azolo = models.AZOLI_OLTRE.get(models.TETTI_ID.get(fid, fid))
+        val['oltre_tetto'] = (f"Fuori scheda tecnica: la dose scelta, {ui.n(nd, 0)} {unita_dose}/die"
+                              + (f" ({ui.n(nd / peso, 1)} {unita_dose}/kg/die)" if peso else "")
+                              + f", supera la dose massima delle schede PIGATO, {ui.n(tetto_die, 0)} "
+                              f"{unita_dose}/die. Procedere è una scelta di chi compila il referto"
+                              + (f". {azolo}" if azolo else ""))
+        st.warning(val['oltre_tetto'] + ".")
+        f_ok = hashlib.md5(f"{fid}{nd}{tetto_die}".encode()).hexdigest()[:10]
+        if not st.checkbox("Ho letto l'avviso e procedo", key=_k(f'ok_tetto_{f_ok}')):
+            st.info("Spunta l'avviso qui sopra per vedere il referto.")
+            return
     avv = rules.avvertenze(ag, azione, bool(val.get('tox')), aki, albumina)
     for x in avv:
         st.warning(x[0].upper() + x[1:] + ".")
@@ -740,8 +771,11 @@ def _mostra_valutazione(v, regola, regime=""):
         motivi.append(v['nota_interv'].capitalize())
     if regola.get('nota', '').startswith('Gatti 2022'):
         motivi.append(regola['nota'])
+    if v.get('tetto'):
+        motivi.append(v['tetto'])
     ui.proposta(v['azione'] + pct, regime, motivi=motivi,
-                allerte=["Tossicità: " + v['tox']] if v.get('tox') else [])
+                allerte=(["Tossicità: " + v['tox']] if v.get('tox') else [])
+                        + ([v['nota_tetto']] if v.get('nota_tetto') else []))
     voci = []
     if v.get('r_plasma') is not None:
         lab = {"auc": "AUC24/MIC", "fauc": "fAUC24/MIC", "amino": "Picco/MIC", "fq": "Cmax/MIC"}.get(
@@ -906,6 +940,12 @@ def _componi_referto(nome, etich, sede, patogeno, azione, regola, lv, modalita, 
     assunto = rules.valori_assunti(regola)
     righe.append(f"- Soglia di tossicità: {soglia_txt}"
                  + (" — SUPERATA" if v.get('tox') else (" — non superata" if 'nessuna soglia' not in soglia_txt else "")))
+    if v.get('tetto'):
+        righe.append(f"- {v['tetto']}")
+    if v.get('nota_tetto'):
+        righe.append(f"- {v['nota_tetto']}")
+    if v.get('oltre_tetto'):
+        righe.append(f"- {v['oltre_tetto']}")
     if assunto:
         righe.append(f"- Valore assunto: {assunto}")
     if tim_assunto:
