@@ -34,8 +34,8 @@ def richiedi_accesso():
         return True
     attesa = _password_configurata()
     if not attesa:
-        st.error("Parola d'ordine non configurata. In Streamlit Community Cloud: App settings → "
-                 "Secrets → aggiungi APP_PASSWORD = \"...\".")
+        st.error("Parola d'ordine non configurata: secret APP_PASSWORD assente (Streamlit Community Cloud: "
+                 "App settings → Secrets).")
         st.stop()
     with st.form("accesso", clear_on_submit=True):
         st.markdown("#### Accesso riservato")

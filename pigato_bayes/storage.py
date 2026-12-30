@@ -45,10 +45,10 @@ def carica(modulo, farmaco, file_up):
         return False, "File non valido o corrotto.", None
     mod_file = dati.get('modulo', 'bayes')
     if mod_file != modulo:
-        return False, (f"Questo file appartiene al modulo '{mod_file}', non a '{modulo}'."), None
+        return False, (f"File del modulo '{mod_file}', non compatibile con '{modulo}'."), None
     if dati.get('farmaco') != farmaco:
-        return False, (f"Questo file è per {dati.get('farmaco') or 'un farmaco non specificato'}, "
-                       f"non per {farmaco}. Cambia molecola o carica il file corretto."), None
+        return False, (f"File relativo a {dati.get('farmaco') or 'un farmaco non specificato'}, non "
+                       f"compatibile con {farmaco}."), None
     dati.setdefault('monitoraggi', [])
     dati['modulo'] = modulo
     dati['formato'] = VERSIONE_FORMATO
@@ -141,7 +141,7 @@ def barra(modulo, farmaco, key_prefix, cosa, widget_reset_cb=None):
         st.markdown(f'<div class="pg-farmaco">{html.escape(farmaco)}</div>', unsafe_allow_html=True)
         cambia = st.button(f"Cambia {cosa}", key=f"{key_prefix}_cambia")
     codice = p_codice.text_input("Codice paziente", key=f"{key_prefix}_codice",
-                                 help="Non identificativo: niente nome, cognome o data di nascita.")
+                                 help="Non identificativo: escludere nome, cognome e data di nascita.")
     # nessun valore di default: il sesso entra nell'eGFR e nei modelli, non va presunto
     sesso = p_sesso.selectbox("Sesso biologico", ["Maschio", "Femmina"], index=None,
                               placeholder="Scegli…", key=f"{key_prefix}_sesso")
@@ -154,7 +154,7 @@ def barra(modulo, farmaco, key_prefix, cosa, widget_reset_cb=None):
     p_storico.download_button(f"Scarica JSON ({n_rec})", data=json_bytes(sto), file_name=nome_file(sto),
                               mime="application/json", type="primary" if n_rec else "secondary",
                               disabled=not n_rec, key=f"{key_prefix}_dl_json",
-                              help="Storico con le valutazioni registrate in questa sessione.")
+                              help="Valutazioni registrate nella sessione.")
     p_storico.download_button("CSV", data=csv_long(sto).to_csv(index=False).encode('utf-8') if n_rec else b"",
                               file_name=nome_file(sto, 'csv'), mime="text/csv", disabled=not n_rec,
                               key=f"{key_prefix}_dl_csv", help="Una riga per evento.")

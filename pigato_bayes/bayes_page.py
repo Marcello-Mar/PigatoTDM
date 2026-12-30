@@ -116,9 +116,9 @@ def _num(v):
 
 def _scelta_molecola():
     ui.passo("Passo 1")
-    st.markdown("### Seleziona la molecola")
-    st.caption("Scegli una molecola per caricare uno storico o creare un nuovo paziente. "
-               "Cambiando molecola i dati non scaricati si perdono.")
+    st.markdown("### Molecola")
+    st.caption("Storico JSON caricabile dopo la scelta della molecola. "
+               "Il cambio di molecola elimina i dati non scaricati.")
     nomi = list(FARMACI)
     for i in range(0, len(nomi), PER_RIGA):
         cols = st.columns(PER_RIGA, vertical_alignment="bottom")
@@ -152,7 +152,8 @@ def render():
         storage.reset(MODULO)
 
     ui.conferma("cambia", "Cambiare molecola?", ui.messaggio_perdita(
-            storage.get(MODULO), f"Si torna alla scelta della molecola e si azzera il paziente in corso ({farmaco})."),
+            storage.get(MODULO), f"Azzeramento del paziente in corso ({farmaco}) e ritorno alla selezione "
+                                 "della molecola."),
                _cambia, cambia)
 
     def _nuovo():
@@ -163,10 +164,11 @@ def render():
         st.session_state.pop(f'{P}_msg', None)
 
     ui.conferma("nuovo", "Iniziare un nuovo paziente?", ui.messaggio_perdita(
-            sto, f"Si azzerano i dati del paziente '{codice or 'senza codice'}'; la molecola resta {farmaco}."),
+            sto, f"Azzeramento dei dati del paziente '{codice or 'senza codice'}'. Molecola invariata: "
+                 f"{farmaco}."),
                _nuovo, nuovo)
     if not codice or not sesso:
-        st.warning("Inserisci codice paziente e sesso biologico.")
+        st.warning("Codice paziente e sesso biologico obbligatori.")
         return
 
     ult = sto['monitoraggi'][-1] if sto.get('monitoraggi') else None
@@ -200,18 +202,17 @@ def render():
         if farmaco == 'Ceftriaxone':
             alb = st.number_input("Albumina (g/dL)", 0.5, 6.0, value=None, step=0.1, format="%.1f",
                                   key=_k('alb'),
-                                  help="Serve a ricavare la concentrazione libera dalla totale: il legame del "
-                                       "ceftriaxone è saturabile e la frazione libera sale quando l'albumina "
-                                       "scende. Obbligatoria: senza di essa il pannello non calcola la valle "
-                                       "libera, perché un valore assunto sposta la dose proposta di circa una "
-                                       "volta e mezza (scelta di Marcello del 30/12/2026).")
+                                  help="Obbligatoria per il calcolo della valle libera. Legame proteico "
+                                       "saturabile: la frazione libera aumenta al ridursi dell'albumina. "
+                                       "Nessun valore assunto: fra 2,7 e 4,5 g/dL la dose proposta varia di "
+                                       "circa una volta e mezza.")
 
         a, b, c = st.columns(3, vertical_alignment="bottom")
         eg_sett = None
         if eta is not None and eta < 2:
             eg_sett = a.number_input("EG alla nascita (sett.)", 22.0, 42.0, value=None, key=_k('eg'),
                                      help="Per età postmestruale (aminoglicosidi) e formula del pretermine. "
-                                          "Vuoto = 40 settimane.")
+                                          "Campo vuoto: 40 settimane.")
         dialisi = "Nessuna"
         if farmaco == 'Daptomicina' and gg is not None and gg < 6570:
             opz = list(models.IRC_OPZIONI)
@@ -219,7 +220,7 @@ def render():
                 opz += ["Emodialisi (HD)", "Dialisi Peritoneale (CCPD)"]
             dialisi = b.selectbox("Funzione renale / dialisi", opz, key=_k('dialisi'),
                                   help="Correzione Ye 2022 per fascia di IRC.")
-        crrt = c.checkbox("CRRT", key=_k('crrt'), help="Terapia sostitutiva renale continua in corso")
+        crrt = c.checkbox("CRRT", key=_k('crrt'), help="Terapia sostitutiva renale continua.")
         Sc, Qef = 0.2, 2.0
         if crrt:
             a, b = st.columns(2, vertical_alignment="bottom")
@@ -230,8 +231,8 @@ def render():
         fibrosi = False
         if farmaco in AMINO:
             fibrosi = st.checkbox("Fibrosi cistica", key=_k('fibrosi'),
-                                  help="Alza il tetto di dose: tobramicina 10 mg/kg (max 600 mg per dose), "
-                                       "amikacina 40 mg/kg.")
+                                  help="Tetti di dose in fibrosi cistica: tobramicina 10 mg/kg (max 600 mg "
+                                       "per dose), amikacina 40 mg/kg.")
         modello = None
         if farmaco == 'Dalbavancina':
             modello = st.selectbox("Modello PK", list(models.DALBA_MODELLI), key=_k('modello'))
@@ -240,8 +241,9 @@ def render():
         elif farmaco == 'Ciprofloxacina':
             idx = 2 if (eta is not None and eta >= 18) else 0
             modello = st.selectbox("Modello PK", models.CIPRO_MODELLI, index=idx, key=_k('modello'),
-                                   help="Hirt 2021 ha eGFR ed età come covariate; Rajagopalan 2003 stima CL "
-                                        "più alte (~0,7 vs ~0,45 L/h/kg a 8 anni): con i livelli il MAP corregge.")
+                                   help="Hirt 2021: covariate eGFR ed età. Rajagopalan 2003: CL più alte "
+                                        "(~0,7 vs ~0,45 L/h/kg a 8 anni). La stima MAP corregge la differenza "
+                                        "in base ai livelli.")
 
     eg = None
     if eta is not None and crea:
@@ -271,9 +273,9 @@ def render():
     st.markdown("### Somministrazioni e livelli")
     t_inf_def = 0.5 if farmaco not in ('Ciprofloxacina',) else 1.0
     if farmaco in AMINO:
-        st.caption("Aminoglicosidi: inserisci il livello con data e ora reali del prelievo (es. 10 h "
-                   "dall'inizio dell'infusione). Un solo livello basta: con un campione la stima "
-                   "corregge soprattutto la clearance, il volume resta vicino al prior.")
+        st.caption("Aminoglicosidi: data e ora reali del prelievo (es. 10 h dall'inizio dell'infusione). "
+                   "Sufficiente un solo livello: la stima aggiorna soprattutto la clearance, il volume resta "
+                   "vicino al prior.")
     t0 = datetime.now()
     t_ult_storico = -1
     dosi_rows, liv_rows = [], []
@@ -305,8 +307,7 @@ def render():
         df_l = st.data_editor(_tabella(liv_rows, ["mg/L"]), num_rows="dynamic", width="stretch",
                               height=280, key=_k('editor_livelli'),
                               column_config={"mg/L": st.column_config.NumberColumn(format="%.3f", min_value=0.0)})
-    st.caption("Date nel formato GG/MM/AAAA, ore HH:MM. Le righe già registrate restano modificabili: "
-               "correggile solo per errori di trascrizione.")
+    st.caption("Data GG/MM/AAAA, ora HH:MM. Righe registrate modificabili solo per errori di trascrizione.")
 
     storia, livelli, scartate = [], [], []
     for i, (_, r) in enumerate(df_d.iterrows(), start=1):
@@ -338,11 +339,11 @@ def render():
         elif not storia:
             st.error("Nessuna somministrazione valida in tabella.")
         elif not livelli:
-            st.error("Inserisci almeno un livello plasmatico.")
+            st.error("Almeno un livello plasmatico obbligatorio.")
         elif any(l['conc'] <= 0 for l in livelli):
-            st.error("Uno o più livelli valgono 0 mg/L. La stima bayesiana richiede concentrazioni maggiori "
-                     "di zero: un valore sotto il limite di quantificazione non è gestito dal modello. "
-                     "Togli la riga oppure riporta il valore misurato.")
+            st.error("Livello pari a 0 mg/L: la stima bayesiana richiede concentrazioni maggiori di zero e il "
+                     "modello non gestisce i valori sotto il limite di quantificazione. Eliminare la riga o "
+                     "riportare il valore misurato.")
         else:
             _calcola(farmaco, codice, sesso, gg, eta, peso, altezza, crea_mod, eg_sett, eg, mic, crrt, Sc, Qef,
                      dialisi, modello, storia, livelli, t_ult_storico, alb, fibrosi)
@@ -352,8 +353,8 @@ def render():
     R = st.session_state.get(_k('risultati'))
     if R and R['farmaco'] == farmaco and R['codice'] == codice:
         if R.get('firma_input') not in (None, firma_input):
-            st.warning("Dati modificati dopo l'ultimo calcolo: i risultati non sono aggiornati. "
-                       "Premi di nuovo «Avvia il calcolo bayesiano».")
+            st.warning("Dati modificati dopo l'ultimo calcolo: risultati non aggiornati. Ripetere il calcolo "
+                       "bayesiano.")
         else:
             _mostra_risultati(R, sto)
 
@@ -394,8 +395,8 @@ NOMI_PARAMETRI = {'CL': "clearance", 'V1': "volume centrale", 'Q': "clearance in
                   'V2': "volume periferico", 'Q3': "clearance verso il compartimento profondo",
                   'V3': "volume profondo"}
 # Due avvisi, nessuno dei due ferma la proposta (scelta di Marcello del 30/12/2026).
-AVVISO_LIVELLI = ("Prendi la proposta con cautela: un valore è fuori dalla popolazione del modello. Controllare "
-                  "orari, dosi, sede del prelievo e valore del laboratorio prima di procedere")
+AVVISO_LIVELLI = ("Proposta da valutare con cautela: un valore è fuori dalla popolazione del modello. "
+                  "Controllare orari, dosi, sede del prelievo e valore del laboratorio prima di procedere")
 
 
 def _avvisi_incompatibilita(pr, par, storia, livelli, t0):
@@ -423,11 +424,11 @@ def _avvisi_incompatibilita(pr, par, storia, livelli, t0):
             if not any(incompatibilita(pr['par'], pr['omega'], p2, storia, altri, *arg, errore=err)):
                 sospetti.append(l)
         if len(sospetti) == 1:
-            avvisi.append(f"Senza il livello di {nome_livello(sospetti[0])} la stima rientra nel modello: "
-                          "è il primo da verificare.")
+            avvisi.append(f"Escludendo il livello di {nome_livello(sospetti[0])} la stima rientra nel modello: "
+                          "primo valore da verificare.")
         elif sospetti:
-            avvisi.append("I livelli sono in contrasto fra loro: la stima rientra nel modello togliendone uno, "
-                          "ma i dati non dicono quale sia sbagliato.")
+            avvisi.append("Livelli in contrasto fra loro: la stima rientra nel modello escludendone uno, non "
+                          "identificabile dai dati.")
     return avvisi
 
 
@@ -444,7 +445,7 @@ def _calcola(farmaco, codice, sesso, gg, eta, peso, altezza, crea, eg_sett, eg, 
     livelli = sorted([{'ore': l['ore'], 'conc': float(l['conc']), 'nota': l['nota']} for l in livelli],
                      key=lambda x: x['ore'])
     if any(l['ore'] < 0 for l in livelli):
-        st.error("Un livello precede la prima dose: controlla date e ore.")
+        st.error("Un livello precede la prima dose: controllare date e ore.")
         return
     try:
         pr = _prior(farmaco, sesso, gg, peso, altezza, crea, eg_sett, eg, crrt, Sc, Qef, dialisi, modello)
@@ -519,7 +520,7 @@ def _mostra_risultati(R, sto):
     for avviso in R.get('avvisi_map', []):
         st.error(avviso)
     if pr['fuori_range']:
-        st.warning("Paziente fuori dalla popolazione del modello: la stima va letta con cautela.")
+        st.warning("Paziente fuori dalla popolazione del modello: stima da interpretare con cautela.")
     sinistra, destra = st.columns([13, 7], gap="medium")
     with destra:
         _parametri(R)
@@ -583,10 +584,10 @@ def _mostra_referto(R, sto, referto):
     st.code(referto, language='text', wrap_lines=True)
 
     if R.get('registrato'):
-        st.success("Valutazione registrata. Scarica il JSON dalla barra in alto.")
+        st.success("Valutazione registrata. Storico JSON da scaricare.")
     else:
         if st.button("Registra", type="primary", width="stretch",
-                     key=f"{P}_registra", help="Solo per un'occasione clinica reale."):
+                     key=f"{P}_registra", help="Riservato a occasioni cliniche reali."):
             rec = {
                 'data_val': R['dt_val'], 'farmaco': farmaco, 'eta_giorni': R['gg'], 'peso': R['peso'],
                 'altezza': R['altezza'], 'creatinina': R.get('crea_misurata', R['crea']), 'eg_sett': R['eg_sett'],
@@ -684,7 +685,7 @@ def _conferma(R, avvisi, chiave, dove=None):
             if not st.checkbox("Ho letto l'avviso e procedo", key=f"{P}_ok_{chiave}_{i}_{firma}"):
                 ok = False
         if not ok:
-            st.info("Spunta gli avvisi qui sopra per vedere la proposta e il referto.")
+            st.info("Proposta e referto disponibili dopo la conferma di lettura degli avvisi.")
     return ok
 
 
@@ -870,10 +871,9 @@ def _pannello_ceftriaxone(R, cima=None, grafico=None):
     tox = rules.REGOLE['ceftriaxone']['tox']
     grafico['soglie'] = [(tox, f"Valle totale {ui.n(tox, 0)} mg/L (Le Turnier 2019)", charts.DANGER)]
     if alb_gl is None:
-        st.warning("Inserisci l'albumina: senza di essa la valle libera del ceftriaxone non si ricava "
-                   "dalla totale. Il legame è saturabile, quindi la frazione libera dipende "
-                   "dall'albumina: fra 2,7 e 4,5 g/dL la dose proposta cambia di circa una volta e "
-                   "mezza, e un valore assunto non è dichiarabile come stima.")
+        st.warning("Albumina obbligatoria per il calcolo della valle libera del ceftriaxone. Legame proteico "
+                   "saturabile, frazione libera dipendente dall'albumina: fra 2,7 e 4,5 g/dL la dose proposta "
+                   "varia di circa una volta e mezza. Nessun valore assunto.")
         return BLOCCATO
     cu, fu, alb_usata, _ = rules.concentrazione_libera(cmin, alb_gl, 'ceftriaxone')
     bersaglio = 4.0 * mic
@@ -915,8 +915,9 @@ def _pannello_ceftriaxone(R, cima=None, grafico=None):
               f"Con le dosi già somministrate: valle totale {ui.n(R['cmin24'], 1)} mg/L",
               riga_tetto]
     if azione == "AUMENTA":
-        motivi.append("Il legame è saturabile: la libera cresce più che in proporzione alla dose, quindi il "
-                      "fattore è calcolato invertendo l'equazione di legame, non dal rapporto fra le libere.")
+        motivi.append("Legame proteico saturabile: la concentrazione libera cresce più che in proporzione "
+                      "alla dose. Fattore di dose calcolato invertendo l'equazione di legame, non dal "
+                      "rapporto fra le concentrazioni libere.")
     if not _conferma(R, [AVVISO_LIVELLI if dubbio else "", nota_tetto], 'ceftriaxone', cima):
         ui.schede(stato)
         return BLOCCATO
@@ -1037,12 +1038,13 @@ def _pannello_amino(R, t0, cima=None, grafico=None):
                                    key=f"{P}_am_obj")
         p_lo = b.number_input("Picco minimo (mg/L)", 1.0, 120.0, float(soglie['picco'][0]), 1.0, key=f"{P}_am_plo")
         p_hi = c.number_input("Picco massimo (mg/L)", 1.0, 150.0, float(soglie['picco'][1]), 1.0, key=f"{P}_am_phi",
-                              help="Intervallo pratico pediatrico (tdm_targets.json); FC tobramicina 30–40 mg/L.")
+                              help="Intervallo pratico pediatrico; FC tobramicina 30–40 mg/L.")
         d, e = st.columns(2, vertical_alignment="bottom")
         valle_max = d.number_input("Valle massima (mg/L)", 0.1, 10.0, float(soglie['valle']), 0.1,
                                    key=f"{P}_am_valle",
-                                   help="Default PIGATO: finestra libera 1 mg/L (genta/tobra), 5 mg/L amikacina. "
-                                        "In pediatria i target di valle sono più bassi (≤0,5 / ≤2,5).")
+                                   help="Valore predefinito, finestra libera: 1 mg/L (gentamicina, "
+                                        "tobramicina), 5 mg/L (amikacina). Target di valle pediatrici più "
+                                        "bassi (≤0,5 / ≤2,5).")
         tau_att = e.number_input("Intervallo attuale (h)", 6.0, 96.0, float(round(R['tau_med'] or 24)), 6.0,
                                  key=f"{P}_am_tau")
         lo_eff = max(obiettivo * mic, p_lo)
@@ -1093,8 +1095,8 @@ def _pannello_amino(R, t0, cima=None, grafico=None):
                      column_order=["Dose (mg)", "Ogni (h)", "Picco", "Valle", "OK", "Picco/MIC", "mg/kg", "AUC24"],
                      column_config={c: st.column_config.NumberColumn(format="localized")
                                     for c in ("Dose (mg)", "mg/kg", "Picco", "Picco/MIC", "Valle", "AUC24")})
-        st.caption("Valori previsti a regime (stato stazionario, dopo più dosi uguali): picco e valle in mg/L, "
-                   "AUC24 in mg·h/L. Rispetto alla prima dose includono il piccolo accumulo da una dose all'altra.")
+        st.caption("Valori previsti allo stato stazionario: picco e valle in mg/L, AUC24 in mg·h/L. Includono "
+                   "l'accumulo fra dosi successive, assente alla prima dose.")
         dubbio = bool(R.get('avvisi_map'))
         nota_scelta = _oltre_il_tetto(scelta['Dose (mg)'], tetto, R['peso']) if scelta else nota_tetto
         if not _conferma(R, [AVVISO_LIVELLI if dubbio else "", nota_scelta], 'amino', cima):

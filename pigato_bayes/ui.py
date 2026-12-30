@@ -182,10 +182,10 @@ def n_semplice(x, dec=1):
     return s.replace('.', ',')
 
 
-AVVISO = ("Strumento a scopo educational, non validato né certificato come dispositivo medico: "
-          "ogni proposta va verificata dal medico, che resta l'unico responsabile della terapia. "
-          "Nessun dato viene conservato sul server; lo storico esiste solo nel file JSON che scarichi. "
-          "Non inserire nomi, cognomi o date di nascita: usa un codice paziente non identificativo.")
+AVVISO = ("Strumento a scopo educational, non validato né certificato come dispositivo medico. Ogni proposta "
+          "va verificata dal medico, unico responsabile della terapia. Nessun dato è conservato sul server; "
+          "lo storico è contenuto solo nel file JSON scaricato. Codice paziente non identificativo: esclusi "
+          "nome, cognome e data di nascita.")
 
 
 def conferma(chiave, titolo, messaggio, esegui, cliccato):
@@ -219,8 +219,8 @@ def conferma(chiave, titolo, messaggio, esegui, cliccato):
 
 def messaggio_perdita(sto, cosa):
     n = len(sto.get('monitoraggi', []))
-    perdita = (f"Le **{n} valutazioni registrate** in questa sessione andranno perse se non hai già scaricato "
-               "lo storico JSON." if n else "I dati inseriti e non registrati andranno persi.")
+    perdita = (f"**{n} valutazioni registrate** nella sessione: perse se lo storico JSON non è stato "
+               "scaricato." if n else "I dati non registrati saranno persi.")
     return f"{cosa}\n\n{perdita}"
 
 

@@ -53,16 +53,14 @@ REGOLE = {
                                 'ceftazidima e cefepime, ma nel testo i 36 mg/L valgono solo per il cefepime.'},
     'cefepime': {'tipo': 'css', 'analita': 'cefepime', 'tox': 36, 'tox_css': 63,
                  'tox_txt': 'neurotossicità', 'tox_fonte': ('tox_fep_lau', 'tox_fep_hardi'),
-                 'tox_nota': 'Cmin 36 mg/L in somministrazione intermittente (Lau 2020; i singoli studi danno '
-                             'soglie fra 16 e 49,5 mg/L e le linee guida francesi ne usano 20). In infusione '
-                             'continua il referto segue i 63 mg/L delle regressioni di due studi riuniti da '
-                             'Hardi 2025: è una concentrazione associata alla neurotossicità (sensibilità e '
-                             'specificità 60–82%), non un limite di sicurezza; le linee guida francesi '
-                             'indicano 35 mg/L, su quattro soli casi.',
-                 'assunto': 'quale soglia seguire in infusione continua: Hardi 2025 non la ricava dalla propria '
-                            'meta-analisi e in letteratura circolano 35, 36 e 63 mg/L. Il referto usa 63, '
-                            'scelta del servizio, perché è l\'unico valore ricavato da dati di '
-                            'infusione continua.'},
+                 'tox_nota': "Cmin 36 mg/L in somministrazione intermittente (Lau 2020; i singoli studi danno "
+                             "soglie fra 16 e 49,5 mg/L, le linee guida francesi 20). In infusione continua "
+                             "63 mg/L, dalle regressioni di due studi riuniti da Hardi 2025: concentrazione "
+                             "associata alla neurotossicità (sensibilità e specificità 60–82%), non un limite "
+                             "di sicurezza; le linee guida francesi indicano 35 mg/L, su quattro soli casi.",
+                 'assunto': "soglia in infusione continua non univoca: Hardi 2025 non la ricava dalla propria "
+                            "meta-analisi e la letteratura riporta 35, 36 e 63 mg/L. Applicato 63 (scelta del "
+                            "servizio), unico valore ricavato da dati di infusione continua."},
     'ampicillin': {'tipo': 'css', 'analita': 'ampicillina', 'tox': None, 'tox_nd': True},
     'ampicillin-sulbactam': {'tipo': 'css', 'analita': 'ampicillina', 'tox': None, 'tox_nd': True},
     'cefazolin': {'fonte_target': ('bl_fr', 'cefa_ped'), 'tipo': 'css', 'analita': 'cefazolina', 'fu_sat': 'cefazolina',

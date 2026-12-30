@@ -243,10 +243,10 @@ def egfr_scelta(eta_anni, sesso, peso_kg, altezza_cm, scr_mgdl, eg_sett=None, cy
     if muscolo_ridotto:
         k_cys = "ckid_cys" if (eta_anni or 0) < 25 else "ckdepi_cys"
         if eta_anni is not None and eta_anni < 1:
-            avvisi.append("Massa muscolare ridotta sotto 1 anno: nessuna formula a cistatina C validata "
-                          "(CKiD U25 da 1 anno); la stima da creatinina va letta come limite alto.")
+            avvisi.append("Massa muscolare ridotta sotto 1 anno: nessuna formula a cistatina C validata (CKiD "
+                          "U25 da 1 anno); stima da creatinina da considerare limite superiore.")
         elif k_cys in tutte:
-            nota = ("Massa muscolare ridotta: la creatinina sovrastima il filtrato, si usa la cistatina C "
+            nota = ("Massa muscolare ridotta: la creatinina sovrastima il filtrato, applicata la cistatina C "
                     + ("(CKiD U25)" if k_cys == "ckid_cys" else "(CKD-EPI 2012)")
                     + " senza formule combinate.")
             chiave = k_cys
@@ -254,12 +254,12 @@ def egfr_scelta(eta_anni, sesso, peso_kg, altezza_cm, scr_mgdl, eg_sett=None, cy
                 eq = creatinina_equivalente(chiave_cr, eta_anni, sesso, peso_kg, altezza_cm, eg_sett, tutte[k_cys])
                 if eq:
                     crea_modelli = eq
-                    avvisi.append(f"Ai modelli PK si passa la creatinina equivalente alla stima da cistatina "
+                    avvisi.append(f"Creatinina applicata ai modelli PK: equivalente alla stima da cistatina  "
                                   f"({eq:.2f} mg/dL invece di {scr_mgdl:.2f})".replace(".", ","))
         else:
             avvisi.append("Massa muscolare ridotta: la stima da creatinina sovrastima il filtrato (anche di "
-                          "più volte). Dosare la cistatina C; con farmaci a basso indice terapeutico dare più "
-                          "peso ai livelli che all'eGFR.")
+                          "più volte). Indicato il dosaggio della cistatina C; con farmaci a basso indice "
+                          "terapeutico i livelli prevalgono sull'eGFR.")
     if chiave in ("neonatale", "pretermine") and eta_anni * 365.25 > 28:
         avvisi.append("Oltre i 28 giorni di vita questa formula è un'estrapolazione: è stata sviluppata "
                       + ("in pretermine nei primi giorni di vita." if chiave == "pretermine"

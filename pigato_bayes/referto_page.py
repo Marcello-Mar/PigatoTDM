@@ -98,7 +98,8 @@ def _pulsanti(agenti, prefisso):
 def _scelta_farmaco():
     ui.passo("Passo 1")
     st.markdown("### Farmaco della consulenza")
-    st.caption("Scegli un farmaco per caricare uno storico o creare un nuovo paziente.")
+    st.caption("Storico JSON caricabile dopo la scelta del farmaco. "
+               "Il cambio di farmaco elimina i dati non scaricati.")
     ag = _agenti()
     per_id = {a['id']: a for a in ag}
     # la ricerca filtra mentre si scrive e apre la consulenza alla scelta
@@ -143,7 +144,8 @@ def render():
         storage.reset(MODULO)
 
     ui.conferma("cambia", "Cambiare farmaco?", ui.messaggio_perdita(
-            storage.get(MODULO), f"Si torna alla scelta del farmaco e si azzera il paziente in corso ({nome})."),
+            storage.get(MODULO), f"Azzeramento del paziente in corso ({nome}) e ritorno alla selezione del "
+                                 "farmaco."),
                _cambia, cambia)
 
     def _nuovo():
@@ -153,13 +155,13 @@ def render():
         st.session_state.pop(f'{P}_msg', None)
 
     ui.conferma("nuovo", "Iniziare un nuovo paziente?", ui.messaggio_perdita(
-            sto, f"Si azzerano i dati del paziente '{codice or 'senza codice'}'; il farmaco resta {nome}."),
+            sto, f"Azzeramento dei dati del paziente '{codice or 'senza codice'}'. Farmaco invariato: {nome}."),
                _nuovo, nuovo)
     if not codice or not sesso:
-        st.warning("Inserisci codice paziente e sesso biologico.")
+        st.warning("Codice paziente e sesso biologico obbligatori.")
         return
 
-    with st.expander("Target e regole di aggiustamento (tdm_targets.json)"):
+    with st.expander("Target e regole di aggiustamento"):
         st.markdown("**Target:** " + "; ".join(ag.get('tgt_it') or ag['tgt']))
         st.markdown("**Tossicità:** " + (ag.get('tox_it') or ag['tox']))
         if ag.get('dec_it'):
@@ -195,16 +197,16 @@ def render():
         # l'oxacillina resta facoltativa e il referto dichiara il valore assunto.
         alb_obbligatoria = regola.get('fu_sat') == 'ceftriaxone'
         if libera_calcolata or fid in rules.LEGAME_ALTO:
-            aiuto = ("Serve a stimare la frazione libera dalla concentrazione totale: il legame è "
-                     "saturabile e la quota libera sale quando l'albumina scende. Obbligatoria: un "
-                     "valore assunto sposta di 1,6 volte la concentrazione libera e con essa la dose."
+            aiuto = ("Obbligatoria per la stima della frazione libera. Legame proteico saturabile: la quota "
+                     "libera aumenta al ridursi dell'albumina. Nessun valore assunto: la concentrazione "
+                     "libera, e con essa la dose, varierebbe di 1,6 volte."
                      if alb_obbligatoria else
-                     "Serve a stimare la frazione libera dalla concentrazione totale: il legame è "
-                     "saturabile e la quota libera sale quando l'albumina scende. Se manca, il referto "
-                     "usa l'albumina di riferimento del modello e lo dichiara."
+                     "Per la stima della frazione libera. Legame proteico saturabile: la quota libera aumenta "
+                     "al ridursi dell'albumina. Se assente: albumina di riferimento del modello, dichiarata "
+                     "nel referto."
                      if libera_calcolata else
-                     "Sotto 2,5 g/dL il referto avverte del rischio di sottoesposizione "
-                     "(farmaco legato alle proteine oltre il 90%).")
+                     "Sotto 2,5 g/dL: rischio di sottoesposizione, riportato nel referto (farmaco legato alle "
+                     "proteine oltre il 90%).")
             albumina = st.number_input(
                 "Albumina (g/dL)" if alb_obbligatoria else "Albumina (g/dL, facoltativa)",
                 0.5, 7.0, value=None, step=0.1, format="%.1f", key=_k('albumina'), help=aiuto)
@@ -213,8 +215,9 @@ def render():
         aki = False
         if rules.idrofilo(ag):
             aki = st.checkbox("Danno renale acuto da sepsi insorto da meno di 48 ore", key=_k('aki'),
-                              help="La funzione renale recupera spesso entro 48 ore: il referto avverte di non "
-                                   "sottoesporre. Non si ricarica dallo storico, perché vale solo per oggi.")
+                              help="Recupero frequente della funzione renale entro 48 ore: rischio di "
+                                   "sottoesposizione, riportato nel referto. Dato non conservato nello "
+                                   "storico: da confermare a ogni valutazione.")
         eg_sett = None
         if eta is not None and eta < 1:
             eg_sett = st.number_input("EG alla nascita (sett.)", 22.0, 42.0, value=None, key=_k('eg'))
@@ -251,14 +254,13 @@ def render():
         fibrosi = False
         if models.TETTI_ID.get(fid, fid) in models.TETTI_FIBROSI:
             fibrosi = st.checkbox("Fibrosi cistica", key=_k('fibrosi'),
-                                  help="Alza il tetto di dose: tobramicina 10 mg/kg (max 600 mg per dose), "
-                                       "amikacina 40 mg/kg, piperacillina 600 mg/kg al giorno "
-                                       "(max 24 g).")
+                                  help="Tetti di dose in fibrosi cistica: tobramicina 10 mg/kg (max 600 mg "
+                                       "per dose), amikacina 40 mg/kg, piperacillina 600 mg/kg al giorno (max "
+                                       "24 g).")
         if fid == 'colistin':
-            st.caption("Colistimetato: inserisci la dose in MUI al posto dei mg (le etichette del referto useranno MUI).")
+            st.caption("Colistimetato: dose in MUI, anche nel referto.")
         if fid in models.TETTI_COMPONENTE:
-            st.caption(f"Dose riferita alla componente {models.TETTI_COMPONENTE[fid]}, come nelle schede "
-                       f"PIGATO e nel tetto di dose.")
+            st.caption(f"Dose riferita alla componente {models.TETTI_COMPONENTE[fid]}, come nel tetto di dose.")
         if dose_die and peso:
             st.caption(f"Dose giornaliera {ui.n(dose_die, 0)} {unita_dose}/die = {ui.n(dose_die / peso, 1)} {unita_dose}/kg/die")
 
@@ -299,8 +301,8 @@ def render():
             r_bp = bpg.get('R_men') if (sede == 'cns' and bpg.get('R_men') is not None) else bpg.get('R')
             if r_bp is None and bpg.get('ecoff') is not None:
                 r_bp = bpg['ecoff']
-                st.caption(f"EUCAST non pubblica un breakpoint di MIC per questo gruppo: in empirica si usa "
-                           f"l'ECOFF {ui.n(bpg['ecoff'], 3)} mg/L, dichiarato come tale nel referto.")
+                st.caption("Nessun breakpoint di MIC EUCAST per questo gruppo. Terapia empirica: ECOFF "
+                           f"{ui.n(bpg['ecoff'], 3)} mg/L, dichiarato nel referto.")
             mic_def = float(r_bp) if r_bp is not None else None
             if sede == 'cns' and bpg.get('R_men') is not None:
                 st.caption(f"Sede SNC: applicato il breakpoint EUCAST per meningite (R > {ui.n(bpg['R_men'], 3)}).")
@@ -309,12 +311,12 @@ def render():
                        f", R > {ui.n(bpg.get('R'), 3) if bpg.get('R') else 'N/D'}"
                        + (f", ATU {ui.n(bpg['ATU'], 3)}" if bpg.get('ATU') else "")
                        + (f". {bpg['nota']}" if bpg.get('nota') else "")
-                       + ". In empirica si usa la massima MIC ancora S/I.")
+                       + ". Terapia empirica: massima MIC ancora S/I.")
         mic = d.number_input("MIC (mg/L)", 0.0005, 512.0, value=mic_def, step=0.001, format="%.4f",
                              key=_k(f"mic_{gruppo}_{empirica}_{sede == 'cns'}"))
         mic_le = d.checkbox("Riportata come ≤", value=empirica, key=_k(f"micle_{empirica}"))
         if tipo in ('range', 'smx') and regola.get('target'):
-            st.caption("Per questo farmaco il target è una concentrazione assoluta: la MIC entra solo nel commento.")
+            st.caption("Target espresso come concentrazione assoluta: MIC riportata solo nel commento.")
 
     # ---------------- Valutazione ----------------
     ui.passo("Passo 6")
@@ -322,12 +324,13 @@ def render():
     # Livelli che non possono venire tutti dallo stesso intervallo: la valutazione si vede solo dopo
     # la spunta dell'avviso, i passi precedenti restano compilabili.
     if not lv.get('coerenza_ok', True):
-        st.info("Spunta l'avviso sui livelli (passo 4) per vedere la valutazione e il referto.")
+        st.info("Valutazione e referto disponibili dopo la conferma di lettura dell'avviso sui livelli (passo "
+                "4).")
         return
     if alb_obbligatoria and alb is None:
-        st.warning("Inserisci l'albumina (passo 2): senza di essa la frazione libera del ceftriaxone "
-                   "non si ricava dalla totale. Il legame è saturabile, quindi fra 2,7 e 4,5 g/dL la "
-                   "concentrazione libera cambia di circa 1,6 volte, e con essa la dose proposta.")
+        st.warning("Albumina obbligatoria (passo 2) per il calcolo della frazione libera del ceftriaxone. "
+                   "Legame proteico saturabile: fra 2,7 e 4,5 g/dL la concentrazione libera varia di circa "
+                   "1,6 volte, e con essa la dose proposta.")
         return
     # Concentrazione che quella dose non può dare, secondo la clearance e il volume della scheda
     # tecnica: stesso avviso con spunta, perché è ancora un livello da controllare.
@@ -341,7 +344,7 @@ def render():
         if not st.checkbox("Ho letto l'avviso e procedo", key=_k(f'ok_plaus_{i}_{f}')):
             ok = False
     if not ok:
-        st.info("Spunta l'avviso qui sopra per vedere la valutazione e il referto.")
+        st.info("Valutazione e referto disponibili dopo la conferma di lettura dell'avviso.")
         return
     val = _valuta(tipo, regola, lv, mic, kp, sede, dose_die, BP, gruppo, fid, eta, alb,
                   kp_libero=kp_base == 'free', kp_fluido=kp_fluido,
@@ -395,8 +398,8 @@ def render():
             # proposta iniziale: è il primo se lo storico non ha consulenze; poi decide l'operatore
             st.session_state.setdefault(_k('primo'), not sto.get('monitoraggi'))
             primo = st.checkbox("Primo controllo TDM di questa terapia", key=_k('primo'),
-                                help="Se il livello è basso al primo controllo il ricontrollo è a 24 ore, "
-                                     "dai successivi a 48 ore.")
+                                help="Livello basso: ricontrollo a 24 ore al primo controllo, a 48 ore ai "
+                                     "successivi.")
         tim_def, tim_assunto = rules.ricontrollo(ag, eta, val['azione'], bool(val.get('tox')), aki, primo is not False)
         ricontrollo = st.text_input("Ricontrollo", value=tim_def, key=_k(f'ricontrollo_{tim_def}'),
                                     help=ag.get('tim_it') or ag['tim'])
@@ -424,7 +427,7 @@ def render():
         st.warning(val['oltre_tetto'] + ".")
         f_ok = hashlib.md5(f"{fid}{nd}{tetto_die}".encode()).hexdigest()[:10]
         if not st.checkbox("Ho letto l'avviso e procedo", key=_k(f'ok_tetto_{f_ok}')):
-            st.info("Spunta l'avviso qui sopra per vedere il referto.")
+            st.info("Referto disponibile dopo la conferma di lettura dell'avviso.")
             return
     avv = rules.avvertenze(ag, azione, bool(val.get('tox')), aki, albumina)
     for x in avv:
@@ -444,7 +447,7 @@ def render():
 
     reg_key = _k(f'registrato_{firma}_{azione}')
     if st.session_state.get(reg_key):
-        st.success("Consulenza registrata. Scarica il JSON dalla barra in alto.")
+        st.success("Consulenza registrata. Storico JSON da scaricare.")
     elif st.button("Registra", type="primary", width="stretch", key=_k('registra')):
         sto['monitoraggi'].append({
             'data_val': datetime.now().strftime('%Y-%m-%d %H:%M'), 'farmaco': nome, 'id_farmaco': fid,
@@ -562,22 +565,20 @@ def _plausibilita(lv, fid, dose_die, tau, tinf, peso, eta, altezza, sesso, eg, r
         if not fin:
             continue
         if conc > fin[1] or (conc < fin[0] and not solo_alto):
-            avvisi.append(f"{etichetta} misurata, {ui.n(conc, 2)} mg/L, sta fuori da quanto questa dose "
-                          f"può dare: con la clearance e il volume della scheda tecnica, fatti variare "
-                          f"di {ui.n(models.FATTORE_CL, 0)} volte, l'intervallo possibile è "
+            avvisi.append(f"{etichetta} misurata, {ui.n(conc, 2)} mg/L, fuori dall'intervallo compatibile con "
+                          "la dose. Con clearance e volume della scheda tecnica variati di "
+                          f"{ui.n(models.FATTORE_CL, 0)} volte, l'intervallo possibile è "
                           + (f"fino a {ui.n(fin[1], 1)} mg/L" if solo_alto else
                              f"{ui.n(fin[0], 2)}-{ui.n(fin[1], 1)} mg/L")
                           + ". Controllare dose, orari, sede del prelievo e valore del laboratorio"
-                          + (f". Con una quota renale di {ui.n(fe * 100, 0)}% e un filtrato di "
-                             f"{ui.n(egfr, 0)} contro i {ui.n(atteso_eta, 0)} mL/min/1,73 m² attesi per "
-                             "l'età, una concentrazione bassa può anche essere reale: la clearance "
-                             "renale aumentata non alza la clearance attesa, che è limitata al valore "
-                             "fisiologico" if (arc and conc < fin[0]) else ""))
+                          + (f". Quota renale {ui.n(fe * 100, 0)}%, filtrato {ui.n(egfr, 0)} contro "
+                             f"{ui.n(atteso_eta, 0)} mL/min/1,73 m² attesi per l'età: con clearance renale "
+                             "aumentata una concentrazione bassa può essere reale. La clearance attesa è "
+                             "limitata al valore fisiologico" if (arc and conc < fin[0]) else ""))
     if neonatale and avvisi:
-        avvisi.append("La clearance attesa di questo confronto non tiene conto della maturazione "
-                      "renale: manca il filtrato o i dati per calcolare quello atteso per l'età, "
-                      "quindi la clearance è solo quella dell'adulto scalata sul peso. Sotto l'anno "
-                      "di vita è la correzione che pesa di più")
+        avvisi.append("Clearance attesa non corretta per la maturazione renale: filtrato, o dati per il "
+                      "filtrato atteso per l'età, non disponibili. Applicata la clearance dell'adulto scalata "
+                      "sul peso; sotto l'anno di vita è la correzione di maggior peso")
     return avvisi, riga
 
 
@@ -602,8 +603,8 @@ def _input_livelli(tipo, regola, modalita, tau, tinf, nome):
         if tipo in ('css', 'info'):
             lab = "Css" if modalita == "Infusione continua" else "Cmin (valle)"
             st.markdown(f"**{regola['analita'].capitalize()} — {lab}**")
-            righe = _tabella_livelli('liv_primo', "Più righe = più prelievi: la valutazione usa l'ultimo; tutti "
-                                                  "compaiono nel referto.")
+            righe = _tabella_livelli('liv_primo', "Una riga per prelievo. Valutazione sull'ultimo prelievo; "
+                                                  "tutti i valori sono riportati nel referto.")
             lv.update(tipo_livello=lab, serie=righe, conc=righe[-1]['conc'] if righe else None)
             lv['registro'] += [{'analita': regola['analita'], 'tipo': lab, **x} for x in righe]
             if regola.get('comp'):
@@ -616,7 +617,7 @@ def _input_livelli(tipo, regola, modalita, tau, tinf, nome):
         elif tipo == 'range':
             lab = regola.get('livello', 'Cmin')
             st.markdown(f"**{regola['analita'].capitalize()} — {lab}**")
-            righe = _tabella_livelli('liv_primo', "La valutazione usa l'ultimo prelievo.")
+            righe = _tabella_livelli('liv_primo', "Valutazione sull'ultimo prelievo.")
             lv.update(tipo_livello=lab, serie=righe, conc=righe[-1]['conc'] if righe else None)
             lv['registro'] += [{'analita': regola['analita'], 'tipo': lab, **x} for x in righe]
         elif tipo in ('auc', 'fq', 'fauc'):
@@ -657,8 +658,8 @@ def _input_livelli(tipo, regola, modalita, tau, tinf, nome):
                     if x is not None:
                         lv['registro'].append({'analita': regola['analita'], 'tipo': tl, 'conc': x})
         elif tipo == 'amino':
-            st.caption(f"Con un solo livello random (es. a 10 h) usa il modulo TDM bayesiana per {nome.lower()}: "
-                       "stima la clearance e propone dose e intervallo.")
+            st.caption("Livello singolo random (es. a 10 h): stima di clearance, dose e intervallo per "
+                       f"{nome.lower()} nel modulo TDM bayesiana.")
             a, b = st.columns(2, vertical_alignment="bottom")
             picco = a.number_input("Picco 30 min dopo fine infusione (mg/L)", 0.0, 300.0, value=None, step=0.1,
                                    key=_k('picco'))
@@ -698,7 +699,7 @@ MATRICE_LIBERA = 'fluido'
 
 def _penetrazione(pen_mol, sede, eta, PEN):
     if not pen_mol:
-        return None, "Nessun dato di penetrazione nel dataset PIGATO per questa molecola.", None, False
+        return None, "Nessun dato di penetrazione disponibile per la molecola.", None, False
     s = pen_mol['sites'].get(sede)
     if not s or (not s.get('kp') and not s.get('ped_kp')):
         if not s:
@@ -748,7 +749,7 @@ def _valuta(tipo, regola, lv, mic, kp, sede, dose_die, BP, gruppo, fid, eta=None
     if tipo in ('css', 'info'):
         c = lv.get('conc')
         if c is None or not mic:
-            return {'errore': "Inserisci il livello e la MIC per la valutazione."}
+            return {'errore': "Livello e MIC obbligatori per la valutazione."}
         fu = regola.get('fu')
         if regola.get('fu_sat'):
             # legame saturabile: la frazione libera non è una percentuale fissa (rules.LEGAME)
@@ -796,12 +797,12 @@ def _valuta(tipo, regola, lv, mic, kp, sede, dose_die, BP, gruppo, fid, eta=None
                     v['righe'].append(f"Target congiunto: {cmp_r['nome']} sotto la concentrazione soglia di "
                                       f"{ui.n(ct, 0)} mg/L.")
         if urinario and v.get('r_sito') is not None:
-            v['righe'].append("Il valore urinario è un indice direzionale, non un rapporto tissutale: "
-                              "la decisione usa il rapporto più basso, qui quello plasmatico.")
+            v['righe'].append("Valore urinario: indice direzionale, non rapporto tissutale. Decisione sul "
+                              "rapporto più basso, quello plasmatico.")
     elif tipo == 'range':
         c = lv.get('conc')
         if c is None:
-            return {'errore': "Inserisci il livello."}
+            return {'errore': "Livello obbligatorio per la valutazione."}
         v['azione'], v['pct'] = rules.classifica_fasce(
             c, regola['fasce'], target_incluso=regola.get('target_incluso', True))
         v['c'] = c
@@ -821,17 +822,17 @@ def _valuta(tipo, regola, lv, mic, kp, sede, dose_die, BP, gruppo, fid, eta=None
         if auc is None:
             valle = lv.get('valle') or lv.get('conc')
             if valle is None:
-                return {'errore': "Inserisci Css oppure picco e valle."}
+                return {'errore': "Css, oppure picco e valle, obbligatori per la valutazione."}
             v['c'] = valle
             soglia_valle = rules.valle_tossica(regola, pediatrico)
             if soglia_valle and valle >= soglia_valle:
                 v['tox'] = f"valle {ui.n(valle, 1)} mg/L ≥ {ui.n(soglia_valle, 1)} mg/L"
                 v['azione'], v['pct'] = 'RIDUCI', -25
-            v['righe'].append("Senza AUC la valutazione di efficacia non è possibile: aggiungere un picco o usare "
-                              "il modulo bayesiano.")
+            v['righe'].append("Valutazione di efficacia non possibile senza AUC: necessario un picco, oppure "
+                              "il modulo TDM bayesiana.")
         else:
             if not mic:
-                return {'errore': "Inserisci la MIC."}
+                return {'errore': "MIC obbligatoria per la valutazione."}
             v['auc'] = auc
             v['r_plasma'] = auc / mic
             lo, hi = regola['auc']
@@ -844,7 +845,7 @@ def _valuta(tipo, regola, lv, mic, kp, sede, dose_die, BP, gruppo, fid, eta=None
                 obiettivo = min(mic_min * mic, hi)
                 v['azione'], v['pct'] = 'AUMENTA', round(obiettivo / auc * 100 - 100)
                 v['righe'].append(f"AUC24/MIC {_fmt_ratio(auc / mic)} sotto il target di {mic_min}: "
-                                  f"servirebbe un'AUC24 di {ui.n(mic_min * mic, 0)} mg·h/L"
+                                  f"necessaria un'AUC24 di {ui.n(mic_min * mic, 0)} mg·h/L"
                                   + (f", oltre la soglia di tossicità di {ui.n(hi, 0)} mg·h/L"
                                      if mic_min * mic > hi else "") + ".")
             elif rif < lo:
@@ -884,7 +885,8 @@ def _valuta(tipo, regola, lv, mic, kp, sede, dose_die, BP, gruppo, fid, eta=None
     elif tipo == 'amino':
         pc, vl = lv.get('picco'), lv.get('valle')
         if pc is None and vl is None:
-            return {'errore': "Inserisci picco e/o valle, oppure usa il modulo bayesiano."}
+            return {'errore': "Picco o valle obbligatori per la valutazione. In alternativa, modulo TDM "
+                              "bayesiana."}
         if pc is not None and mic:
             v['r_plasma'] = pc / mic
             if v['r_plasma'] < regola['picco_mic']:
@@ -899,7 +901,7 @@ def _valuta(tipo, regola, lv, mic, kp, sede, dose_die, BP, gruppo, fid, eta=None
         pc = lv.get('picco')
         vl = lv.get('valle')
         if pc is None and vl is None:
-            return {'errore': "Inserisci almeno un livello."}
+            return {'errore': "Almeno un livello obbligatorio per la valutazione."}
         if pc is not None and mic:
             v['r_plasma'] = pc / mic
             if v['r_plasma'] < regola['cmax_mic']:
@@ -918,7 +920,7 @@ def _valuta(tipo, regola, lv, mic, kp, sede, dose_die, BP, gruppo, fid, eta=None
     elif tipo == 'fauc':
         auc = lv.get('auc')
         if auc is None or not mic:
-            return {'errore': "Inserisci Css (o picco e valle) e la MIC."}
+            return {'errore': "Css (o picco e valle) e MIC obbligatorie per la valutazione."}
         fauc_mic = auc * regola['fu'] / mic
         v['r_plasma'] = fauc_mic
         tgt = regola['target_per_gruppo'].get(gruppo)
@@ -932,7 +934,7 @@ def _valuta(tipo, regola, lv, mic, kp, sede, dose_die, BP, gruppo, fid, eta=None
     elif tipo == 'smx':
         tmp, smx = lv.get('tmp'), lv.get('smx')
         if tmp is None and smx is None:
-            return {'errore': "Inserisci i picchi di trimetoprim e/o sulfametossazolo."}
+            return {'errore': "Picco di trimetoprim o di sulfametossazolo obbligatorio per la valutazione."}
         tox = []
         low = []
         if tmp is not None:
@@ -1104,11 +1106,10 @@ def _componi_referto(nome, etich, sede, patogeno, azione, regola, lv, modalita, 
         righe.append(f"- Albumina: {ui.n(v['albumina'] / 10, 1)} g/dL ({ui.n(v['albumina'], 0)} g/L)"
                      + (" — valore non disponibile, assunta l'albumina di riferimento del modello"
                         if v.get('albumina_assunta') else ""))
-        righe.append(f"- Concentrazione libera stimata: {ui.n(v['c_libera'], 2 if v['c_libera'] < 10 else 1)} mg/L "
-                     f"(frazione libera {ui.n(v['fu'] * 100, 0)}%). Il laboratorio dosa la concentrazione totale; "
-                     f"la libera è calcolata con un legame proteico saturabile a un sito di legame, {m['txt']}. "
-                     f"La frazione libera non è una percentuale fissa: cresce con la concentrazione totale e "
-                     f"quando l'albumina scende.")
+        righe.append(f"- Concentrazione libera stimata: {ui.n(v['c_libera'], 2 if v['c_libera'] < 10 else 1)} "
+                     f"mg/L (frazione libera {ui.n(v['fu'] * 100, 0)}%), calcolata dalla concentrazione totale "
+                     f"misurata con legame proteico saturabile a un sito, {m['txt']}. La frazione libera "
+                     "aumenta con la concentrazione totale e al ridursi dell'albumina.")
     elif v.get('c_libera') is not None and v.get('fu'):
         righe.append(f"- Concentrazione libera stimata: {ui.n(v['c_libera'], 2)} mg/L, con frazione libera "
                      f"fissa al {ui.n(v['fu'] * 100, 0)}%")
@@ -1163,8 +1164,8 @@ def _componi_referto(nome, etich, sede, patogeno, azione, regola, lv, modalita, 
         bpg = ((BP or {}).get('farmaci', {}).get(
             next((k for k, r in rules.REGOLE.items() if r is regola), ''), {}) or {}).get(gruppo, {})
         if empirica and bpg.get('ecoff') is not None and bpg.get('R') is None:
-            righe.append(f"  EUCAST non pubblica un breakpoint di MIC per questo gruppo: il valore usato è "
-                         f"l'ECOFF ({ui.n(bpg['ecoff'], 3)} mg/L). {bpg.get('nota', '')}".rstrip())
+            righe.append(f"  Nessun breakpoint di MIC EUCAST per questo gruppo: valore applicato ECOFF ({ui.n(bpg['ecoff'], 3)} "
+                         f"mg/L). {bpg.get('nota', '')}".rstrip())
     righe += ["", "Commento:", "", commento.strip(), ""]
     if ricontrollo:
         righe.append(f"Ricontrolla dosaggio {ricontrollo}.")
