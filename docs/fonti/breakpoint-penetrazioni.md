@@ -192,16 +192,35 @@ usarli al posto dei breakpoint clinici di specie quando questi mancano.
 
 Il dataset usa due basi, dichiarate nella colonna *Base* e nel campo `basis` di ogni voce.
 
-**totale/totale**, C(sede, totale) / C(plasma, totale), per le molecole la cui regola nel referto
-non porta una frazione libera: il rapporto al sito è allora C(plasma, totale) × Kp, confrontato con
-la MIC sul farmaco totale. Dove la fonte dà concentrazioni libere su entrambi i lati, il rapporto
-viene moltiplicato per la frazione libera, e la conversione è scritta nel campo `conv`.
+**totale/totale**, C(sede, totale) / C(plasma, totale). Il rapporto al sito è C(plasma, totale) ×
+Kp. Dove la regola del farmaco porta una frazione libera, la quota libera al sito si ottiene
+moltiplicando per quella frazione.
 
-**libero/libero**, C(sede, libera) / C(plasma, libera), per le molecole la cui regola porta una
-frazione libera, cioè cefazolina, ceftriaxone e oxacillina. Il referto calcola il rapporto al sito
-come C(plasma, totale) × Kp × fu, che è C(plasma, libera) × Kp: con un Kp libero/libero il conto dà
-la concentrazione libera al sito senza contare il legame proteico due volte. Per queste tre
-molecole il legame è alto e saturabile, e fra le due basi corre un fattore 3-13.
+**libero/libero**, C(sede, libera) / C(plasma, libera), dove la fonte misura il non legato su
+entrambi i lati o pubblica il rapporto contro il plasma libero. Il referto parte allora dalla
+quota libera del plasma: C(plasma, libera) × Kp. Riguarda cefazolina, ceftriaxone e oxacillina, per
+cui il legame è alto e saturabile e fra le due basi corre un fattore 3-13, e le voci dove la fonte
+pubblica il rapporto contro il plasma non legato: cefiderocolo (liquor ed ELF), ceftarolina (ELF),
+ceftolozano (ELF), piperacillina nel liquor pediatrico, voriconazolo (cute). Per queste il valore
+del dataset è quello pubblicato, senza conversioni.
+
+### Matrice del sito
+
+Liquor, ELF e dialisato peritoneale non hanno proteine in quantità apprezzabile: la concentrazione
+misurata lì è già tutta libera. Per queste voci la colonna *Base* dice `total (liquido)` e il campo
+`matrice` vale `fluido`. Il referto ne tiene conto: con un Kp totale/totale misurato in un liquido
+la quota libera al sito è C(plasma, totale) × Kp, senza moltiplicare di nuovo per la frazione
+libera del plasma, che la sottostimerebbe di 1/fu. Nelle voci da omogenato di tessuto la
+moltiplicazione resta, perché l'omogenato contiene anche il farmaco legato e il sangue residuo.
+
+La dichiarazione sposta un numero solo dove la regola del farmaco porta una frazione libera
+(ceftazidima-avibactam, meropenem-vaborbactam, ceftobiprolo, ceftolozano, oxacillina e le due con
+legame saturabile). Per piperacillina, meropenem, ceftazidima, cefepime, ampicillina, ceftarolina e
+aztreonam-avibactam il target è sulla concentrazione totale e cambia solo l'etichetta stampata.
+
+Che una voce sia su base libera o totale non cambia il rapporto con la MIC nel ramo a Css del
+referto, perché C(plasma, totale) × Kp × fu e C(plasma, libera) × Kp sono lo stesso numero: cambia
+la concentrazione stampata al sito e la sua dicitura.
 
 La colonna qualità è quella della scheda. Dove la riga non dice altro, il controllo si è fermato a
 coerenza interna e pertinenza della citazione.
@@ -222,8 +241,8 @@ coerenza interna e pertinenza della citazione.
 
 | Sede | Qualità | Kp min / typ / max | Base | Kp pediatrico | Riferimento principale | Esito |
 | --- | --- | --- | --- | --- | --- | --- |
-| SNC / liquor | misurato | 0,01 / 0,05 / 0,05 | total | 0,05 / 0,2 / 0,33 | Ampicillin Pharmacokinetics During First Week of Life in Preterm and Term Neonates. Padari H, Soeorg H, Tasa T, et al… | coerenza e pertinenza |
-| Polmone / ELF | misurato | 0,53 / 0,53 / 0,53 | total | — | Ampicillin Pharmacokinetics During First Week of Life in Preterm and Term Neonates. Padari H, Soeorg H, Tasa T, et al… | coerenza e pertinenza |
+| SNC / liquor | misurato | 0,01 / 0,05 / 0,05 | total (liquido) | 0,05 / 0,2 / 0,33 | Ampicillin Pharmacokinetics During First Week of Life in Preterm and Term Neonates. Padari H, Soeorg H, Tasa T, et al… | coerenza e pertinenza |
+| Polmone / ELF | misurato | 0,53 / 0,53 / 0,53 | total (liquido) | — | Ampicillin Pharmacokinetics During First Week of Life in Preterm and Term Neonates. Padari H, Soeorg H, Tasa T, et al… | coerenza e pertinenza |
 | Osso | umano debole | 0,1 / 0,2 / 0,3 | total | — | Pharmacokinetics of Ampicillin, Sulbactam and Cefotiam in Patients Undergoing Orthopedic Surgery. Wildfeuer A, Mallwi… | estrapolazione dichiarata |
 | Cute / tessuti molli | misurato | 0,7 / 0,75 / 1 | total | — | Pharmacokinetics of Ampicillin, Sulbactam, and Combined Ampicillin/Sulbactam in Subcutis, Muscle, and Plasma: A Micro… | coerenza e pertinenza |
 | Addome / peritoneo | misurato | 0,5 / 0,7 / 0,9 | total | — | Surviving Sepsis Campaign: International Guidelines for Management of Sepsis and Septic Shock 2021. Evans L, Rhodes A… | coerenza e pertinenza |
@@ -234,8 +253,8 @@ coerenza interna e pertinenza della citazione.
 
 | Sede | Qualità | Kp min / typ / max | Base | Kp pediatrico | Riferimento principale | Esito |
 | --- | --- | --- | --- | --- | --- | --- |
-| SNC / liquor | misurato | 0,01 / 0,05 / 0,05 | total | 0,05 / 0,2 / 0,33 | Ampicillin Pharmacokinetics During First Week of Life in Preterm and Term Neonates. Padari H, Soeorg H, Tasa T, et al… | coerenza e pertinenza |
-| Polmone / ELF | misurato | 0,53 / 0,53 / 0,53 | total | — | Ampicillin Pharmacokinetics During First Week of Life in Preterm and Term Neonates. Padari H, Soeorg H, Tasa T, et al… | coerenza e pertinenza |
+| SNC / liquor | misurato | 0,01 / 0,05 / 0,05 | total (liquido) | 0,05 / 0,2 / 0,33 | Ampicillin Pharmacokinetics During First Week of Life in Preterm and Term Neonates. Padari H, Soeorg H, Tasa T, et al… | coerenza e pertinenza |
+| Polmone / ELF | misurato | 0,53 / 0,53 / 0,53 | total (liquido) | — | Ampicillin Pharmacokinetics During First Week of Life in Preterm and Term Neonates. Padari H, Soeorg H, Tasa T, et al… | coerenza e pertinenza |
 | Osso | umano debole | 0,1 / 0,2 / 0,3 | total | — | Pharmacokinetics of Ampicillin, Sulbactam and Cefotiam in Patients Undergoing Orthopedic Surgery. Wildfeuer A, Mallwi… | estrapolazione dichiarata |
 | Cute / tessuti molli | misurato | 0,7 / 0,75 / 1 | total | — | Pharmacokinetics of Ampicillin, Sulbactam, and Combined Ampicillin/Sulbactam in Subcutis, Muscle, and Plasma: A Micro… | coerenza e pertinenza |
 | Addome / peritoneo | misurato | 0,5 / 0,7 / 0,9 | total | — | Surviving Sepsis Campaign: International Guidelines for Management of Sepsis and Septic Shock 2021. Evans L, Rhodes A… | coerenza e pertinenza |
@@ -246,7 +265,7 @@ coerenza interna e pertinenza della citazione.
 
 | Sede | Qualità | Kp min / typ / max | Base | Kp pediatrico | Riferimento principale | Esito |
 | --- | --- | --- | --- | --- | --- | --- |
-| SNC / liquor | misurato | 0,03 / 0,08 / 0,1 | total | 0,1 / 0,17 / 0,2 | Clinical Pharmacokinetics of Aztreonam. An Update. Mattie H. Clinical Pharmacokinetics. 1994;26(2):99-106. doi:10.216… | coerenza e pertinenza |
+| SNC / liquor | misurato | 0,03 / 0,08 / 0,1 | total (liquido) | 0,1 / 0,17 / 0,2 | Clinical Pharmacokinetics of Aztreonam. An Update. Mattie H. Clinical Pharmacokinetics. 1994;26(2):99-106. doi:10.216… | coerenza e pertinenza |
 | Polmone / ELF | misurato | 0,1 / 0,2 / 0,3 | total | — | The Pharmacokinetics of Aztreonam and Penetration Into the Bronchial Secretions of Critically Ill Patients. Boccazzi … | coerenza e pertinenza |
 | Osso | misurato | 0,1 / 0,2 / 0,3 | total | — | Aztreonam Concentrations in Human Tissues Obtained During Thoracic and Gynecologic Surgery. Beam TR, Galask RP, Fried… | coerenza e pertinenza |
 | Cute / tessuti molli | misurato | 0,3 / 0,5 / 0,7 | total | — | Aztreonam Concentrations in Human Tissues Obtained During Thoracic and Gynecologic Surgery. Beam TR, Galask RP, Fried… | coerenza e pertinenza |
@@ -270,20 +289,20 @@ coerenza interna e pertinenza della citazione.
 
 | Sede | Qualità | Kp min / typ / max | Base | Kp pediatrico | Riferimento principale | Esito |
 | --- | --- | --- | --- | --- | --- | --- |
-| SNC / liquor | misurato | 0,08 / 0,1 / 0,2 | total | 0,1 / 0,15 / 0,22 | Advances in Treatment of Bacterial Meningitis. van de Beek D, Brouwer MC, Thwaites GE, Tunkel AR. Lancet (London, Eng… | coerenza e pertinenza |
-| Polmone / ELF | misurato | 0,2 / 0,39 / 0,4 | total | — | Comparison of 99mTc-Dtpa and Urea for Measuring Cefepime Concentrations in Epithelial Lining Fluid. Bayat S, Louchahi… | coerenza e pertinenza |
+| SNC / liquor | misurato | 0,08 / 0,1 / 0,2 | total (liquido) | 0,1 / 0,15 / 0,22 | Advances in Treatment of Bacterial Meningitis. van de Beek D, Brouwer MC, Thwaites GE, Tunkel AR. Lancet (London, Eng… | coerenza e pertinenza |
+| Polmone / ELF | misurato | 0,2 / 0,39 / 0,4 | total (liquido) | — | Comparison of 99mTc-Dtpa and Urea for Measuring Cefepime Concentrations in Epithelial Lining Fluid. Bayat S, Louchahi… | coerenza e pertinenza |
 | Osso | nessun dato | — | — | — | — | nessun dato |
 | Cute / tessuti molli | umano debole | 0,5 / 0,66 / 0,8 | total | — | Pais GM, et al. Clinical Pharmacokinetics and Pharmacodynamics of Cefepime (review). Clin Pharmacokinet. 2022;61:929-… | estrapolazione dichiarata |
 | Addome / peritoneo | misurato | 0,5 / 0,66 / 0,66 | total | — | Okamoto MP, et al. Analysis of Cefepime Tissue Penetration Into Human Appendix (peritoneal fluid/plasma 0.66; inflame… | fonte letta (Okamoto 1991, PMID 1745620) |
 | Occhio (umor acqueo / vitreo) | misurato | 0,02 / 0,04 / 0,06 | total | — | Intravitreal Penetration of Cefepime After Systemic Administration to Humans. Aras C, Ozdamar A, Ozturk R, Karacorlu … | coerenza e pertinenza |
 | Urine | indice urinario | 10 / 30 / 100 | urinary | — | Clinical Pharmacokinetics and Pharmacodynamics of Cefepime. Pais GM, Chang J, Barreto EF, et al. Clinical Pharmacokin… | coerenza e pertinenza |
 
-### Cefiderocol (fu 0,45)
+### Cefiderocol (fu 0,42)
 
 | Sede | Qualità | Kp min / typ / max | Base | Kp pediatrico | Riferimento principale | Esito |
 | --- | --- | --- | --- | --- | --- | --- |
-| SNC / liquor | misurato | 0,15 / 0,25 / 0,31 | total | — | Plasma and Cerebrospinal Fluid Concentrations of Cefiderocol During Successful Treatment of Carbapenem-Resistant Acin… | coerenza e pertinenza |
-| Polmone / ELF | misurato | 0,1 / 0,15 / 0,34 | total | — | Intrapulmonary Pharmacokinetic Profile of Cefiderocol in Mechanically Ventilated Patients With Pneumonia. Katsube T, … | coerenza e pertinenza |
+| SNC / liquor | misurato | 0,33 / 0,5 / 0,68 | libero/libero | — | Plasma and Cerebrospinal Fluid Concentrations of Cefiderocol During Successful Treatment of Carbapenem-Resistant Acin… | coerenza e pertinenza |
+| Polmone / ELF | misurato | 0,21 / 0,34 / 0,55 | libero/libero | — | Intrapulmonary Pharmacokinetic Profile of Cefiderocol in Mechanically Ventilated Patients With Pneumonia. Katsube T, … | coerenza e pertinenza |
 | Osso | caso singolo | 0,05 / 0,1 / 0,2 | total | — | Bone and Skin/Subcutaneous Tissue Concentrations of Cefiderocol During Treatment of Extensively Drug-Resistant Pseudo… | estrapolazione dichiarata |
 | Cute / tessuti molli | misurato | 0,42 / 0,45 / 0,45 | total | — | Target-Site Cefiderocol Pharmacokinetics in Soft Tissues of Healthy Volunteers. Sanz-Codina M, van Os W, Pham AD, et … | coerenza e pertinenza |
 | Addome / peritoneo | nessun dato | — | — | — | — | nessun dato |
@@ -294,8 +313,8 @@ coerenza interna e pertinenza della citazione.
 
 | Sede | Qualità | Kp min / typ / max | Base | Kp pediatrico | Riferimento principale | Esito |
 | --- | --- | --- | --- | --- | --- | --- |
-| SNC / liquor | misurato | 0,02 / 0,05 / 0,094 | total | — | Cerebrospinal Fluid Concentrations of Ceftaroline and Ceftazidime/Avibactam in Healthy Volunteers: Pharmacokinetics a… | coerenza e pertinenza |
-| Polmone / ELF | misurato | 0,15 / 0,18 / 0,23 | total | — | Penetration of Ceftaroline Into the Epithelial Lining Fluid of Healthy Adult Subjects. Riccobene TA, Pushkin R, Jando… | coerenza e pertinenza |
+| SNC / liquor | misurato | 0,02 / 0,05 / 0,094 | total (liquido) | — | Cerebrospinal Fluid Concentrations of Ceftaroline and Ceftazidime/Avibactam in Healthy Volunteers: Pharmacokinetics a… | coerenza e pertinenza |
+| Polmone / ELF | misurato | 0,19 / 0,23 / 0,29 | libero/libero | — | Penetration of Ceftaroline Into the Epithelial Lining Fluid of Healthy Adult Subjects. Riccobene TA, Pushkin R, Jando… | coerenza e pertinenza |
 | Osso | estrapolato | 0,1 / 0,15 / 0,3 | total | — | Efficacy of the New Cephalosporin Ceftaroline in the Treatment of Experimental Methicillin-Resistant Staphylococcus A… | nessuno studio osseo umano trovato; estrapolazione di classe |
 | Cute / tessuti molli | misurato | 0,53 / 0,56 / 0,6 | total | — | Population Pharmacokinetic Modeling and Probability of Target Attainment of Ceftaroline in Brain and Soft Tissues. He… | coerenza e pertinenza |
 | Addome / peritoneo | nessun dato | — | — | — | — | nessun dato |
@@ -306,8 +325,8 @@ coerenza interna e pertinenza della citazione.
 
 | Sede | Qualità | Kp min / typ / max | Base | Kp pediatrico | Riferimento principale | Esito |
 | --- | --- | --- | --- | --- | --- | --- |
-| SNC / liquor | misurato | 0,05 / 0,2 / 0,59 | total | — | Pharmacokinetics and Tissue Penetration of Ceftazidime: Studies on Lymph, Aqueous Humour, Skin Blister, Cerebrospinal… | coerenza e pertinenza |
-| Polmone / ELF | misurato | 0,2 / 0,3 / 0,35 | total | — | Lung Concentrations of Ceftazidime Administered by Continuous Versus Intermittent Infusion in Patients With Ventilato… | coerenza e pertinenza |
+| SNC / liquor | misurato | 0,05 / 0,2 / 0,59 | total (liquido) | — | Pharmacokinetics and Tissue Penetration of Ceftazidime: Studies on Lymph, Aqueous Humour, Skin Blister, Cerebrospinal… | coerenza e pertinenza |
+| Polmone / ELF | misurato | 0,2 / 0,3 / 0,35 | total (liquido) | — | Lung Concentrations of Ceftazidime Administered by Continuous Versus Intermittent Infusion in Patients With Ventilato… | coerenza e pertinenza |
 | Osso | misurato | 0,15 / 0,2 / 0,3 | total | — | Pharmacokinetic Study of Ceftazidime in Bone and Serum of Patients Undergoing Hip and Knee Arthroplasty. Leigh DA, Gr… | coerenza e pertinenza |
 | Cute / tessuti molli | misurato | 0,8 / 0,95 / 1 | total | — | Pharmacokinetics and Tissue Penetration of Ceftazidime: Studies on Lymph, Aqueous Humour, Skin Blister, Cerebrospinal… | coerenza e pertinenza |
 | Addome / peritoneo | misurato | 0,5 / 0,7 / 0,9 | total | — | Pharmacokinetic Studies of Ceftazidime in Serum, Bone, Bile, Tissue Fluid and Peritoneal Fluid. Wittmann DH, Schassan… | coerenza e pertinenza |
@@ -318,8 +337,8 @@ coerenza interna e pertinenza della citazione.
 
 | Sede | Qualità | Kp min / typ / max | Base | Kp pediatrico | Riferimento principale | Esito |
 | --- | --- | --- | --- | --- | --- | --- |
-| SNC / liquor | misurato | 0,05 / 0,2 / 0,59 | total | — | Pharmacokinetics and Tissue Penetration of Ceftazidime: Studies on Lymph, Aqueous Humour, Skin Blister, Cerebrospinal… | coerenza e pertinenza |
-| Polmone / ELF | misurato | 0,2 / 0,3 / 0,35 | total | — | Lung Concentrations of Ceftazidime Administered by Continuous Versus Intermittent Infusion in Patients With Ventilato… | coerenza e pertinenza |
+| SNC / liquor | misurato | 0,05 / 0,2 / 0,59 | total (liquido) | — | Pharmacokinetics and Tissue Penetration of Ceftazidime: Studies on Lymph, Aqueous Humour, Skin Blister, Cerebrospinal… | coerenza e pertinenza |
+| Polmone / ELF | misurato | 0,2 / 0,3 / 0,35 | total (liquido) | — | Lung Concentrations of Ceftazidime Administered by Continuous Versus Intermittent Infusion in Patients With Ventilato… | coerenza e pertinenza |
 | Osso | misurato | 0,15 / 0,2 / 0,3 | total | — | Pharmacokinetic Study of Ceftazidime in Bone and Serum of Patients Undergoing Hip and Knee Arthroplasty. Leigh DA, Gr… | coerenza e pertinenza |
 | Cute / tessuti molli | misurato | 0,8 / 0,95 / 1 | total | — | Pharmacokinetics and Tissue Penetration of Ceftazidime: Studies on Lymph, Aqueous Humour, Skin Blister, Cerebrospinal… | coerenza e pertinenza |
 | Addome / peritoneo | misurato | 0,5 / 0,7 / 0,9 | total | — | Pharmacokinetic Studies of Ceftazidime in Serum, Bone, Bile, Tissue Fluid and Peritoneal Fluid. Wittmann DH, Schassan… | coerenza e pertinenza |
@@ -330,8 +349,8 @@ coerenza interna e pertinenza della citazione.
 
 | Sede | Qualità | Kp min / typ / max | Base | Kp pediatrico | Riferimento principale | Esito |
 | --- | --- | --- | --- | --- | --- | --- |
-| SNC / liquor | caso singolo | 0,02 / 0,12 / 0,37 | total | — | A Case Report of Treatment of a Streptococcal Brain Abscess With Ceftobiprole Supported by the Measurement of Drug Le… | estrapolazione dichiarata |
-| Polmone / ELF | misurato | 0,15 / 0,25 / 0,3 | total | — | Identifying Exposure Targets for Treatment of Staphylococcal Pneumonia With Ceftobiprole. Rodvold KA, Nicolau DP, Lod… | coerenza e pertinenza |
+| SNC / liquor | caso singolo | 0,02 / 0,12 / 0,37 | total (liquido) | — | A Case Report of Treatment of a Streptococcal Brain Abscess With Ceftobiprole Supported by the Measurement of Drug Le… | estrapolazione dichiarata |
+| Polmone / ELF | misurato | 0,15 / 0,25 / 0,3 | total (liquido) | — | Identifying Exposure Targets for Treatment of Staphylococcal Pneumonia With Ceftobiprole. Rodvold KA, Nicolau DP, Lod… | coerenza e pertinenza |
 | Osso | estrapolato | 0,1 / 0,15 / 0,3 | total | — | Efficacies of Ceftobiprole Medocaril and Comparators in a Rabbit Model of Osteomyelitis Due to Methicillin-Resistant … | nessuno studio osseo umano trovato; estrapolazione di classe |
 | Cute / tessuti molli | misurato | 0,41 / 0,55 / 0,6 | total | — | Soft-Tissue Penetration of Ceftobiprole in Healthy Volunteers Determined by in Vivo Microdialysis. Barbour A, Schmidt… | coerenza e pertinenza |
 | Addome / peritoneo | nessun dato | — | — | — | — | nessun dato |
@@ -342,8 +361,8 @@ coerenza interna e pertinenza della citazione.
 
 | Sede | Qualità | Kp min / typ / max | Base | Kp pediatrico | Riferimento principale | Esito |
 | --- | --- | --- | --- | --- | --- | --- |
-| SNC / liquor | misurato | 0,15 / 0,2 / 0,83 | total | — | Cerebrospinal Fluid Penetration of Ceftolozane-Tazobactam in Critically Ill Patients With an Indwelling External Vent… | coerenza e pertinenza |
-| Polmone / ELF | misurato | 0,41 / 0,41 / 0,51 | total | — | Caro L, et al. Lung Penetration, Bronchopulmonary PK/PD and Safety of 3 g Ceftolozane/Tazobactam in Ventilated Critic… | fonte letta; base libero/libero convertita con fu |
+| SNC / liquor | misurato | 0,15 / 0,2 / 0,83 | total (liquido) | — | Cerebrospinal Fluid Penetration of Ceftolozane-Tazobactam in Critically Ill Patients With an Indwelling External Vent… | coerenza e pertinenza |
+| Polmone / ELF | misurato | 0,5 / 0,5 / 0,63 | libero/libero | — | Caro L, et al. Lung Penetration, Bronchopulmonary PK/PD and Safety of 3 g Ceftolozane/Tazobactam in Ventilated Critic… | fonte letta; base libero/libero convertita con fu |
 | Osso | estrapolato | 0,1 / 0,15 / 0,3 | total | — | Antibiotic Penetration Into Bone and Joints: An Updated Review. Thabit AK, Fatani DF, Bamakhrama MS, et al. Internati… | nessuno studio osseo umano trovato; estrapolazione di classe |
 | Cute / tessuti molli | misurato | 0,62 / 0,66 / 0,75 | total | — | Plasma and Soft Tissue Pharmacokinetics of Ceftolozane/Tazobactam in Healthy Volunteers After Single and Multiple Int… | fonte letta; base libero/libero convertita con fu |
 | Addome / peritoneo | misurato | 0,74 / 1,15 / 1,15 | total | — | Ceftolozane-Tazobactam Pharmacokinetics in the Abdominal Tissue of Patients Undergoing Lower Gastrointestinal Surgery… | fonte letta (Yoshimura 2023) |
@@ -367,7 +386,7 @@ coerenza interna e pertinenza della citazione.
 | Sede | Qualità | Kp min / typ / max | Base | Kp pediatrico | Riferimento principale | Esito |
 | --- | --- | --- | --- | --- | --- | --- |
 | SNC / liquor | misurato | 0,09 / 0,3 / 0,4 | total | 0,4 / 0,48 / 0,48 | Advances in Treatment of Bacterial Meningitis. van de Beek D, Brouwer MC, Thwaites GE, Tunkel AR. Lancet (London, Eng… | coerenza e pertinenza |
-| Polmone / ELF | misurato | 1 / 2 / 4 | total | — | Pharmacokinetics of Ciprofloxacin and Its Penetration Into Bronchial Secretions of Mechanically Ventilated Patients W… | fonte letta; **punto aperto**: intervallo 1,0-4,0 con basi diverse |
+| Polmone / ELF | umano debole | 0,57 / 1,16 / 1,75 | total | — | Pharmacokinetics of Ciprofloxacin and Its Penetration Into Bronchial Secretions of Mechanically Ventilated Patients W… | fonte letta; **punto aperto**: intervallo 1,0-4,0 con basi diverse |
 | Osso | nessun dato | — | — | — | — | nessun dato |
 | Cute / tessuti molli | misurato | 0,38 / 0,7 / 0,97 | total | — | Target Site Concentrations of Ciprofloxacin After Single Intravenous and Oral Doses. Brunner M, Stabeta H, Möller JG,… | coerenza e pertinenza |
 | Addome / peritoneo | nessun dato | — | — | — | — | nessun dato |
@@ -498,7 +517,7 @@ coerenza interna e pertinenza della citazione.
 
 | Sede | Qualità | Kp min / typ / max | Base | Kp pediatrico | Riferimento principale | Esito |
 | --- | --- | --- | --- | --- | --- | --- |
-| SNC / liquor | misurato | 0,02 / 0,05 / 0,1 | total | 0,08 / 0,2 / 0,4 | Meropenem Population Pharmacokinetics and Simulations in Plasma, Cerebrospinal Fluid, and Brain Tissue. Alshaer MH, B… | coerenza e pertinenza |
+| SNC / liquor | misurato | 0,02 / 0,05 / 0,1 | total (liquido) | 0,08 / 0,2 / 0,4 | Meropenem Population Pharmacokinetics and Simulations in Plasma, Cerebrospinal Fluid, and Brain Tissue. Alshaer MH, B… | coerenza e pertinenza |
 | Polmone / ELF | misurato | 0,34 / 0,5 / 0,62 | total | — | Target Site Pharmacokinetics of Meropenem: Measurement in Human Explanted Lung Tissue by Bronchoalveolar Lavage, Micr… | coerenza e pertinenza |
 | Osso | estrapolato | 0,1 / 0,2 / 0,3 | total | — | Antibiotic Penetration Into Bone and Joints: An Updated Review. Thabit AK, Fatani DF, Bamakhrama MS, et al. Internati… | estrapolazione dichiarata |
 | Cute / tessuti molli | misurato | 0,5 / 0,72 / 0,72 | total | — | Population Pharmacokinetics and Target Attainment of Meropenem in Plasma and Tissue of Morbidly Obese Patients After … | coerenza e pertinenza |
@@ -510,7 +529,7 @@ coerenza interna e pertinenza della citazione.
 
 | Sede | Qualità | Kp min / typ / max | Base | Kp pediatrico | Riferimento principale | Esito |
 | --- | --- | --- | --- | --- | --- | --- |
-| SNC / liquor | misurato | 0,02 / 0,05 / 0,1 | total | 0,08 / 0,2 / 0,4 | Meropenem Population Pharmacokinetics and Simulations in Plasma, Cerebrospinal Fluid, and Brain Tissue. Alshaer MH, B… | coerenza e pertinenza |
+| SNC / liquor | misurato | 0,02 / 0,05 / 0,1 | total (liquido) | 0,08 / 0,2 / 0,4 | Meropenem Population Pharmacokinetics and Simulations in Plasma, Cerebrospinal Fluid, and Brain Tissue. Alshaer MH, B… | coerenza e pertinenza |
 | Polmone / ELF | misurato | 0,34 / 0,5 / 0,62 | total | — | Target Site Pharmacokinetics of Meropenem: Measurement in Human Explanted Lung Tissue by Bronchoalveolar Lavage, Micr… | coerenza e pertinenza |
 | Osso | estrapolato | 0,1 / 0,2 / 0,3 | total | — | Antibiotic Penetration Into Bone and Joints: An Updated Review. Thabit AK, Fatani DF, Bamakhrama MS, et al. Internati… | estrapolazione dichiarata |
 | Cute / tessuti molli | misurato | 0,5 / 0,72 / 0,72 | total | — | Population Pharmacokinetics and Target Attainment of Meropenem in Plasma and Tissue of Morbidly Obese Patients After … | coerenza e pertinenza |
@@ -534,8 +553,8 @@ coerenza interna e pertinenza della citazione.
 
 | Sede | Qualità | Kp min / typ / max | Base | Kp pediatrico | Riferimento principale | Esito |
 | --- | --- | --- | --- | --- | --- | --- |
-| SNC / liquor | misurato | 0,007 / 0,037 / 0,077 | total | 0,014 / 0,014 / 0,014 | Population Pharmacokinetics of Piperacillin-Tazobactam in the Plasma and Cerebrospinal Fluid of Critically Ill Patien… | fonte letta (Kumta 2025 per l'adulto, Wang 2026 per il bambino); base libera convertita con fu |
-| Polmone / ELF | misurato | 0,31 / 0,5 / 0,61 | total | — | Alveolar Concentrations of Piperacillin/Tazobactam Administered in Continuous Infusion to Patients With Ventilator-As… | coerenza e pertinenza |
+| SNC / liquor | misurato | 0,007 / 0,037 / 0,077 | total (liquido) | 0,02 / 0,02 / 0,02 | Population Pharmacokinetics of Piperacillin-Tazobactam in the Plasma and Cerebrospinal Fluid of Critically Ill Patien… | fonte letta (Kumta 2025 per l'adulto, Wang 2026 per il bambino); base libera convertita con fu |
+| Polmone / ELF | misurato | 0,31 / 0,5 / 0,61 | total (liquido) | — | Alveolar Concentrations of Piperacillin/Tazobactam Administered in Continuous Infusion to Patients With Ventilator-As… | coerenza e pertinenza |
 | Osso | misurato | 0,18 / 0,23 / 0,26 | total | — | Penetration of Piperacillin-Tazobactam Into Cancellous and Cortical Bone Tissues. Incavo SJ, Ronchetti PJ, Choi JH, e… | coerenza e pertinenza |
 | Cute / tessuti molli | misurato | 0,6 / 0,85 / 1,1 | total | — | Pharmacokinetics and Tissue Penetration of Tazobactam and Piperacillin in Patients Undergoing Colorectal Surgery. Kin… | coerenza e pertinenza |
 | Addome / peritoneo | misurato | 0,43 / 0,55 / 0,59 | total | 0,7 / 0,7 / 0,7 | Distribution of Piperacillin-Tazobactam Into Cerebrospinal, Peritoneal, and Pleural Fluid in Children Aged 0-18 Years… | fonte letta (Wang 2026); base libera convertita con fu |
@@ -585,7 +604,7 @@ coerenza interna e pertinenza della citazione.
 | SNC / liquor | misurato | 0,02 / 0,29 / 0,62 | total | — | Population Pharmacokinetics of Vancomycin in Serum and Cerebrospinal Fluid: Variability in Cerebrospinal Fluid Concen… | coerenza e pertinenza |
 | Polmone / ELF | misurato | 0,15 / 0,48 / 0,84 | total | — | Analysis of Vancomycin Entry Into Pulmonary Lining Fluid by Bronchoalveolar Lavage in Critically Ill Patients. Lamer … | coerenza e pertinenza |
 | Osso | misurato | 0,2 / 0,41 / 0,89 | total | — | Penetration of Vancomycin Into Noninfected Bone in Patients Undergoing Total Joint Arthroplasty Evaluated by a Minima… | coerenza e pertinenza |
-| Cute / tessuti molli | misurato | 0,4 / 0,6 / 0,66 | total | — | Plasma and Interstitial Fluid Population Pharmacokinetics of Vancomycin in Critically Ill Patients With Sepsis. Abrah… | coerenza e pertinenza |
+| Cute / tessuti molli | nessun dato | — | — | — | Plasma and Interstitial Fluid Population Pharmacokinetics of Vancomycin in Critically Ill Patients With Sepsis. Abrah… | coerenza e pertinenza |
 | Addome / peritoneo | misurato | 0,18 / 0,5 / 0,66 | total | — | Vancomycin Penetration Into Intra-Abdominal Compartments: Site Concentration Disparities and Implications for Dose Op… | coerenza e pertinenza |
 | Occhio (umor acqueo / vitreo) | misurato | 0,02 / 0,05 / 0,08 | total | — | Vancomycin Levels in Human Aqueous Humour After Intravenous and Subconjunctival Administration. Souli M, Kopsinis G, … | coerenza e pertinenza |
 | Urine | indice urinario | 10 / 30 / 100 | urinary | — | Towards Rational Dosing Algorithms for Vancomycin in Neonates and Infants Based on Population Pharmacokinetic Modelin… | coerenza e pertinenza |
@@ -597,7 +616,7 @@ coerenza interna e pertinenza della citazione.
 | SNC / liquor | misurato | 0,4 / 0,5 / 1 | total | 0,35 / 0,57 / 1,36 | A Reference Laboratory Experience of Clinically Achievable Voriconazole, Posaconazole, and Itraconazole Concentration… | coerenza e pertinenza |
 | Polmone / ELF | misurato | 7,1 / 7,1 / 7,1 | total | — | Human Tissue Distribution of Voriconazole. Weiler S, Fiegl D, MacFarland R, et al. Antimicrobial Agents and Chemother… | coerenza e pertinenza |
 | Osso | estrapolato | 0,3 / 0,5 / 1 | total | — | Human Tissue Distribution of Voriconazole. Weiler S, Fiegl D, MacFarland R, et al. Antimicrobial Agents and Chemother… | estrapolazione dichiarata |
-| Cute / tessuti molli | misurato | 0,35 / 0,5 / 1 | total | — | Microdialysis of Voriconazole and Its N-Oxide Metabolite: Amalgamating Knowledge of Distribution and Metabolism Proce… | coerenza e pertinenza |
+| Cute / tessuti molli | misurato | 0,35 / 1 / 1 | libero/libero | — | Microdialysis of Voriconazole and Its N-Oxide Metabolite: Amalgamating Knowledge of Distribution and Metabolism Proce… | coerenza e pertinenza |
 | Addome / peritoneo | misurato | 0,54 / 0,6 / 0,94 | total | — | Pharmacokinetics of Voriconazole in Peritoneal Fluid of Critically Ill Patients. Lin XB, Hu XG, Tang ZX, et al. Antim… | coerenza e pertinenza |
 | Occhio (umor acqueo / vitreo) | misurato | 0,4 / 0,5 / 0,7 | total | — | Voriconazole Concentration in Human Aqueous Humor and Plasma During Topical or Combined Topical and Systemic Administ… | coerenza e pertinenza |
 | Urine | indice urinario | 0,5 / 1,5 / 5 | urinary | — | Pharmacokinetic/Pharmacodynamic Profile of Voriconazole. Theuretzbacher U, Ihle F, Derendorf H. Clinical Pharmacokine… | coerenza e pertinenza |

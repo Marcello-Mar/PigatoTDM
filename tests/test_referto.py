@@ -846,20 +846,26 @@ def test_ecoff_dove_eucast_non_da_il_breakpoint():
 def test_base_del_kp_scritta_in_chiaro():
     """Il referto dice se il Kp rapporta concentrazioni totali o quote libere."""
     pen = json.loads((RADICE / 'pigato_bayes/data/penetration.json').read_text())
-    kp, info, base = rp._penetrazione(pen['molecules']['Cefepime'], 'cns', 40.0, pen)
-    assert "base concentrazione totale nel sito su totale nel plasma" in info
+    totale = {'sites': {'bone': {'kp': {'min': 0.1, 'typ': 0.2, 'max': 0.7, 'basis': 'total'}, 'q': 'measured'}}}
+    kp, info, base, fluido = rp._penetrazione(totale, 'bone', 40.0, pen)
+    assert not fluido and "base concentrazione totale nel sito su totale nel plasma" in info
     libero = {'sites': {'cns': {'kp': {'min': 0.1, 'typ': 0.2, 'max': 0.7, 'basis': 'free'}, 'q': 'measured'}}}
-    kp, info, base = rp._penetrazione(libero, 'cns', 6.0, pen)
-    assert kp == 0.2 and base == 'free' and "base quota libera nel sito su quota libera nel plasma" in info
+    kp, info, base, fluido = rp._penetrazione(libero, 'cns', 6.0, pen)
+    assert kp == 0.2 and base == 'free' and not fluido
+    assert "base quota libera nel sito su quota libera nel plasma" in info
+    # il liquor e l'ELF sono privi di proteine: il referto lo dice, perché lì il Kp totale/totale
+    # non va moltiplicato di nuovo per la frazione libera del plasma
+    kp, info, base, fluido = rp._penetrazione(pen['molecules']['Cefepime'], 'cns', 40.0, pen)
+    assert fluido and base == 'total' and "già tutta libera" in info
 
 
 def test_voce_senza_kp_porta_comunque_il_suo_testo():
     """Dove il Kp manca, il referto dice perché manca invece della sola frase fissa."""
     pen = json.loads((RADICE / 'pigato_bayes/data/penetration.json').read_text())
-    kp, info, base = rp._penetrazione(pen['molecules']['Ciprofloxacin'], 'abdomen', 40.0, pen)
+    kp, info, base, fluido = rp._penetrazione(pen['molecules']['Ciprofloxacin'], 'abdomen', 40.0, pen)
     assert kp is None and "evidenza: nessun dato" in info
     assert "liquido peritoneale" in info
-    kp, info, base = rp._penetrazione({'sites': {}}, 'bone', 40.0, pen)
+    kp, info, base, fluido = rp._penetrazione({'sites': {}}, 'bone', 40.0, pen)
     assert kp is None and info == "Nessun dato di penetrazione per questa sede." and base is None
 
 
@@ -1150,3 +1156,57 @@ def test_farmaci_senza_atteso_dichiarato():
         assert models.PK_ATTESA[fid]['cl'] is None
         assert models.PK_ATTESA[fid]['calcolo']
     assert models.pk_attesa('voriconazole', 70.0, 55)[0] is None
+
+
+def test_nei_liquidi_la_quota_libera_al_sito_non_si_moltiplica_per_fu():
+    """In liquor ed ELF il farmaco misurato è già libero: applicare di nuovo fu lo sottostima."""
+    # ceftobiprolo, fu 0,84, ELF/plasma totale 0,25
+    liq = rp._valuta('css', R['ceftobiprole'], {'conc': 20.0, 'tipo_livello': 'Css'}, 2.0, 0.25, 'lung',
+                     1500, None, 'staphylococcus_aureus', 'ceftobiprole', 40.0, None, kp_fluido=True)
+    assert liq['sito_libero'] and liq['sito_fluido']
+    assert abs(liq['c_sito'] - 20.0 * 0.25) < 1e-9
+    assert abs(liq['r_sito'] - 20.0 * 0.25 / 2.0) < 1e-9
+    # la stessa voce trattata come omogenato: la quota libera al sito scende di 1/fu
+    omo = rp._valuta('css', R['ceftobiprole'], {'conc': 20.0, 'tipo_livello': 'Css'}, 2.0, 0.25, 'lung',
+                     1500, None, 'staphylococcus_aureus', 'ceftobiprole', 40.0, None)
+    assert not omo.get('sito_libero')
+    assert abs(omo['r_sito'] - liq['r_sito'] * 0.84) < 1e-9
+
+
+def test_dove_la_regola_non_ha_fu_la_matrice_cambia_solo_l_etichetta():
+    """Il cefepime ha il target sulla totale: lì la matrice non sposta nessun numero."""
+    liq = rp._valuta('css', R['cefepime'], {'conc': 40.0, 'tipo_livello': 'Css'}, 2.0, 0.39, 'lung',
+                     4000, None, 'enterobacterales', 'cefepime', 40.0, None, kp_fluido=True)
+    omo = rp._valuta('css', R['cefepime'], {'conc': 40.0, 'tipo_livello': 'Css'}, 2.0, 0.39, 'lung',
+                     4000, None, 'enterobacterales', 'cefepime', 40.0, None)
+    assert abs(liq['r_sito'] - omo['r_sito']) < 1e-9 and liq['azione'] == omo['azione']
+    assert liq['sito_libero'] and not omo.get('sito_libero')
+
+
+def test_il_cefiderocolo_nel_polmone_non_chiede_piu_di_aumentare():
+    """Con il Kp della fonte (0,34 su plasma libero) il rapporto al sito supera il target."""
+    reg, kp_val = R['cefiderocol'], 0.34
+    v = rp._valuta('css', reg, {'conc': 63.0, 'tipo_livello': 'Css'}, 2.0, kp_val, 'lung',
+                   6000, None, 'enterobacterales', 'cefiderocol', 40.0, None, kp_libero=True)
+    assert v['sito_libero'] and abs(v['r_sito'] - 63.0 * 0.42 * 0.34 / 2.0) < 1e-9
+    assert v['azione'] == 'MANTIENI'
+    # con il vecchio valore tipico 0,15 su base totale la proposta era un aumento del 50%
+    vecchio = rp._valuta('css', reg, {'conc': 63.0, 'tipo_livello': 'Css'}, 2.0, 0.15, 'lung',
+                         6000, None, 'enterobacterales', 'cefiderocol', 40.0, None)
+    assert vecchio['azione'] == 'AUMENTA' and vecchio['pct'] == 50
+
+
+def test_la_base_del_kp_vale_anche_fuori_dal_ramo_css():
+    """Nei rami range, auc e fq la concentrazione al sito segue la base dichiarata."""
+    # range: voriconazolo, Kp libero/libero 1,0 e fu 0,42
+    r = rp._valuta('range', R['voriconazole'], {'conc': 4.0}, 0.5, 1.0, 'skin',
+                   400, None, '—', 'voriconazole', 40.0, None, kp_libero=True, fu_pen=0.42)
+    assert r['sito_libero'] and abs(r['c_sito'] - 4.0 * 0.42) < 1e-9
+    # auc: vancomicina, Kp totale/totale da omogenato osseo, nessuna quota libera dichiarata
+    a = rp._valuta('auc', R['vancomycin'], {'conc': 15.0, 'auc': 500.0}, 1.0, 0.41, 'bone',
+                   2000, None, 'staphylococcus_aureus', 'vancomycin', 40.0, None, fu_pen=0.45)
+    assert not a.get('sito_libero') and abs(a['c_sito'] - 15.0 * 0.41) < 1e-9
+    # fq: levofloxacina nel liquor, matrice priva di proteine
+    f = rp._valuta('fq', R['levofloxacin'], {'picco': 10.0}, 0.5, 0.71, 'cns',
+                   500, None, '—', 'levofloxacin', 40.0, None, kp_fluido=True, fu_pen=0.69)
+    assert f['sito_libero'] and f['sito_fluido'] and abs(f['c_sito'] - 10.0 * 0.71) < 1e-9
