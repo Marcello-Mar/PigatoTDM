@@ -653,11 +653,14 @@ def _curva_proposta(R, dose, tau, inizio=None):
             'testo': f"{ui.n(dose, 0)} mg ogni {ui.n(tau, 0)} h"}
 
 
+def _fibrosi(R):
+    """Fibrosi cistica dichiarata: scegliere il modello di Hennig, che è della FC, vale come spuntarla."""
+    return bool(R.get('fibrosi_cistica', False)) or str(R.get('modello') or '').startswith('Hennig')
+
+
 def _tetto(R, tau=24.0):
     """Dose massima proponibile (mg per somministrazione) e riga da scrivere nel referto."""
-    # il modello di Hennig è quello della fibrosi cistica: sceglierlo vale come dichiararla
-    fc = R.get('fibrosi_cistica', False) or str(R.get('modello') or '').startswith('Hennig')
-    mg, fonte = models.tetto_dose(R['farmaco'], R['gg'], R['peso'], tau, fc)
+    mg, fonte = models.tetto_dose(R['farmaco'], R['gg'], R['peso'], tau, _fibrosi(R))
     if mg is None:
         return None, ""
     riga = (f"Tetto di dose: {ui.n(mg, 0)} mg per somministrazione"
@@ -1134,9 +1137,17 @@ def _pannello_amino(R, t0, cima=None, grafico=None):
                         allerte=["Nessuna combinazione della tabella soddisfa insieme picco/MIC e valle: valutare "
                                  "intervallo più lungo, obiettivo diverso o alternativa terapeutica"], dove=cima)
             prop = "Nessun regime della tabella soddisfa insieme i due criteri."
+        nota_auc = ""
+        if farmaco == 'Tobramicina' and _fibrosi(R):
+            cambia = scelta and (scelta['Dose (mg)'], scelta['Ogni (h)']) != (dose_att, tau_att)
+            nota_auc = (f"AUC24 a regime {ui.n(pk_att[2], 0)} mg·h/L"
+                        + (f", {ui.n(scelta['AUC24'], 0)} con il regime proposto" if cambia else "")
+                        + "; intervallo proposto in fibrosi cistica 80–120 mg·h/L, da confermare (Harwood 2026)")
+            st.caption(nota_auc + ".")
     return (f"Picco con le dosi già somministrate {ui.n(cmax_ult, 1)} mg/L (picco/MIC {ui.n(cmax_ult / mic, 1)}; obiettivo ≥ "
             f"{ui.n(obiettivo, 0)}); sotto {ui.n(valle_max, 1)} mg/L dopo "
             f"{ui.n(t_lib - t_last, 1) + ' h' if t_lib else '> 240 h'}\n"
             + (f"{riga_tetto}\n" if riga_tetto else "")
             + (f"{nota_scelta}\n" if nota_scelta else "")
-            + f"{prop}\n")
+            + f"{prop}\n"
+            + (f"{nota_auc}\n" if nota_auc else ""))
