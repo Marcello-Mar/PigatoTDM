@@ -1,7 +1,7 @@
 """
-Regole di interpretazione per il modulo referti (32 farmaci di tdm_data.json).
+Regole di interpretazione per il modulo referti (35 farmaci di tdm_targets.json).
 
-Le soglie numeriche vengono da tdm_data.json (Gatti et al. Crit Care
+Le soglie numeriche vengono da tdm_targets.json (Gatti et al. Crit Care
 2022;26:178; Gatti & Pea, Expert Rev Clin Pharmacol 2023;16:1035, programma
 ECPA, più le sintesi per agente citate in 'src'). Qui sono solo tradotte in
 fasce eseguibili. Le percentuali di aumento e riduzione vengono dalla tabella 1
@@ -27,7 +27,7 @@ import math
 
 from .models import DALBA_SOGLIA_DEFAULT
 
-# Fasce ECPA dei beta-lattamici (tdm_data.json, 'dec'/'inc')
+# Fasce ECPA dei beta-lattamici (tdm_targets.json, 'dec'/'inc')
 FASCE_CSS = [
     (0, 2, 'AUMENTA', +50),
     (2, 4, 'AUMENTA', +25),
