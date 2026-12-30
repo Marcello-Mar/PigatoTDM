@@ -148,3 +148,30 @@ beta-lattamico e in 3 su 6 per la fosfomicina. Nel caso #1 gli autori non applic
 che la loro regola darebbe; nel #2 lasciarono invariata una dose già alta; nei #3 e #5 ridussero la
 fosfomicina, per cui non è pubblicato un limite superiore. Le differenze sono dichiarate in
 `tests/test_referto.py`.
+
+## Coerenza fra i due livelli
+
+Dove il referto di consulenza lavora su una coppia picco-valle (vancomicina, fluorochinoloni,
+aminoglicosidi, beta-lattamici in intermittente), controlla che i due numeri possano venire dallo
+stesso intervallo di somministrazione. I controlli sono in `rules.coerenza_due_livelli`.
+
+| Caso | Perché è impossibile |
+| --- | --- |
+| Valle non più bassa del picco prelevato prima | in fase di eliminazione la concentrazione scende: i livelli sono scambiati, presi da sedi diverse o riferiti a dosi diverse |
+| Valle registrata prima del picco | l'ordine dei tempi contraddice le etichette dei due campi |
+| Due prelievi alla stessa ora | con un solo istante l'emivita non si ricava |
+| Picco prelevato durante l'infusione | in salita la concentrazione non segue l'eliminazione, e la formula di Sawchuk-Zaske non si applica |
+| Differenza fra i due livelli sotto il 10% | la differenza è dentro l'errore analitico assunto, quindi l'emivita, l'AUC e la dose proposta che ne derivano non sono attendibili |
+
+Il 10% è una scelta del servizio, dichiarata come tale: non è la precisione misurata dei metodi in
+uso al laboratorio del Gaslini. Gli altri quattro casi non hanno soglia, sono contraddizioni
+aritmetiche.
+
+Questi controlli dicono che i dati inseriti non stanno insieme, non che una concentrazione sia
+improbabile per quel paziente. Per quello serve un modello di popolazione, che la TDM bayesiana ha
+per sette farmaci e il referto di consulenza non ha per nessuno dei trentacinque: nel referto la
+concentrazione entra in un rapporto con la MIC o con una soglia, senza passare da clearance e volume.
+Un limite di plausibilità per farmaco richiederebbe clearance e volume tipici dei ventotto farmaci
+non bayesiani, presi dalle rispettive schede tecniche.
+
+Sui 153 casi di prova del referto, che usano coppie realistiche, nessun controllo scatta.

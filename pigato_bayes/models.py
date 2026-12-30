@@ -1185,6 +1185,17 @@ VALORI ASSUNTI, PERCHÉ LA FONTE NON LI DÀ
 - Alhadab 2018: errore residuo 25% + 0,5 mg/L. L'articolo stampa 2,28% CV, probabile refuso di
   22,8%.
 
+LIVELLI INCOERENTI FRA LORO (REFERTO DI CONSULENZA)
+- Dove il referto usa una coppia picco-valle, controlla che i due numeri possano venire dallo stesso
+  intervallo di somministrazione: valle non più bassa del picco prelevato prima, prelievi invertiti o
+  allo stesso istante, picco preso durante l'infusione, due livelli che differiscono di meno
+  dell'errore analitico assunto del 10% (scelta del servizio, non una misura dei metodi in uso).
+- Sono conseguenze dell'aritmetica del modello a un compartimento con cui si ricavano AUC ed emivita,
+  non giudizi sul farmaco. Il referto di consulenza non ha un modello di popolazione, quindi non può
+  dire se una singola concentrazione sia improbabile: quello lo fa solo la TDM bayesiana.
+- Anche questo avviso chiede la spunta: i passi precedenti restano compilabili, valutazione e referto
+  si vedono dopo. Chi procede trova l'avviso scritto nel referto.
+
 DUE AVVISI, NESSUN BLOCCO DELLA PROPOSTA
 Nessuno dei due avvisi cambia la dose calcolata (scelta di Marcello del 30/12/2026). Ciascuno chiede
 una spunta: finché non è spuntato, proposta e referto non si vedono, così l'avviso non può essere

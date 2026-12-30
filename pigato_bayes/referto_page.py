@@ -286,6 +286,11 @@ def render():
     # ---------------- Valutazione ----------------
     ui.passo("Passo 6")
     st.markdown("### Valutazione e proposta")
+    # Livelli che non possono venire tutti dallo stesso intervallo: la valutazione si vede solo dopo
+    # la spunta dell'avviso, i passi precedenti restano compilabili.
+    if not lv.get('coerenza_ok', True):
+        st.info("Spunta l'avviso sui livelli (passo 4) per vedere la valutazione e il referto.")
+        return
     val = _valuta(tipo, regola, lv, mic, kp, sede, dose_die, BP, gruppo, fid, eta, alb,
                   kp_libero=kp_base == 'free')
     if val.get('errore'):
@@ -438,6 +443,21 @@ def _tabella_livelli(chiave, etichetta, n_righe=1):
     return out
 
 
+def _avvisa_coerenza(lv):
+    """
+    Avviso sui livelli che non possono venire tutti dallo stesso intervallo, con la casella di spunta
+    che sblocca la valutazione (stessa forma degli avvisi della TDM bayesiana, scelta di Marcello del
+    30/12/2026). L'esito sta in lv['coerenza_ok'].
+    """
+    avvisi = lv.get('coerenza') or []
+    lv['coerenza_ok'] = True
+    for i, a in enumerate(avvisi):
+        st.warning("Livelli incoerenti fra loro: " + a + ".")
+        f = hashlib.md5(a.encode()).hexdigest()[:10]
+        if not st.checkbox("Ho letto l'avviso e procedo", key=_k(f'ok_coer_{i}_{f}')):
+            lv['coerenza_ok'] = False
+
+
 def _input_livelli(tipo, regola, modalita, tau, tinf, nome):
     lv = {'registro': []}
     with st.container(border=True):
@@ -486,6 +506,7 @@ def _input_livelli(tipo, regola, modalita, tau, tinf, nome):
                     t2 = d.number_input("Ora della valle (h dall'inizio dose)", 0.0, 168.0, value=float(max(tau - 0.5, 0.5)),
                                         step=0.25, key=_k('t2'))
                 lv.update(picco=picco, t1=t1, valle=valle, t2=t2, tau=tau, tinf=tinf)
+                lv['coerenza'] = rules.coerenza_due_livelli(picco, t1, valle, t2, tau, tinf)
                 if picco and valle and t2 > t1:
                     r = rules.auc_da_due_livelli(picco, t1, valle, t2, tau, tinf)
                     if r:
@@ -493,8 +514,7 @@ def _input_livelli(tipo, regola, modalita, tau, tinf, nome):
                         st.caption(f"AUC24 {ui.n(r[0], 0)} mg·h/L; Cmax a fine infusione {ui.n(r[1], 1)}, "
                                    f"Cmin a fine intervallo {ui.n(r[2], 2)} mg/L; t½ {ui.n(math.log(2) / r[3], 1)} h "
                                    "(Sawchuk-Zaske, 1 compartimento).")
-                    elif t1 < tinf:
-                        st.warning("Il picco cade durante l'infusione: AUC non calcolabile con due livelli.")
+                _avvisa_coerenza(lv)
                 for x, tl in ((picco, 'picco'), (valle, 'valle')):
                     if x is not None:
                         lv['registro'].append({'analita': regola['analita'], 'tipo': tl, 'conc': x})
@@ -506,6 +526,10 @@ def _input_livelli(tipo, regola, modalita, tau, tinf, nome):
                                    key=_k('picco'))
             valle = b.number_input("Valle prima della dose (mg/L)", 0.0, 100.0, value=None, step=0.1, key=_k('valle'))
             lv.update(picco=picco, valle=valle)
+            # i due campi dichiarano già i loro istanti: picco 30 min dopo la fine dell'infusione,
+            # valle prima della dose successiva, cioè a fine intervallo
+            lv['coerenza'] = rules.coerenza_due_livelli(picco, tinf + 0.5, valle, tau, tau, tinf)
+            _avvisa_coerenza(lv)
             for x, tl in ((picco, 'picco'), (valle, 'valle')):
                 if x is not None:
                     lv['registro'].append({'analita': regola['analita'], 'tipo': tl, 'conc': x})
@@ -946,6 +970,8 @@ def _componi_referto(nome, etich, sede, patogeno, azione, regola, lv, modalita, 
         righe.append(f"- {v['nota_tetto']}")
     if v.get('oltre_tetto'):
         righe.append(f"- {v['oltre_tetto']}")
+    for a in (lv.get('coerenza') or []):
+        righe.append(f"- Livelli incoerenti fra loro: {a}")
     if assunto:
         righe.append(f"- Valore assunto: {assunto}")
     if tim_assunto:

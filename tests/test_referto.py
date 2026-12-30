@@ -984,3 +984,75 @@ def test_tetto_del_ceftriaxone_avvisa_senza_limitare():
     assert "Fuori scheda tecnica" in testo and "3000 mg/die" in testo
     nd = [w for w in at.number_input if w.label.startswith("Nuova dose giornaliera")][0]
     assert nd.value == 3000.0
+
+
+def _apri(fid):
+    """Apre il referto di un farmaco fino ai campi del paziente."""
+    from streamlit.testing.v1 import AppTest
+    at = AppTest.from_function(_harness, args=(fid, [], str(RADICE)), default_timeout=60)
+    at.run()
+    at.sidebar.text_input[0].input("TEST01")
+    at.run()
+    [x for x in at.sidebar.selectbox if x.label == "Sesso biologico"][0].set_value("Maschio")
+    at.run()
+    return at
+
+
+def test_livelli_incoerenti_avvisano_e_chiedono_la_spunta():
+    """Gentamicina con valle più alta del picco: senza la spunta non si vede né valutazione né referto."""
+    from streamlit.testing.v1 import AppTest
+    at = AppTest.from_function(_harness, args=('gentamicin', [], str(RADICE)), default_timeout=60)
+    at.run()
+    at.sidebar.text_input[0].input("TEST01")
+    at.run()
+    [x for x in at.sidebar.selectbox if x.label == "Sesso biologico"][0].set_value("Maschio")
+    at.run()
+    for k, v in BAMBINO.items():
+        assert _imposta(at, k, v), k
+    assert _imposta(at, "Dose per somministrazione (mg)", 160.0)
+    assert _imposta(at, "Picco 30 min dopo fine infusione (mg/L)", 0.4)
+    assert _imposta(at, "Valle prima della dose (mg/L)", 5.0)
+    avvisi = [w.value for w in at.warning]
+    assert any("Livelli incoerenti fra loro" in a and "non è più bassa del picco" in a for a in avvisi), avvisi
+    assert not at.code, "senza la spunta il referto non deve comparire"
+    assert _sblocca(at)
+    testo = [c.value for c in at.code][0]
+    assert "- Livelli incoerenti fra loro: la valle" in testo
+
+
+def test_due_livelli_troppo_vicini_non_danno_emivita():
+    """Vancomicina, picco e valle che differiscono del 4%: l'emivita non è stimabile."""
+    at = _apri('vancomycin')
+    for k, v in BAMBINO.items():
+        assert _imposta(at, k, v), k
+    assert _imposta(at, "Dose per somministrazione (mg)", 400.0)
+    assert _imposta(at, "Picco (mg/L)", 25.0)
+    assert _imposta(at, "Valle (mg/L)", 24.0)
+    avvisi = [w.value for w in at.warning]
+    assert any("meno dell'errore analitico assunto (10%)" in a for a in avvisi), avvisi
+    assert not at.code
+    if not [w for w in at.number_input if w.label == "MIC (mg/L)"][0].value:
+        _imposta(at, "MIC (mg/L)", 1.0)
+    assert _sblocca(at)
+    assert "- Livelli incoerenti fra loro: i due livelli differiscono del 4%" in [c.value for c in at.code][0]
+
+
+def test_livelli_coerenti_non_avvisano():
+    at = _apri('vancomycin')
+    for k, v in BAMBINO.items():
+        assert _imposta(at, k, v), k
+    assert _imposta(at, "Dose per somministrazione (mg)", 400.0)
+    assert _imposta(at, "Picco (mg/L)", 30.0)
+    assert _imposta(at, "Valle (mg/L)", 8.0)
+    assert not any("Livelli incoerenti" in w.value for w in at.warning)
+
+
+def test_coerenza_due_livelli_casi():
+    from pigato_bayes import rules
+    assert rules.coerenza_due_livelli(30.0, 1.0, 8.0, 7.5, 8.0, 0.5) == []
+    assert rules.coerenza_due_livelli(None, 1.0, 8.0, 7.5, 8.0, 0.5) == []
+    assert "stessa ora" in rules.coerenza_due_livelli(30.0, 1.0, 8.0, 1.0, 8.0, 0.5)[0]
+    assert "prima del picco" in rules.coerenza_due_livelli(30.0, 7.5, 8.0, 1.0, 8.0, 0.5)[0]
+    assert "durante l'infusione" in rules.coerenza_due_livelli(30.0, 0.5, 8.0, 7.5, 8.0, 2.0)[0]
+    assert "non è più bassa del picco" in rules.coerenza_due_livelli(8.0, 1.0, 30.0, 7.5, 8.0, 0.5)[0]
+    assert "errore analitico" in rules.coerenza_due_livelli(30.0, 1.0, 28.0, 7.5, 8.0, 0.5)[0]
