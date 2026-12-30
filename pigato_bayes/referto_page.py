@@ -167,15 +167,25 @@ def render():
         cys, musc, ster = ui.campi_cistatina(_k)
         albumina = None
         libera_calcolata = bool(regola.get('fu_sat')) or regola.get('analita') == 'oxacillina'
+        # Per il ceftriaxone l'albumina è obbligatoria (scelta di Marcello del 30/12/2026): fra la
+        # mediana PICU di Hartman, 2,7 g/dL, e l'albumina di riferimento dell'equazione di Tang,
+        # 4,5 g/dL, la totale che raggiunge il bersaglio cambia di 1,6 volte. Per la cefazolina e
+        # l'oxacillina resta facoltativa e il referto dichiara il valore assunto.
+        alb_obbligatoria = regola.get('fu_sat') == 'ceftriaxone'
         if libera_calcolata or fid in rules.LEGAME_ALTO:
             aiuto = ("Serve a stimare la frazione libera dalla concentrazione totale: il legame è "
+                     "saturabile e la quota libera sale quando l'albumina scende. Obbligatoria: un "
+                     "valore assunto sposta di 1,6 volte la concentrazione libera e con essa la dose."
+                     if alb_obbligatoria else
+                     "Serve a stimare la frazione libera dalla concentrazione totale: il legame è "
                      "saturabile e la quota libera sale quando l'albumina scende. Se manca, il referto "
                      "usa l'albumina di riferimento del modello e lo dichiara."
                      if libera_calcolata else
                      "Sotto 2,5 g/dL il referto avverte del rischio di sottoesposizione "
                      "(farmaco legato alle proteine oltre il 90%).")
-            albumina = st.number_input("Albumina (g/dL, facoltativa)", 0.5, 7.0, value=None, step=0.1,
-                                       format="%.1f", key=_k('albumina'), help=aiuto)
+            albumina = st.number_input(
+                "Albumina (g/dL)" if alb_obbligatoria else "Albumina (g/dL, facoltativa)",
+                0.5, 7.0, value=None, step=0.1, format="%.1f", key=_k('albumina'), help=aiuto)
         # i modelli di legame proteico lavorano in g/L
         alb = albumina * 10 if albumina else None
         aki = False
@@ -290,6 +300,11 @@ def render():
     # la spunta dell'avviso, i passi precedenti restano compilabili.
     if not lv.get('coerenza_ok', True):
         st.info("Spunta l'avviso sui livelli (passo 4) per vedere la valutazione e il referto.")
+        return
+    if alb_obbligatoria and alb is None:
+        st.warning("Inserisci l'albumina (passo 2): senza di essa la frazione libera del ceftriaxone "
+                   "non si ricava dalla totale. Il legame è saturabile, quindi fra 2,7 e 4,5 g/dL la "
+                   "concentrazione libera cambia di circa 1,6 volte, e con essa la dose proposta.")
         return
     # Concentrazione che quella dose non può dare, secondo la clearance e il volume della scheda
     # tecnica: stesso avviso con spunta, perché è ancora un livello da controllare.
