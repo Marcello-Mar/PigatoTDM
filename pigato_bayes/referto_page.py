@@ -243,9 +243,9 @@ def render():
         sedi = ["sistemico"] + list(PEN['site_labels'])
         etich = {"sistemico": "Sangue / sistemica", **PEN['site_labels']}
         sede = a.selectbox("Sede", sedi, format_func=lambda s: etich[s], key=_k('sede'))
-        kp, kp_info, kp_base = None, None, None
+        kp, kp_info, kp_base, kp_fluido = None, None, None, False
         if sede != "sistemico":
-            kp, kp_info, kp_base = _penetrazione(pen_mol, sede, eta, PEN)
+            kp, kp_info, kp_base, kp_fluido = _penetrazione(pen_mol, sede, eta, PEN)
             kp = b.number_input("Rapporto sito/plasma (Kp)", 0.0, 200.0, value=kp, step=0.05, key=_k(f'kp_{sede}'),
                                 help="Kp PIGATO: " + (BASE_KP.get(kp_base) or "rapporto sito/plasma")
                                      + ". Modificabile.")
@@ -306,7 +306,8 @@ def render():
         st.info("Spunta l'avviso qui sopra per vedere la valutazione e il referto.")
         return
     val = _valuta(tipo, regola, lv, mic, kp, sede, dose_die, BP, gruppo, fid, eta, alb,
-                  kp_libero=kp_base == 'free')
+                  kp_libero=kp_base == 'free', kp_fluido=kp_fluido,
+                  fu_pen=(pen_mol or {}).get('fu'))
     if val.get('errore'):
         st.info(val['errore'])
         return
@@ -610,32 +611,60 @@ BASE_KP = {'total': "concentrazione totale nel sito su totale nel plasma",
            'free': "quota libera nel sito su quota libera nel plasma",
            'urinary': "indice urinario direzionale, non un rapporto tissutale"}
 
+# Matrice del sito: in liquor, ELF e dialisato le proteine sono trascurabili e la concentrazione
+# misurata è già tutta libera. Per queste voci il Kp è totale/totale ma la quota libera al sito
+# non si ottiene moltiplicando di nuovo per la frazione libera del plasma, che la sottostimerebbe
+# di 1/fu. Nelle voci da omogenato di tessuto la correzione resta, perché l'omogenato contiene
+# anche il farmaco legato e il sangue residuo.
+MATRICE_LIBERA = 'fluido'
+
 
 def _penetrazione(pen_mol, sede, eta, PEN):
     if not pen_mol:
-        return None, "Nessun dato di penetrazione nel dataset PIGATO per questa molecola.", None
+        return None, "Nessun dato di penetrazione nel dataset PIGATO per questa molecola.", None, False
     s = pen_mol['sites'].get(sede)
     if not s or (not s.get('kp') and not s.get('ped_kp')):
         if not s:
-            return None, "Nessun dato di penetrazione per questa sede.", None
+            return None, "Nessun dato di penetrazione per questa sede.", None, False
         # la voce senza Kp può dire perché il dato manca: è il caso in cui serve di più
         q = PEN['quality_it'].get(s.get('q'), s.get('q'))
         ped = eta is not None and eta < 18 and s.get('ped_text_it')
         testo = (s.get('ped_text_it') if ped else s.get('text_it')) or ''
-        return None, f"Nessun dato di penetrazione per questa sede (evidenza: {q}). " + testo, None
+        return None, f"Nessun dato di penetrazione per questa sede (evidenza: {q}). " + testo, None, False
     ped = eta is not None and eta < 18 and s.get('ped_kp')
     kpd = s['ped_kp'] if ped else s['kp']
     q = PEN['quality_it'].get(s.get('q'), s.get('q'))
     fonte = "pediatrica" if ped else "adulto"
     base = BASE_KP.get(kpd.get('basis'), kpd.get('basis'))
+    fluido = kpd.get('matrice') == MATRICE_LIBERA
+    if fluido:
+        base += ", misurata in un liquido privo di proteine (già tutta libera)"
     info = (f"Kp tipico {ui.n(kpd['typ'], 2)} (intervallo {ui.n(kpd['min'], 2)}–{ui.n(kpd['max'], 2)}; base "
             f"{base}; dato {fonte}; evidenza: {q}). "
             + ((s.get('ped_text_it') if ped else s.get('text_it')) or ''))
-    return float(kpd['typ']), info, kpd.get('basis')
+    return float(kpd['typ']), info, kpd.get('basis'), fluido
+
+
+def _conc_sito(c_totale, c_libera, kp, kp_libero, kp_fluido):
+    """Concentrazione al sito e se è già la quota libera.
+
+    Fuori dal ramo css la regola del farmaco spesso non porta una frazione libera, perché il suo
+    target è sulla concentrazione totale: lì `c_libera` si ricava dalla frazione libera del
+    dataset delle penetrazioni, che è quella con cui sono espressi i Kp.
+
+    - Kp libero/libero: si moltiplica la quota libera del plasma.
+    - Kp totale/totale misurato in un liquido privo di proteine: la concentrazione al sito è
+      totale, ma coincide con la quota libera, quindi non si moltiplica per la frazione libera.
+    - Kp totale/totale da omogenato: concentrazione totale al sito, la quota libera si ricava
+      applicando la frazione libera del plasma.
+    """
+    if kp_libero:
+        return c_libera * kp, True
+    return c_totale * kp, bool(kp_fluido)
 
 
 def _valuta(tipo, regola, lv, mic, kp, sede, dose_die, BP, gruppo, fid, eta=None, albumina=None,
-            kp_libero=False):
+            kp_libero=False, kp_fluido=False, fu_pen=None):
     v = {'azione': 'MANTIENI', 'pct': 0, 'righe': [], 'tox': None}
     urinario = sede == 'urine'
     pediatrico = eta is not None and eta < 18
@@ -655,14 +684,11 @@ def _valuta(tipo, regola, lv, mic, kp, sede, dose_die, BP, gruppo, fid, eta=None
         v['fu'] = fu
         v['r_plasma'] = c_rif / mic
         if kp is not None:
-            if kp_libero:
-                # Kp libero/libero: si moltiplica la quota libera del plasma, non la totale
-                v['c_sito'] = c_rif * kp
-                v['r_sito'] = v['c_sito'] / mic
+            v['c_sito'], libero = _conc_sito(c, c_rif, kp, kp_libero, kp_fluido)
+            v['r_sito'] = v['c_sito'] / mic if libero else v['c_sito'] * (fu or 1) / mic
+            if libero:
                 v['sito_libero'] = True
-            else:
-                v['c_sito'] = c * kp
-                v['r_sito'] = v['c_sito'] * (fu or 1) / mic
+                v['sito_fluido'] = bool(kp_fluido) and not kp_libero
         rif = min(v['r_plasma'], v['r_sito']) if v.get('r_sito') is not None else v['r_plasma']
         v['r_decisione'] = rif
         v['base'] = 'sito' if (v.get('r_sito') is not None and v['r_sito'] < v['r_plasma']) else 'plasma'
@@ -705,8 +731,10 @@ def _valuta(tipo, regola, lv, mic, kp, sede, dose_die, BP, gruppo, fid, eta=None
         if mic:
             v['r_plasma'] = c / mic
             if kp is not None:
-                v['c_sito'] = c * kp
+                v['c_sito'], libero = _conc_sito(c, c * (regola.get('fu') or fu_pen or 1), kp, kp_libero, kp_fluido)
                 v['r_sito'] = v['c_sito'] / mic
+                v['sito_libero'] = libero
+                v['sito_fluido'] = bool(kp_fluido) and not kp_libero
         if fid == 'dalbavancin' and c < regola['target'][0]:
             v['azione'], v['pct'] = 'DOSE AGGIUNTIVA', 0
         if regola.get('tox') and c > regola['tox']:
@@ -751,8 +779,11 @@ def _valuta(tipo, regola, lv, mic, kp, sede, dose_die, BP, gruppo, fid, eta=None
                                   "si riduce sotto la MIC di 1 e a MIC 2 l'esposizione necessaria supererebbe la "
                                   "soglia di tossicità (Rybak 2020; Matsumoto 2022).")
             if kp is not None and lv.get('conc') is not None:
-                v['c_sito'] = lv['conc'] * kp
+                v['c_sito'], libero = _conc_sito(lv['conc'], lv['conc'] * (regola.get('fu') or fu_pen or 1),
+                                                 kp, kp_libero, kp_fluido)
                 v['r_sito'] = v['c_sito'] / mic
+                v['sito_libero'] = libero
+                v['sito_fluido'] = bool(kp_fluido) and not kp_libero
             # in infusione continua la Css non è una valle: la tossicità si giudica sull'AUC
             continua = str(lv.get('mod', '')).startswith("Infusione continua")
             cmin = None if continua else (lv.get('cmin_est') if lv.get('cmin_est') is not None
@@ -797,8 +828,10 @@ def _valuta(tipo, regola, lv, mic, kp, sede, dose_die, BP, gruppo, fid, eta=None
             if v['r_plasma'] < regola['cmax_mic']:
                 v['azione'], v['pct'] = 'AUMENTA', 25
             if kp is not None:
-                v['c_sito'] = pc * kp
+                v['c_sito'], libero = _conc_sito(pc, pc * (regola.get('fu') or fu_pen or 1), kp, kp_libero, kp_fluido)
                 v['r_sito'] = v['c_sito'] / mic
+                v['sito_libero'] = libero
+                v['sito_fluido'] = bool(kp_fluido) and not kp_libero
         if lv.get('auc') and mic:
             v['auc'] = lv['auc']
             v['righe'].append(f"AUC24/MIC {ui.n(lv['auc'] / mic, 0)} (target > {regola['auc_mic']}).")
@@ -1010,7 +1043,12 @@ def _componi_referto(nome, etich, sede, patogeno, azione, regola, lv, modalita, 
             ped = " (dato pediatrico)" if (eta is not None and eta < 18 and pen_mol and
                                            pen_mol['sites'].get(sede, {}).get('ped_kp')) else ""
             libero_sito = v.get('sito_libero')
-            quota = " della quota libera" if libero_sito else ""
+            if v.get('sito_fluido'):
+                # Kp totale/totale su un liquido privo di proteine: la concentrazione misurata
+                # al sito è già tutta libera, quindi la percentuale resta riferita alla totale
+                quota = " della concentrazione totale, in un liquido dove il farmaco è già libero"
+            else:
+                quota = " della quota libera" if libero_sito else ""
             righe.append(f"- Concentrazione{' libera' if libero_sito else ''} nel sito di interesse "
                          f"({SEDE_PROSA.get(sede, sede_txt.lower())}, penetrazione mediana "
                          f"{ui.n(kp * 100, 0)}%{quota}{ped}): stimata intorno a "

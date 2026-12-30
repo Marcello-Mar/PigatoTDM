@@ -40,7 +40,8 @@ Le librerie di modelli (per esempio nlmixr2lib) valgono come controllo incrociat
 | Danno renale acuto da sepsi da meno di 48 h e albumina sotto 2,5 g/dL: avvertenza, dose invariata | la fonte indica la direzione del rischio, non una percentuale |
 | Cefazolina e ceftriaxone: frazione libera calcolata dalla concentrazione totale, con legame saturabile e albumina del paziente | il laboratorio dosa solo la totale e una percentuale fissa sbaglia in entrambe le direzioni |
 | Dove EUCAST non pubblica un breakpoint di MIC (stafilococchi con cefazolina, ceftriaxone e oxacillina): MIC empirica dall'ECOFF | la sensibilità si deduce dalla cefoxitina; il referto dichiara che è un ECOFF |
-| Penetrazione: Kp riportati a concentrazione totale su totale | le fonti mescolano rapporti liberi e totali |
+| Penetrazione: ogni Kp dichiara la sua base, totale/totale o libero/libero, e la matrice in cui è misurato | le fonti mescolano rapporti liberi e totali; dove la fonte pubblica il rapporto contro il plasma non legato il dataset tiene quel valore invece di convertirlo |
+| Penetrazione: in liquor, ELF e dialisato la quota libera al sito è la concentrazione misurata, senza applicare la frazione libera del plasma | in quei liquidi le proteine sono trascurabili e il farmaco è già libero; applicare di nuovo fu lo sottostimerebbe di 1/fu. Negli omogenati di tessuto la correzione resta |
 | Breakpoint PK/PD non specie-correlati esclusi | EUCAST li ha tolti dalle tabelle cliniche |
 
 ## Semplificazioni e loro effetto

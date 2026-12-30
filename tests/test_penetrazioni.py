@@ -161,3 +161,75 @@ def test_voci_senza_kp_non_nascondono_il_testo_ai_bambini(nome):
 def test_ceftriaxone_polmone_lo_dice_anche_ai_bambini():
     ped = MOLECOLE['Ceftriaxone']['sites']['lung']['ped_text_it']
     assert 'ELF' in ped and 'nessuna età' in ped
+
+
+# ---------------------------------------------------------------------------
+# Base libera o totale nelle molecole diverse dalle tre con legame saturabile
+# ---------------------------------------------------------------------------
+
+def test_cefiderocolo_polmone_sulla_base_libera_della_fonte():
+    """I rapporti pubblicati del cefiderocolo nell'ELF sono su plasma non legato."""
+    k = kp('Cefiderocol', 'lung')
+    assert k['basis'] == 'free'
+    # Katsube 2021 nei ventilati: 0,21 a fine infusione e 0,55 a 2 h; Kawaguchi 2022: 34%
+    assert (k['min'], k['typ'], k['max']) == (0.21, 0.34, 0.55)
+    assert 'non legato' in k['conv'].lower() or 'NON LEGATO' in k['conv']
+
+
+def test_frazione_libera_del_cefiderocolo_dal_rapporto_delle_due_basi():
+    """Katsube 2019: ELF/plasma totale 0,101 e ELF/plasma libero 0,239, quindi fu 0,42."""
+    assert MOLECOLE['Cefiderocol']['fu'] == pytest.approx(0.101 / 0.239, abs=0.01)
+
+
+def test_ciprofloxacina_polmone_usa_il_solo_dato_umano():
+    """L'ELF/plasma libero ~4,0 viene dal ratto: resta il dato umano di Kontou 2011."""
+    k = kp('Ciprofloxacin', 'lung')
+    assert (k['min'], k['typ'], k['max']) == (0.57, 1.16, 1.75)
+    assert k['basis'] == 'total' and MOLECOLE['Ciprofloxacin']['sites']['lung']['q'] == 'weak-human'
+    assert 'RATTO' in k['cond']
+
+
+def test_voriconazolo_cute_libero_su_libero():
+    """Kirbs 2019 misura il non legato sia nell'interstizio sia nel plasma."""
+    k = kp('Voriconazole', 'skin')
+    assert k['basis'] == 'free' and k['typ'] == 1.0 and k['min'] == 0.35
+
+
+def test_vancomicina_cute_senza_kp_e_lo_dichiara():
+    """Nessuno dei due studi pubblica un rapporto cute/plasma: il 66% è l'ascite."""
+    s = MOLECOLE['Vancomycin']['sites']['skin']
+    assert s['kp'] is None and s['q'] == 'ND'
+    for testo in (s['text_it'], s['ped_text_it']):
+        assert 'ascite' in testo or 'addominale' in testo
+    # il dato addominale resta dov'è misurato
+    assert kp('Vancomycin', 'abdomen')['max'] == 0.66
+
+
+@pytest.mark.parametrize('molecola,sede', [
+    ('Ampicillin', 'cns'), ('Piperacillin + tazobactam', 'cns'), ('Meropenem', 'cns'),
+    ('Ceftazidime', 'lung'), ('Cefepime', 'lung'), ('Ceftobiprole', 'lung'),
+    ('Aztreonam + avibactam', 'cns')])
+def test_liquor_ed_elf_dichiarano_la_matrice_priva_di_proteine(molecola, sede):
+    """Dove il Kp è totale/totale ma misurato in liquor o ELF la matrice è dichiarata."""
+    k = kp(molecola, sede)
+    assert k['basis'] == 'total' and k['matrice'] == 'fluido'
+
+
+def test_la_matrice_fluido_non_sta_sugli_omogenati():
+    """Osso, cute e addome restano senza la dichiarazione: l'omogenato contiene il legato."""
+    for molecola, mol in MOLECOLE.items():
+        for sede in ('bone', 'skin', 'abdomen'):
+            s = mol['sites'].get(sede) or {}
+            for chiave in ('kp', 'ped_kp'):
+                k = s.get(chiave)
+                assert not (k or {}).get('matrice'), f"{molecola}/{sede}/{chiave}"
+
+
+def test_nessuna_voce_free_porta_anche_la_matrice():
+    """Un Kp libero/libero non ha bisogno della dichiarazione sulla matrice."""
+    for molecola, mol in MOLECOLE.items():
+        for sede, s in mol['sites'].items():
+            for chiave in ('kp', 'ped_kp'):
+                k = s.get(chiave) or {}
+                if k.get('basis') == 'free':
+                    assert 'matrice' not in k, f"{molecola}/{sede}/{chiave}"

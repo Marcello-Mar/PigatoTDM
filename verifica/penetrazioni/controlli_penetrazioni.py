@@ -136,6 +136,38 @@ def main():
                 assert s['refs'], f"{nome}/{sede}: nessun riferimento"
     print("ok  sedi, qualità, min <= typ <= max, base e riferimenti")
 
+    print("== Base dei Kp nelle altre molecole (verifica del 30/12/2026)")
+    # Katsube 2019: AUC ELF/plasma totale 0,101 e ELF/plasma libero 0,239, quindi fu = 0,42
+    fu_cef = DATI['molecules']['Cefiderocol']['fu']
+    esiti.append(riga("cefiderocolo, frazione libera dai due rapporti di Katsube 2019", "0,42 (fu)",
+                      0.101 / 0.239, lambda v: abs(v - fu_cef) < 0.01))
+    # Kawaguchi 2022: penetrazione nel paziente 1,4 volte quella del sano, su base libera
+    k = DATI['molecules']['Cefiderocol']['sites']['lung']['kp']
+    esiti.append(riga("cefiderocolo polmone, 0,239 x 1,4 nel paziente", "0,34 (typ)",
+                      0.239 * 1.4, lambda v: abs(v - k['typ']) < 0.01))
+    assert k['basis'] == 'free', "cefiderocolo polmone: i rapporti sono su plasma non legato"
+    # Kontou 2011: secrezioni bronchiali/plasma 1,16 +/- 0,59 sulle concentrazioni totali
+    k = DATI['molecules']['Ciprofloxacin']['sites']['lung']['kp']
+    esiti.append(riga("ciprofloxacina polmone, 1,16 - 0,59", "0,57 (min)",
+                      1.16 - 0.59, lambda v: abs(v - k['min']) < 0.01))
+    esiti.append(riga("ciprofloxacina polmone, 1,16 + 0,59", "1,75 (max)",
+                      1.16 + 0.59, lambda v: abs(v - k['max']) < 0.01))
+    assert DATI['molecules']['Vancomycin']['sites']['skin']['kp'] is None, \
+        "vancomicina cute: nessuna fonte pubblica un rapporto cutaneo"
+    print("ok  cefiderocolo, ciprofloxacina e vancomicina")
+
+    print("== Matrice del sito")
+    fluido = [(n, sede, chiave)
+              for n, mol in DATI['molecules'].items()
+              for sede, s in mol['sites'].items()
+              for chiave in ('kp', 'ped_kp')
+              if (s.get(chiave) or {}).get('matrice') == 'fluido']
+    for n, sede, chiave in fluido:
+        k = DATI['molecules'][n]['sites'][sede][chiave]
+        assert sede in ('cns', 'lung'), f"{n}/{sede}: matrice fluido fuori da liquor ed ELF"
+        assert k['basis'] == 'total', f"{n}/{sede}/{chiave}: matrice fluido su base {k['basis']}"
+    print(f"ok  {len(fluido)} voci in liquor o ELF dichiarano la matrice priva di proteine")
+
     print()
     if all(esiti):
         print(f"Tutti i {len(esiti)} ricalcoli coincidono con la voce del dataset.")
