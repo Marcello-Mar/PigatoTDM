@@ -353,7 +353,7 @@ def render():
         return
     val = _valuta(tipo, regola, lv, mic, kp, sede, dose_die, BP, gruppo, fid, eta, alb,
                   kp_libero=kp_base == 'free', kp_fluido=kp_fluido,
-                  fu_pen=(pen_mol or {}).get('fu'))
+                  fu_pen=(pen_mol or {}).get('fu'), fibrosi=fibrosi)
     if val.get('errore'):
         st.info(val['errore'])
         return
@@ -748,7 +748,7 @@ def _conc_sito(c_totale, c_libera, kp, kp_libero, kp_fluido):
 
 
 def _valuta(tipo, regola, lv, mic, kp, sede, dose_die, BP, gruppo, fid, eta=None, albumina=None,
-            kp_libero=False, kp_fluido=False, fu_pen=None):
+            kp_libero=False, kp_fluido=False, fu_pen=None, fibrosi=False):
     v = {'azione': 'MANTIENI', 'pct': 0, 'righe': [], 'tox': None}
     urinario = sede == 'urine'
     pediatrico = eta is not None and eta < 18
@@ -893,7 +893,19 @@ def _valuta(tipo, regola, lv, mic, kp, sede, dose_die, BP, gruppo, fid, eta=None
         if pc is None and vl is None:
             return {'errore': "Picco o valle obbligatori per la valutazione. In alternativa, modulo TDM "
                               "bayesiana."}
-        if pc is not None and mic:
+        picco_fc = models.AMINO_PICCO_FC.get(models.TETTI_ID.get(fid, fid)) if fibrosi else None
+        if pc is not None and picco_fc:
+            # il picco assoluto prevale sul limite di 12 volte la MIC, che con MIC basse farebbe ridurre
+            # una dose in target
+            if mic:
+                v['r_plasma'] = pc / mic
+            v['picco_fc'] = (pc, *picco_fc)
+            minimo = max(picco_fc[0], regola['picco_mic'] * (mic or 0))
+            if pc < minimo:
+                v['azione'], v['pct'] = 'AUMENTA', 25
+            elif pc > max(picco_fc[1], 12 * (mic or 0)):
+                v['azione'], v['pct'] = 'RIDUCI', -25
+        elif pc is not None and mic:
             v['r_plasma'] = pc / mic
             if v['r_plasma'] < regola['picco_mic']:
                 v['azione'], v['pct'] = 'AUMENTA', 25
@@ -1031,6 +1043,12 @@ def _commento(v, azione, nome, regime, rene, regola, sede, etich):
                 f"{_fmt_ratio(v['r_plasma'])})")
     elif regola['tipo'] == 'fauc' and v.get('r_plasma') is not None:
         base = f"fAUC24/MIC pari a {_fmt_ratio(v['r_plasma'])}"
+    elif v.get('picco_fc'):
+        pc, lo, hi = v['picco_fc']
+        base = (f"Picco di {regola['analita']} pari a {ui.n(pc, 1)} mg/L (obiettivo in fibrosi cistica "
+                f"{ui.n(lo, 0)}–{ui.n(hi, 0)} mg/L"
+                + (f"; {_fmt_ratio(v['r_plasma'])} volte la MIC, obiettivo ≥ {regola['picco_mic']}"
+                   if v.get('r_plasma') is not None else "") + ")")
     elif regola['tipo'] == 'amino' and v.get('r_plasma') is not None:
         base = f"Picco di {regola['analita']} pari a {_fmt_ratio(v['r_plasma'])} volte la MIC"
     elif regola['tipo'] == 'fq' and v.get('r_plasma') is not None:

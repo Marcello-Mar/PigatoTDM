@@ -1031,6 +1031,10 @@ def _arrotonda_amino(mg, farmaco, verso='vicino'):
 def _pannello_amino(R, t0, cima=None, grafico=None):
     farmaco, par, storia = R['farmaco'], R['par'], R['storia']
     soglie = models.AMINO_SOGLIE[farmaco]
+    picco_fc = models.AMINO_PICCO_FC.get(farmaco) if _fibrosi(R) else None
+    picco = picco_fc or soglie['picco']
+    # chiave propria in fibrosi cistica: altrimenti resta in pagina il valore dell'altro intervallo
+    k_fc = '_fc' if picco_fc else ''
     mic = R['mic']
     tinf = storia[-1].get('tinf', 0.5)
     grafico = {} if grafico is None else grafico
@@ -1039,9 +1043,12 @@ def _pannello_amino(R, t0, cima=None, grafico=None):
         a, b, c = st.columns(3, vertical_alignment="bottom")
         obiettivo = a.number_input("Obiettivo picco/MIC", 4.0, 20.0, float(soglie['cmax_mic'][1]), 1.0,
                                    key=f"{P}_am_obj")
-        p_lo = b.number_input("Picco minimo (mg/L)", 1.0, 120.0, float(soglie['picco'][0]), 1.0, key=f"{P}_am_plo")
-        p_hi = c.number_input("Picco massimo (mg/L)", 1.0, 150.0, float(soglie['picco'][1]), 1.0, key=f"{P}_am_phi",
-                              help="Intervallo pratico pediatrico; FC tobramicina 30–40 mg/L.")
+        p_lo = b.number_input("Picco minimo (mg/L)", 1.0, 120.0, float(picco[0]), 1.0,
+                              key=f"{P}_am_plo{k_fc}")
+        p_hi = c.number_input("Picco massimo (mg/L)", 1.0, 150.0, float(picco[1]), 1.0,
+                              key=f"{P}_am_phi{k_fc}",
+                              help="Tobramicina in fibrosi cistica: 20–40 mg/L (Harwood 2026). Negli altri "
+                                   "casi, intervallo pratico pediatrico.")
         d, e = st.columns(2, vertical_alignment="bottom")
         valle_max = d.number_input("Valle massima (mg/L)", 0.1, 10.0, float(soglie['valle']), 0.1,
                                    key=f"{P}_am_valle",

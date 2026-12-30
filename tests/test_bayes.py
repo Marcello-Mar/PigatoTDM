@@ -48,6 +48,8 @@ CASI = {
                      [(0, 500, 0.5)], [(10, 3.5)], "Nessuna", False, None),
     'tobra_fc': ('Tobramicina', models.AMINO_MODELLI['Tobramicina'][1], 12 * 365, 38.0, 148.0, 0.5, 1.0,
                  [(0, 380, 0.5)], [(1, 28.0), (10, 2.0)], "Nessuna", False, None),
+    'tobra_12a': ('Tobramicina', models.AMINO_MODELLI['Tobramicina'][0], 12 * 365, 38.0, 148.0, 0.5, 1.0,
+                  [(0, 380, 0.5)], [(1, 28.0), (10, 2.0)], "Nessuna", False, None),
     'tobra_crrt': ('Tobramicina', models.AMINO_MODELLI['Tobramicina'][0], 12 * 365, 38.0, 148.0, 2.5, 1.0,
                    [(0, 280, 0.5)], [(10, 9.0)], "Nessuna", True, None),
     'dapto_bambino': ('Daptomicina', None, 10 * 365, 30.0, 138.0, 0.45, 0.5,
@@ -324,7 +326,7 @@ def test_tobramicina_fibrosi_dal_modello_di_hennig():
     assert "Tetto di dose: 380 mg per somministrazione (10 mg/kg)" in referto and "fibrosi cistica" in referto
 
 
-def test_tobramicina_in_fibrosi_cistica_riporta_l_auc24_senza_guidare_la_dose():
+def test_tobramicina_in_fibrosi_cistica_riporta_l_auc24():
     import re
     nota = "intervallo proposto in fibrosi cistica 80–120 mg·h/L, da confermare (Harwood 2026)"
     _, hennig = _esegui(CASI['tobra_fc'])
@@ -334,13 +336,22 @@ def test_tobramicina_in_fibrosi_cistica_riporta_l_auc24_senza_guidare_la_dose():
     at, senza = _esegui(caso)
     _, con = _esegui(caso + [True])
     assert nota not in senza and nota in con
-    proposta = lambda s: [r for r in s.splitlines() if r.startswith("Proposta:")]
-    assert proposta(senza) and proposta(senza) == proposta(con)
     R_ = at.session_state['b_risultati']
     auc = float(re.search(r"AUC24 a regime ([\d.,]+) mg", con)[1].replace('.', '').replace(',', '.'))
     assert auc == pytest.approx(380 / R_['par']['CL'], rel=0.03)          # dose ogni 24 h su CL
     _, amika = _esegui(list(CASI['amika_10h']) + [True])
     assert nota not in amika
+
+
+def test_tobramicina_in_fibrosi_cistica_ha_picco_20_40():
+    """Picco 27 mg/L e AUC24 109 mg·h/L sono in target: la dose di 10 mg/kg resta."""
+    at, fc = _esegui(CASI['tobra_fc'])
+    assert "Proposta: 380 mg (10 mg/kg) ogni 24 h" in fc
+    assert [at.number_input(key=f'b_am_{k}_fc').value for k in ('plo', 'phi')] == [20.0, 40.0]
+    caso = list(CASI['tobra_fc'])
+    caso[1] = models.AMINO_MODELLI['Tobramicina'][0]
+    at, _ = _esegui(caso)
+    assert [at.number_input(key=f'b_am_{k}').value for k in ('plo', 'phi')] == [15, 20]
 
 
 def test_tetto_per_eta_e_intervallo():
@@ -541,7 +552,7 @@ def test_auc24_del_prior_calcolata_come_quella_del_paziente():
 
 
 def test_scheda_mostra_attuale_e_proposto():
-    at = _avvia('tobra_fc')
+    at = _avvia('tobra_12a')
     scheda = [m.value for m in at.markdown if 'class="pg-prop ' in m.value][0]
     assert scheda.count('class="pg-att"') == 3 and "Tetto" in scheda
     # con un avviso da spuntare si vedono i valori a regime, non la proposta
