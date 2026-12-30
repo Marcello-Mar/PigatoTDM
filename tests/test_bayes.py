@@ -91,6 +91,7 @@ def test_bayes_percorso_completo(nome):
     assert not at.exception, [e.value for e in at.exception]
     assert bool(at.error) == (nome in FUORI_MODELLO), [e.value for e in at.error]
     assert all("incompatibili con il modello" in e.value for e in at.error)
+    _sblocca(at)
     R = at.session_state['b_risultati']
     par = R['par']
     assert all(v > 0 for v in par.values() if v)
@@ -122,6 +123,7 @@ def test_regime_aminoglicoside_proposto_rispetta_i_criteri():
     from streamlit.testing.v1 import AppTest
     at = AppTest.from_function(_harness, args=(str(RADICE), *CASI['amika_10h']), default_timeout=120)
     at.run()
+    _sblocca(at)
     tab = [d.value for d in at.dataframe if 'Picco/MIC' in d.value.columns][0]
     scelte = tab[tab['OK'] == 'sì']
     assert len(scelte), tab
@@ -188,15 +190,30 @@ def test_avviso_parametro_al_limite_a_video_e_nel_referto():
     at.run()
     assert not at.exception
     assert any("limite superiore" in e.value for e in at.error)
+    _sblocca(at)
     referto = [c.value for c in at.code if 'Proposta' in c.value or 'Forecast' in c.value]
     assert referto and "ATTENZIONE" in referto[-1]
 
 
-def _esegui(caso):
+def _sblocca(at):
+    """Spunta gli avvisi: senza la spunta proposta e referto non si vedono."""
+    caselle = [c for c in at.checkbox if c.label.startswith("Ho letto l'avviso")]
+    if not caselle:
+        return at, False
+    for c in caselle:
+        c.check()
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    return at, True
+
+
+def _esegui(caso, spunta=True):
     from streamlit.testing.v1 import AppTest
     at = AppTest.from_function(_harness, args=(str(RADICE), *caso), default_timeout=120)
     at.run()
     assert not at.exception, [e.value for e in at.exception]
+    if spunta:
+        _sblocca(at)
     return at, [c.value for c in at.code if 'Proposta' in c.value or 'Forecast' in c.value][-1]
 
 
@@ -206,10 +223,18 @@ def _dapto(livelli):
             [(0, 280, 0.08), (24, 280, 0.08), (48, 280, 0.08), (72, 280, 0.08)], livelli, "Nessuna", False, None)
 
 
-def test_picco_incompatibile_non_produce_un_aumento():
-    """Un picco dieci volte più basso dell'atteso gonfia il volume e abbassa l'AUC: niente dose, si verifica il campione."""
-    at, referto = _esegui(_dapto([(71.9, 1.2), (72.5, 5.8)]))
-    assert "AUMENTA" not in referto and "VERIFICA I LIVELLI" in referto
+def test_picco_incompatibile_avvisa_e_chiede_la_spunta():
+    """Un picco dieci volte più basso dell'atteso gonfia il volume: la proposta si vede solo dopo la spunta."""
+    from streamlit.testing.v1 import AppTest
+    at = AppTest.from_function(_harness, args=(str(RADICE), *_dapto([(71.9, 1.2), (72.5, 5.8)])),
+                               default_timeout=120)
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    assert not [c for c in at.code if 'Proposta' in c.value], "il referto non deve comparire prima della spunta"
+    assert any("fuori dalla popolazione" in w.value for w in at.warning)
+    at, spuntato = _sblocca(at)
+    assert spuntato
+    referto = [c.value for c in at.code if 'Proposta' in c.value][-1]
     assert "Livelli incompatibili con il modello" in referto and "volume centrale" in referto
     assert "Senza il livello di 5,8 mg/L" in referto          # indica il campione da controllare
     assert at.session_state['b_risultati']['par']['V1'] > 5 * at.session_state['b_risultati']['prior']['par']['V1']
@@ -222,22 +247,28 @@ def test_livelli_compatibili_non_danno_avvisi(livelli):
 
 
 def test_riduzione_resta_anche_con_livelli_incompatibili():
-    """Un livello molto alto può essere un accumulo vero: la riduzione si propone, da confermare."""
+    """Un livello molto alto può essere un accumulo vero: la riduzione si propone, dopo la spunta."""
     caso = list(CASI['amika_10h'])
     caso[8] = [(10, 35.0)]
     at, referto = _esegui(caso)
-    assert "incompatibili" in referto and "VERIFICA I LIVELLI" not in referto and "Proposta: 330 mg" in referto
+    assert "incompatibili" in referto and "Proposta: 330 mg" in referto
 
 
 @pytest.mark.parametrize("nome,livelli", [
     ('cipro_rajagopalan', [(9.5, 0.25)]),                       # residuo oltre soglia, parametri nella norma
     ('dapto_HD_adolescente', [(47.5, 2.5)]),
 ])
-def test_nessun_aumento_con_livelli_incompatibili(nome, livelli):
+def test_livelli_incompatibili_bloccano_finche_non_si_spunta(nome, livelli):
+    """La proposta resta, anche se è un aumento, ma solo dopo la spunta dell'avviso."""
+    from streamlit.testing.v1 import AppTest
     caso = list(CASI[nome])
     caso[8] = livelli
-    _, referto = _esegui(caso)
-    assert "VERIFICA I LIVELLI" in referto and "AUMENTA" not in referto
+    at = AppTest.from_function(_harness, args=(str(RADICE), *caso), default_timeout=120)
+    at.run()
+    assert not [c for c in at.code if 'Proposta' in c.value]
+    at, _ = _sblocca(at)
+    referto = [c.value for c in at.code if 'Proposta' in c.value][-1]
+    assert "Livelli incompatibili con il modello" in referto
 
 
 def test_incompatibilita_parametri_e_residui():
@@ -252,20 +283,18 @@ def test_incompatibilita_parametri_e_residui():
     assert residui[0]['z'] == pytest.approx(3.5, abs=0.01)
 
 
-def test_tetto_ferma_l_aumento_e_lo_dichiara():
-    """Ciprofloxacina a 10 mg/kg ogni 8 h: il target chiede di più, il tetto delle schede no."""
-    _, referto = _esegui(CASI['cipro_rajagopalan'])
+def test_fuori_scheda_tecnica_avvisa_e_chiede_la_spunta():
+    """Ciprofloxacina a 10 mg/kg ogni 8 h: il target chiede di più della dose delle schede."""
+    from streamlit.testing.v1 import AppTest
+    at = AppTest.from_function(_harness, args=(str(RADICE), *CASI['cipro_rajagopalan']), default_timeout=120)
+    at.run()
+    assert not [c for c in at.code if 'Proposta' in c.value]
+    assert any("Fuori scheda tecnica" in w.value for w in at.warning)
+    at, _ = _sblocca(at)
+    referto = [c.value for c in at.code if 'Proposta' in c.value][-1]
     assert "Tetto di dose: 160 mg per somministrazione (10 mg/kg)" in referto
-    assert "Proposta limitata dal tetto di dose" in referto and "richiederebbe 276 mg" in referto
-    assert "Proposta: AUMENTA: 160 mg (10 mg/kg)" in referto
-
-
-def test_tetto_non_abbassa_una_dose_gia_oltre():
-    """Una dose in corso sopra il tetto non viene ridotta dal tetto: lo fanno i target."""
-    caso = list(CASI['cipro_rajagopalan'])
-    caso[7] = [(0, 320, 1.0), (8, 320, 1.0)]
-    _, referto = _esegui(caso)
-    assert "Proposta: AUMENTA: 320 mg" in referto and "limitata dal tetto" in referto
+    assert "Fuori scheda tecnica" in referto and "276 mg" in referto
+    assert "Proposta: AUMENTA: 276 mg" in referto           # la dose calcolata resta
 
 
 @pytest.mark.parametrize("nome,atteso", [

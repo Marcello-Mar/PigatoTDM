@@ -90,8 +90,24 @@ Scelte dichiarate in questa tabella:
 - Il tetto della fibrosi cistica alza anche la piperacillina (600 mg/kg/die, massimo 24 g). Per
   ceftazidima, meropenem e cotrimossazolo la dose della fibrosi cistica è più bassa di quella
   ordinaria e non cambia nulla.
-- Linezolid nell'adulto e voriconazolo nel bambino sono i due casi in cui il tetto ferma un aumento
-  che il target chiederebbe: il referto dichiara il tetto e la dose che servirebbe.
+- Linezolid nell'adulto (1200 mg/die) e voriconazolo nel bambino (18 mg/kg/die) sono i due casi in cui
+  il target chiede più del tetto: la proposta resta, con l'avviso.
+
+## Azoli: l'aumento guidato dal TDM esce dalla scheda tecnica
+
+Per i quattro azoli il TDM chiede regolarmente una dose più alta di quella della scheda tecnica, e
+l'avviso lo dice. Gatti M, et al. Crit Care 2022;26:178 (tabella 1) non pubblica dosi massime: dà solo
+l'aumento guidato dalla valle, e per due farmaci lo ottiene accorciando l'intervallo.
+
+| Farmaco | Aumento della fonte | Effetto sulla dose giornaliera |
+| --- | --- | --- |
+| Fluconazolo | +25% con valle sotto 10 mg/L | +25% |
+| Voriconazolo | ogni 6–8 h con valle sotto 1 mg/L (da ogni 12 h) | fino al doppio |
+| Posaconazolo | ogni 12 h con valle sotto 1 mg/L (da ogni 24 h) | il doppio |
+| Isavuconazolo | +25–50% con valle sotto 1 mg/L | +25–50% |
+
+Le stesse regole, con qualche differenza nei valori di riduzione, sono nella serie pediatrica dello
+stesso gruppo (Gatti M, et al. Front Pharmacol 2021;12:755075), che non riporta dosi in mg/kg.
 
 ## Come si applica
 

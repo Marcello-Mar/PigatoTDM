@@ -883,6 +883,22 @@ TETTI_FIBROSI = {
 AMINO_INTERVALLO = 24
 
 
+# Azoli: il tetto è la dose delle schede, ma il TDM chiede regolarmente di più. Gatti M, et al.
+# Crit Care 2022;26:178 (tab. 1) non pubblica dosi massime: dà solo l'aumento guidato dalla valle,
+# che per voriconazolo e posaconazolo passa per l'accorciamento dell'intervallo, cioè fino al doppio
+# della dose giornaliera. Il referto lo scrive accanto all'avviso di uscita dalla scheda tecnica.
+AZOLI_OLTRE = {
+    'Fluconazolo': "Il TDM può chiedere una dose più alta: +25% con valle sotto 10 mg/L "
+                   "(Gatti 2022, Crit Care 26:178, tab. 1)",
+    'Voriconazolo': "Il TDM può chiedere una dose più alta: con valle sotto 1 mg/L si passa a ogni 6–8 h, "
+                    "cioè fino al doppio della dose giornaliera (Gatti 2022, Crit Care 26:178, tab. 1)",
+    'Posaconazolo': "Il TDM può chiedere una dose più alta: con valle sotto 1 mg/L si passa a ogni 12 h, "
+                    "cioè il doppio della dose giornaliera (Gatti 2022, Crit Care 26:178, tab. 1)",
+    'Isavuconazolo': "Il TDM può chiedere una dose più alta: +25–50% con valle sotto 1 mg/L "
+                     "(Gatti 2022, Crit Care 26:178, tab. 1)",
+}
+
+
 # Nelle associazioni il tetto, come la dose delle schede, è riferito a un solo componente: il
 # referto lo scrive accanto al campo della dose, perché il numero inserito sia lo stesso.
 TETTI_COMPONENTE = {
@@ -1169,28 +1185,34 @@ VALORI ASSUNTI, PERCHÉ LA FONTE NON LI DÀ
 - Alhadab 2018: errore residuo 25% + 0,5 mg/L. L'articolo stampa 2,28% CV, probabile refuso di
   22,8%.
 
-TETTO DI DOSE
-- La proposta non supera la dose più alta delle schede PIGATO per quel farmaco e quell'età (scelta di
-  Marcello del 29/12/2026): oltre, la decisione resta al clinico. Il referto dichiara il tetto e la sua
-  fonte, e quando il tetto limita la proposta scrive che il target richiederebbe una dose maggiore.
-  Nella fibrosi cistica valgono i tetti più alti degli aminoglicosidi.
-- Gli aminoglicosidi si somministrano ogni 24 ore: gli intervalli più lunghi servono solo quando la
-  valle non scende in tempo.
-- Nel referto di consulenza il tetto non vincola: chi compila può scrivere una dose più alta e il
-  referto riporta la dose scelta, il tetto e che la decisione è di chi compila il referto.
-- Il tetto copre tutti e 35 i farmaci del referto nell'adulto. Nelle associazioni è riferito al
-  componente dosato (piperacillina, ampicillina, ceftazidima, meropenem, ceftolozano, aztreonam,
-  trimetoprim), come nelle schede. Per l'aztreonam-avibactam le schede non danno una dose pediatrica,
-  quindi sotto i 18 anni non c'è tetto.
+DUE AVVISI, NESSUN BLOCCO DELLA PROPOSTA
+Nessuno dei due avvisi cambia la dose calcolata (scelta di Marcello del 30/12/2026). Ciascuno chiede
+una spunta: finché non è spuntato, proposta e referto non si vedono, così l'avviso non può essere
+ignorato. La spunta si azzera quando cambiano i dati che hanno fatto scattare l'avviso.
 
-LIVELLI INCOMPATIBILI CON IL MODELLO
-- Il referto avvisa, e non propone aumenti di esposizione, quando un parametro individuale dista più
-  di 3 deviazioni standard (omega) dal valore di popolazione, o quando la stima manca un livello di
-  oltre 3 volte l'errore residuo. La soglia è una scelta del servizio: su 3285 pazienti simulati dai
-  modelli dell'app, con livelli corretti, scatta in 1 caso.
-- Una riduzione resta proposta, da confermare, perché un livello alto può essere un accumulo vero.
+LIVELLI FUORI DALLA POPOLAZIONE
+- L'avviso scatta quando un parametro individuale dista più di 3 deviazioni standard (omega) dal
+  valore di popolazione, o quando la stima manca un livello di oltre 3 volte l'errore residuo. Nomina
+  il valore e invita a controllare orari, dosi, sede del prelievo e valore del laboratorio.
+- La soglia è una scelta del servizio: su 3285 pazienti simulati dai modelli dell'app, con livelli
+  corretti, scatta in 1 caso.
 - Limite: una valle isolata troppo bassa può essere compatibile con una clearance alta e non far
   scattare l'avviso.
+
+FUORI SCHEDA TECNICA (TETTO DI DOSE)
+- L'avviso scatta quando la dose proposta supera la dose più alta delle schede PIGATO per quel farmaco
+  e quell'età. Il referto scrive il tetto, la sua fonte e la dose proposta. Nella fibrosi cistica
+  valgono i tetti più alti di tobramicina, amikacina e piperacillina.
+- Il tetto copre tutti e 35 i farmaci del referto. Nelle associazioni è riferito al componente dosato
+  (piperacillina, ampicillina, ceftazidima, meropenem, ceftolozano, aztreonam, trimetoprim), come nelle
+  schede. Per l'aztreonam-avibactam le schede non danno una dose pediatrica, quindi sotto i 18 anni non
+  c'è tetto.
+- Per gli azoli l'avviso aggiunge l'aumento guidato dal TDM, che esce dalla scheda tecnica per
+  disegno: voriconazolo e posaconazolo fino al doppio della dose giornaliera accorciando l'intervallo,
+  fluconazolo e isavuconazolo +25–50% (Gatti 2022, Crit Care 26:178, tab. 1, che non pubblica dosi
+  massime).
+- Gli aminoglicosidi si somministrano ogni 24 ore: gli intervalli più lunghi servono solo quando la
+  valle non scende in tempo.
 
 CONTROLLO DEL CALCOLO
 - 100 casi confrontati con mapbayr 0.10.2 e mrgsolve 2.0.1 in R, e valori a priori ricalcolati in R

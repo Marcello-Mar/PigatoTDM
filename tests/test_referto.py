@@ -180,6 +180,16 @@ def _harness(fid, livelli, radice):
 AGENTI = [a['id'] for a in json.loads((RADICE / 'pigato_bayes/data/tdm_targets.json').read_text())['agents']]
 
 
+def _sblocca(at):
+    """Spunta l'avviso di uscita dalla scheda tecnica: senza la spunta il referto non si vede."""
+    caselle = [c for c in at.checkbox if c.label.startswith("Ho letto l'avviso")]
+    for c in caselle:
+        c.check()
+    if caselle:
+        at.run()
+    return bool(caselle)
+
+
 def _imposta(at, etichetta, valore):
     for w in at.number_input:
         if w.label == etichetta:
@@ -237,6 +247,7 @@ def test_referto_tutti_i_farmaci(fid, paziente):
         _imposta(at, "MIC (mg/L)", 1.0)
     [s for s in at.selectbox if s.label == "Sede"][0].set_value("lung")
     at.run()
+    _sblocca(at)
     assert not at.exception, [e.value for e in at.exception]
     referti = [c.value for c in at.code]
     assert referti, f"nessun referto per {fid}: {[i.value for i in at.info]}"
@@ -268,7 +279,7 @@ def test_cambio_azione_aggiorna_la_dose():
                  "Dose per somministrazione (mg)": 600.0, "Intervallo (h)": 12.0}.items():
         _imposta(at, k, v)
     nd = [w for w in at.number_input if w.label.startswith("Nuova dose")][0]
-    assert nd.value == 1200.0           # +25% darebbe 1500, il tetto delle schede è 1200 mg/die
+    assert nd.value == 1500.0           # 1200 mg/die +25%, oltre il tetto delle schede ma proposta
     az = [s for s in at.selectbox if s.label.startswith("Azione")][0]
     az.set_value("MANTIENI")
     at.run()
@@ -425,9 +436,9 @@ def test_regole_identiche_a_gatti_2022_tabella1():
 
 
 # A 8 h la proposta di 750 mg/die supera il tetto delle schede (18 mg/kg/die, 720 mg su 40 kg):
-# il referto si ferma al tetto, lo dichiara e scrive quale dose servirebbe per il target.
+# la proposta resta, con l'avviso di uscita dalla scheda tecnica da spuntare.
 @pytest.mark.parametrize("tau,azione,regime", [(12, "ACCORCIA INTERVALLO", "200 mg ogni 8 h (600 mg/die)"),
-                                               (8, "AUMENTA", "225 mg ogni 8 h (700 mg/die)")])
+                                               (8, "AUMENTA", "250 mg ogni 8 h (750 mg/die)")])
 def test_voriconazolo_cmin_bassa(tau, azione, regime):
     from streamlit.testing.v1 import AppTest
     at = AppTest.from_function(_harness, args=('voriconazole', [('23/11/2026', 0.6)], str(RADICE)), default_timeout=60)
@@ -441,8 +452,28 @@ def test_voriconazolo_cmin_bassa(tau, azione, regime):
     assert not at.exception
     az = [s for s in at.selectbox if s.label.startswith("Azione")][0].value
     assert az == azione
+    _sblocca(at)
     testo = at.code[0].value
     assert regime in testo
+
+
+def test_azolo_fuori_scheda_tecnica_cita_il_tdm():
+    """Voriconazolo a 750 mg/die su 40 kg: oltre il tetto, con la nota sull'aumento guidato dal TDM."""
+    from streamlit.testing.v1 import AppTest
+    at = AppTest.from_function(_harness, args=('voriconazole', [('23/11/2026', 0.6)], str(RADICE)),
+                               default_timeout=60)
+    at.run()
+    at.sidebar.text_input[0].input("TV")
+    [x for x in at.sidebar.selectbox if x.label == "Sesso biologico"][0].set_value("Maschio")
+    at.run()
+    for k, v in {"Età (anni)": 12.0, "Peso (kg)": 40.0, "Altezza (cm)": 150.0, "Creatinina (mg/dL)": 0.5,
+                 "Dose per somministrazione (mg)": 200.0, "Intervallo (h)": 8.0}.items():
+        _imposta(at, k, v)
+    assert any("Fuori scheda tecnica" in w.value for w in at.warning)
+    assert any("ogni 6–8 h" in w.value and "Gatti 2022" in w.value for w in at.warning)
+    assert _sblocca(at)
+    testo = at.code[0].value
+    assert "Fuori scheda tecnica" in testo and "doppio della dose giornaliera" in testo
 
 
 def test_referto_massa_muscolare_ridotta():
@@ -621,6 +652,7 @@ def test_primo_controllo_nel_referto():
     for k, v in {"Età (anni)": 8.0, "Peso (kg)": 26.0, "Altezza (cm)": 128.0, "Creatinina (mg/dL)": 0.4,
                  "Dose giornaliera (mg/die)": 3000.0, "MIC (mg/L)": 2.0}.items():
         assert _imposta(at, k, v), k
+    _sblocca(at)
     assert not at.exception, [e.value for e in at.exception]
     casella = lambda: [c for c in at.checkbox if c.label.startswith("Primo controllo")][0]
     assert casella().value is True and "Ricontrolla dosaggio fra 24 ore" in at.code[0].value
@@ -856,6 +888,7 @@ def _percorso_amino(fid, paziente, dose_som, picco, valle, tau=24.0):
     assert _imposta(at, "Valle prima della dose (mg/L)", valle)
     if not [w for w in at.number_input if w.label == "MIC (mg/L)"][0].value:
         _imposta(at, "MIC (mg/L)", 1.0)
+    _sblocca(at)
     assert not at.exception, [e.value for e in at.exception]
     return at, [c.value for c in at.code][0]
 
@@ -864,12 +897,12 @@ BAMBINO = {"Età (anni)": 8.0, "Peso (kg)": 26.0, "Altezza (cm)": 128.0, "Creati
 
 
 def test_tetto_nel_referto_di_consulenza():
-    """Gentamicina, 26 kg: +25% porterebbe a 7,7 mg/kg/die, il tetto delle schede è 7,5."""
+    """Gentamicina, 26 kg: +25% porta a 7,7 mg/kg/die, oltre il tetto delle schede (7,5)."""
     at, testo = _percorso_amino('gentamicin', BAMBINO, 160.0, 5.0, 0.3)
     assert "- Tetto di dose: 195 mg/die (7,5 mg/kg/die)" in testo
-    assert "Proposta limitata dal tetto di dose" in testo and "200 mg/die" in testo
+    assert "Fuori scheda tecnica" in testo and "200 mg/die" in testo
     nd = [w for w in at.number_input if w.label.startswith("Nuova dose giornaliera")][0]
-    assert nd.value == 195.0            # la dose proposta si ferma al tetto
+    assert nd.value == 200.0            # la dose proposta resta quella del target
 
 
 def test_tetto_dichiarato_anche_quando_non_limita():
@@ -903,16 +936,17 @@ def test_tutti_i_farmaci_del_referto_hanno_un_tetto_nell_adulto():
 
 
 def test_dose_oltre_il_tetto_resta_possibile_e_tracciata():
-    """Il tetto non vincola: chi compila il referto può superarlo, e il referto lo scrive."""
+    """Il tetto non vincola: chi compila il referto può superarlo, spuntando l'avviso."""
     at, _ = _percorso_amino('gentamicin', BAMBINO, 160.0, 5.0, 0.3)
     nd = [w for w in at.number_input if w.label.startswith("Nuova dose giornaliera")][0]
     nd.set_value(300.0)
     at.run()
+    assert not [c for c in at.code], "senza la spunta il referto non si vede"
+    assert _sblocca(at)
     assert not at.exception, [e.value for e in at.exception]
     testo = [c.value for c in at.code][0]
-    assert "Dose scelta oltre il tetto: 300 mg/die contro 195 mg/die" in testo
-    assert "decisa da chi compila il referto" in testo
-    assert any("oltre il tetto" in w.value for w in at.warning)
+    assert "Fuori scheda tecnica: la dose scelta, 300 mg/die" in testo
+    assert "195 mg/die" in testo and "scelta di chi compila il referto" in testo
 
 
 def _percorso_ceftriaxone(paziente, dose_die, cmin, mic=0.5, albumina=None):
@@ -931,6 +965,7 @@ def _percorso_ceftriaxone(paziente, dose_die, cmin, mic=0.5, albumina=None):
         assert _imposta(at, "Albumina (g/dL, facoltativa)", albumina)
     assert _imposta(at, "Dose giornaliera (mg/die)", dose_die)
     _imposta(at, "MIC (mg/L)", mic)
+    _sblocca(at)
     assert not at.exception, [e.value for e in at.exception]
     referti = [c.value for c in at.code]
     assert referti, [i.value for i in at.info]
@@ -943,9 +978,9 @@ def test_tetto_del_ceftriaxone_nel_referto_di_consulenza():
     assert "- Tetto di dose: 2600 mg/die" in testo
 
 
-def test_tetto_del_ceftriaxone_limita_l_aumento():
-    """Valle libera sotto 2 × MIC: +50% porterebbe a 3000 mg/die, il tetto è 2600."""
+def test_tetto_del_ceftriaxone_avvisa_senza_limitare():
+    """Valle libera sotto 2 × MIC: +50% porta a 3000 mg/die, oltre il tetto di 2600."""
     at, testo = _percorso_ceftriaxone(BAMBINO, 2000.0, 1.0)
-    assert "Proposta limitata dal tetto di dose" in testo and "3000 mg/die" in testo
+    assert "Fuori scheda tecnica" in testo and "3000 mg/die" in testo
     nd = [w for w in at.number_input if w.label.startswith("Nuova dose giornaliera")][0]
-    assert nd.value == 2500.0        # arrotondata per difetto, per non superare il tetto
+    assert nd.value == 3000.0

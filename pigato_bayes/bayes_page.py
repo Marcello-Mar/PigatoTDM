@@ -390,10 +390,9 @@ def _prior(farmaco, sesso, gg, peso, altezza, crea, eg_sett, eg, crrt, Sc, Qef, 
 NOMI_PARAMETRI = {'CL': "clearance", 'V1': "volume centrale", 'Q': "clearance intercompartimentale",
                   'V2': "volume periferico", 'Q3': "clearance verso il compartimento profondo",
                   'V3': "volume profondo"}
-FERMO = "VERIFICA I LIVELLI"
-FERMO_MOTIVO = ("Nessun aumento di esposizione proposto: la stima poggia su livelli incompatibili con il modello. "
-                "Controllare orari, dosi, sede del prelievo e valore del laboratorio, poi ripetere il calcolo")
-FERMO_CONFERMA = "Proposta da confermare: la stima poggia su livelli incompatibili con il modello"
+# Due avvisi, nessuno dei due ferma la proposta (scelta di Marcello del 30/12/2026).
+AVVISO_LIVELLI = ("Prendi la proposta con cautela: un valore è fuori dalla popolazione del modello. Controllare "
+                  "orari, dosi, sede del prelievo e valore del laboratorio prima di procedere")
 
 
 def _avvisi_incompatibilita(pr, par, storia, livelli, t0):
@@ -578,6 +577,8 @@ def _mostra_risultati(R, sto):
         f"t½ {ui.n(R['thalf'], 1)} h\n"
         f"{blocco}"
     )
+    if blocco == BLOCCATO:
+        return
     st.markdown("### Referto")
     st.code(referto, language='text', wrap_lines=True)
 
@@ -622,19 +623,41 @@ def _tetto(R, tau=24.0):
     return mg, riga
 
 
-def _limita_al_tetto(dose_proposta, dose_attuale, tetto):
-    """
-    (dose, limitata): la proposta non supera il tetto.
+BLOCCATO = "__bloccato__"
 
-    Una dose già somministrata oltre il tetto non viene abbassata qui: il tetto ferma gli aumenti,
-    le riduzioni le decidono i target e le soglie di tossicità.
+
+def _conferma(R, avvisi, chiave):
     """
-    if tetto is None:
-        return dose_proposta, False
-    limite = max(tetto, dose_attuale)
-    if dose_proposta <= limite:
-        return dose_proposta, False
-    return limite, True
+    Casella di spunta per ciascun avviso attivo: finché non è spuntata, proposta e referto non si
+    vedono (scelta di Marcello del 30/12/2026). La chiave del widget contiene la firma dei dati e
+    il testo dell'avviso, così un dato nuovo azzera la spunta.
+    """
+    avvisi = [a for a in avvisi if a]
+    if not avvisi:
+        return True
+    ok = True
+    for i, a in enumerate(avvisi):
+        st.warning(a + ".")
+        firma = hashlib.md5((str(R.get('firma_input', '')) + a).encode()).hexdigest()[:10]
+        if not st.checkbox("Ho letto l'avviso e procedo", key=f"{P}_ok_{chiave}_{i}_{firma}"):
+            ok = False
+    if not ok:
+        st.info("Spunta gli avvisi qui sopra per vedere la proposta e il referto.")
+    return ok
+
+
+def _oltre_il_tetto(dose_proposta, tetto, peso=None):
+    """Avviso quando la dose proposta esce dalla dose delle schede; stringa vuota altrimenti.
+
+    Il tetto non limita la proposta: dice che con quella dose si va fuori dalla scheda tecnica
+    (scelta di Marcello del 30/12/2026).
+    """
+    if tetto is None or dose_proposta <= tetto * 1.001:
+        return ""
+    return (f"Fuori scheda tecnica: la dose proposta, {ui.n(dose_proposta, 0)} mg"
+            + (f" ({ui.n(dose_proposta / peso, 1)} mg/kg)" if peso else "")
+            + f", supera la dose massima delle schede PIGATO, {ui.n(tetto, 0)} mg per somministrazione. "
+              "Procedere è una scelta del clinico")
 
 
 def _pannello_dapto(R, cima=None):
@@ -677,22 +700,16 @@ def _pannello_dapto(R, cima=None):
         azione, f = "MANTIENI", 1.0
     dose_new = dose * f
     irraggiungibile = f_min > f_max
-    fermo = bool(R.get('avvisi_map'))
-    if fermo and azione == "AUMENTA":
-        azione, f, dose_new = FERMO, 1.0, dose
+    dubbio = bool(R.get('avvisi_map'))
     tetto, riga_tetto = _tetto(R, tau)
-    dose_new, limitata = _limita_al_tetto(dose_new, dose, tetto)
-    if limitata:
-        f = dose_new / dose
-    nota_tetto = (f"Proposta limitata dal tetto di dose: il target AUC24/MIC {pd_['AUC_MIC_staph']} "
-                  f"richiederebbe {ui.n(dose * f_min, 0)} mg ({ui.n(dose * f_min / R['peso'], 1)} mg/kg)"
-                  if limitata else "")
-    testo = f"{FERMO}. {FERMO_MOTIVO}." if azione == FERMO else (
-             f"{azione}: {ui.n(dose_new, 0)} mg ({ui.n(dose_new / R['peso'], 1)} mg/kg) ogni {ui.n(tau, 0)} h "
+    nota_tetto = _oltre_il_tetto(dose_new, tetto, R['peso'])
+    testo = (f"{azione}: {ui.n(dose_new, 0)} mg ({ui.n(dose_new / R['peso'], 1)} mg/kg) ogni {ui.n(tau, 0)} h "
              f"(a regime AUC24 {ui.n(auc * f, 0)} mg·h/L, Cmin {ui.n(cmin * f, 1)} mg/L){nota_banda}")
-    pct = f" {'+' if f > 1 else '−'}{ui.n(abs(f - 1) * 100, 0)}%" if azione not in ("MANTIENI", FERMO) else ""
+    if not _conferma(R, [AVVISO_LIVELLI if dubbio else "", nota_tetto], 'dapto'):
+        return BLOCCATO
+    pct = f" {'+' if f > 1 else '−'}{ui.n(abs(f - 1) * 100, 0)}%" if azione != "MANTIENI" else ""
     ui.proposta(
-        azione + pct, "" if azione == FERMO else
+        azione + pct,
         f"{ui.n(dose_new, 0)} mg ({ui.n(dose_new / R['peso'], 1)} mg/kg) ogni {ui.n(tau, 0)} h",
         motivi=[f"AUC24/MIC a regime {ui.n(ratio, 0)} (target ≥ 666 S. aureus, ≥ 143 E. faecium)",
                 f"AUC24 a regime {ui.n(auc, 0)} mg·h/L (limite 939)"
@@ -701,13 +718,14 @@ def _pannello_dapto(R, cima=None):
                 + (f" → con la nuova dose {ui.n(cmin * f, 1)}" if f != 1 else ""),
                 f"Con le dosi già somministrate: AUC24 {ui.n(R['auc24'], 0)} mg·h/L, Cmin {ui.n(R['cmin24'], 1)} mg/L",
                 riga_tetto],
-        allerte=[(FERMO_MOTIVO if azione == FERMO else FERMO_CONFERMA) if fermo else "",
+        allerte=[AVVISO_LIVELLI if dubbio else "",
                  nota_tetto,
                  ("C" + nota_banda.lstrip(" —")[1:]) if nota_banda else "",
                  "Target AUC24/MIC 666 non raggiungibile senza superare AUC 939 o Cmin 24,3: valutare "
-                 "alternativa terapeutica" if irraggiungibile and not fermo else "",
+                 "alternativa terapeutica" if irraggiungibile else "",
                  "Cmin oltre la soglia CPK" if tox else ""],
-        tono='stop' if (tox or irraggiungibile or fermo) else ('cambia' if (azione != "MANTIENI" or nota_banda) else 'ok'),
+        tono='stop' if (tox or irraggiungibile or dubbio or nota_tetto) else
+             ('cambia' if (azione != "MANTIENI" or nota_banda) else 'ok'),
         dove=cima)
     return (f"A regime: AUC24/MIC {ui.n(ratio, 0)} (target ≥666 S. aureus; ≥143 E. faecium); AUC24 {ui.n(auc, 0)} mg·h/L "
             f"(limite 939); Cmin {ui.n(cmin, 1)} mg/L (soglia CPK 24,3). Con le dosi già somministrate: AUC24 "
@@ -737,23 +755,15 @@ def _pannello_cipro(R, cima=None):
         f, azione = 0.75, "RIDUCI"
     else:
         f, azione = 1.0, "MANTIENI"
-    fermo = bool(R.get('avvisi_map'))
-    if fermo and azione == "AUMENTA":
-        f, azione = 1.0, FERMO
+    dubbio = bool(R.get('avvisi_map'))
     tetto, riga_tetto = _tetto(R, tau)
-    dose_tetto, limitata = _limita_al_tetto(dose * f, dose, tetto)
-    nota_tetto = ""
-    if limitata:
-        nota_tetto = (f"Proposta limitata dal tetto di dose: il target AUC24/MIC "
-                      f"{models.PD_CIPRO['AUC_MIC_target']} richiederebbe {ui.n(dose * f, 0)} mg "
-                      f"({ui.n(dose * f / R['peso'], 1)} mg/kg)")
-        f = dose_tetto / dose
-    testo = f"{FERMO}. {FERMO_MOTIVO}." if azione == FERMO else (
-             f"{azione}: {ui.n(dose * f, 0)} mg ({ui.n(dose * f / R['peso'], 1)} mg/kg) ogni {ui.n(tau, 0)} h "
+    nota_tetto = _oltre_il_tetto(dose * f, tetto, R['peso'])
+    testo = (f"{azione}: {ui.n(dose * f, 0)} mg ({ui.n(dose * f / R['peso'], 1)} mg/kg) ogni {ui.n(tau, 0)} h "
              f"(AUC24/MIC a regime {ui.n(ratio * f, 0)})")
+    if not _conferma(R, [AVVISO_LIVELLI if dubbio else "", nota_tetto], 'cipro'):
+        return BLOCCATO
     ui.proposta(
-        azione + (f" {'+' if f > 1 else '−'}{ui.n(abs(f - 1) * 100, 0)}%" if azione not in ("MANTIENI", FERMO) else ""),
-        "" if azione == FERMO else
+        azione + (f" {'+' if f > 1 else '−'}{ui.n(abs(f - 1) * 100, 0)}%" if azione != "MANTIENI" else ""),
         f"{ui.n(dose * f, 0)} mg ({ui.n(dose * f / R['peso'], 1)} mg/kg) ogni {ui.n(tau, 0)} h",
         motivi=[f"AUC24/MIC a regime {ui.n(ratio, 0)} (target ≥ 125)"
                 + (f" → con la nuova dose {ui.n(ratio * f, 0)}" if f != 1 else ""),
@@ -761,9 +771,10 @@ def _pannello_cipro(R, cima=None):
                 f"Cmin a regime {ui.n(cmin, 2)} mg/L (tenere < 2)",
                 f"Con le dosi già somministrate: AUC24/MIC {ui.n(R['auc24'] / mic, 0)}, Cmin {ui.n(R['cmin24'], 2)} mg/L",
                 riga_tetto],
-        allerte=[(FERMO_MOTIVO if azione == FERMO else FERMO_CONFERMA) if fermo else "",
+        allerte=[AVVISO_LIVELLI if dubbio else "",
                  nota_tetto,
-                 "Cmin ≥ 2 mg/L" if cmin >= 2 else ""], tono='stop' if fermo else None, dove=cima)
+                 "Cmin ≥ 2 mg/L" if cmin >= 2 else ""],
+        tono='stop' if (dubbio or nota_tetto) else None, dove=cima)
     st.caption("Nessuna soglia AUC di neurotossicità validata per i fluorochinoloni.")
     return (f"A regime: AUC24/MIC {ui.n(ratio, 0)} (target ≥125); Cmax {ui.n(cmax, 2)} mg/L "
             f"(Cmax/MIC {ui.n(cmax / mic, 1)}); Cmin {ui.n(cmin, 2)} mg/L\n"
@@ -806,18 +817,10 @@ def _pannello_ceftriaxone(R, cima=None):
         f, azione = ct_bersaglio / cmin if cmin else 1.0, "AUMENTA"
     else:
         f, azione = 1.0, "MANTIENI"
-    fermo = bool(R.get('avvisi_map'))
-    if fermo and azione == "AUMENTA":
-        f, azione = 1.0, FERMO
+    dubbio = bool(R.get('avvisi_map'))
     tetto, riga_tetto = _tetto(R, tau)
-    dose_tetto, limitata = _limita_al_tetto(dose * f, dose, tetto)
-    nota_tetto = ""
-    if limitata:
-        nota_tetto = (f"Proposta limitata dal tetto di dose: la valle libera bersaglio richiederebbe "
-                      f"{ui.n(dose * f, 0)} mg ({ui.n(dose * f / R['peso'], 1)} mg/kg)")
-        f = dose_tetto / dose
-    testo = f"{FERMO}. {FERMO_MOTIVO}." if azione == FERMO else (
-             f"{azione}: {ui.n(dose * f, 0)} mg ({ui.n(dose * f / R['peso'], 1)} mg/kg) ogni {ui.n(tau, 0)} h")
+    nota_tetto = _oltre_il_tetto(dose * f, tetto, R['peso'])
+    testo = f"{azione}: {ui.n(dose * f, 0)} mg ({ui.n(dose * f / R['peso'], 1)} mg/kg) ogni {ui.n(tau, 0)} h"
     motivi = [f"Valle libera a regime {ui.n(cu, 2)} mg/L (bersaglio 4 × MIC = {ui.n(bersaglio, 2)} mg/L)",
               f"Valle totale a regime {ui.n(cmin, 1)} mg/L, frazione libera {ui.n(fu * 100, 1)}% "
               f"con albumina {ui.n(alb_usata / 10.0, 1)} g/dL" + (" assunta" if assunta else ""),
@@ -826,16 +829,16 @@ def _pannello_ceftriaxone(R, cima=None):
     if azione == "AUMENTA":
         motivi.append("Il legame è saturabile: la libera cresce più che in proporzione alla dose, quindi il "
                       "fattore è calcolato invertendo l'equazione di legame, non dal rapporto fra le libere.")
+    if not _conferma(R, [AVVISO_LIVELLI if dubbio else "", nota_tetto], 'ceftriaxone'):
+        return BLOCCATO
     ui.proposta(
-        azione + (f" {'+' if f > 1 else '−'}{ui.n(abs(f - 1) * 100, 0)}%"
-                  if azione not in ("MANTIENI", FERMO) else ""),
-        "" if azione == FERMO else
+        azione + (f" {'+' if f > 1 else '−'}{ui.n(abs(f - 1) * 100, 0)}%" if azione != "MANTIENI" else ""),
         f"{ui.n(dose * f, 0)} mg ({ui.n(dose * f / R['peso'], 1)} mg/kg) ogni {ui.n(tau, 0)} h",
         motivi=motivi,
-        allerte=[(FERMO_MOTIVO if azione == FERMO else FERMO_CONFERMA) if fermo else "",
+        allerte=[AVVISO_LIVELLI if dubbio else "",
                  nota_tetto,
                  "Valle totale oltre 100 mg/L" if tossico else ""],
-        tono='stop' if fermo else None, dove=cima)
+        tono='stop' if (dubbio or nota_tetto) else None, dove=cima)
     if assunta:
         st.caption("Albumina non inserita: usata la mediana della coorte di Hartman, 2,7 g/dL. Con "
                    "un'albumina più bassa la frazione libera sale e la valle libera è più alta di quella "
@@ -875,29 +878,25 @@ def _pannello_dalba(R, t0, cima=None):
         t_x = tempo_sotto_soglia(par, storia, soglia, t_val, t_val + 2400, passo=2.0, t_inf=pr['t_inf'])
         motivi = [f"Soglia {ui.n(soglia, 2)} mg/L ({target.split(' (')[0]}, MIC {ui.n(mic_fc, 4)}, fu {ui.n(fu, 2)})",
                   f"Concentrazione stimata all'ultimo livello: {ui.n(c_att, 1)} mg/L"]
-        fermo = bool(R.get('avvisi_map'))
-        allerte = [FERMO_CONFERMA] if fermo else []
+        dubbio = bool(R.get('avvisi_map'))
+        if not _conferma(R, [AVVISO_LIVELLI if dubbio else ""], 'dalba'):
+            return BLOCCATO
+        allerte = [AVVISO_LIVELLI] if dubbio else []
         if t_x is None:
             esito = "soglia non raggiunta entro 100 giorni"
             ui.proposta("MANTIENI", "nessuna dose aggiuntiva prevista entro 100 giorni", motivi, allerte,
-                        tono='stop' if fermo else None, dove=cima)
+                        tono='stop' if dubbio else None, dove=cima)
         elif t_x <= t_val + 0.5:
             esito = f"concentrazione già sotto soglia ({ui.n(c_att, 2)} mg/L)"
-            if fermo:
-                ui.proposta(FERMO, "", motivi + ["La stima dà una concentrazione già sotto soglia"], [FERMO_MOTIVO],
-                            tono='stop', dove=cima)
-            else:
-                ui.proposta("DOSE AGGIUNTIVA", "ora: concentrazione già sotto soglia", motivi, tono='stop', dove=cima)
+            ui.proposta("DOSE AGGIUNTIVA", "ora: concentrazione già sotto soglia", motivi, allerte,
+                        tono='stop', dove=cima)
         else:
             data_x = t0 + timedelta(hours=t_x)
             esito = f"sotto soglia il {data_x.strftime('%d/%m/%Y %H:%M')} (fra {ui.n((t_x - t_val) / 24, 1)} giorni)"
-            ui.proposta(FERMO if fermo else "DOSE AGGIUNTIVA",
-                        "" if fermo else f"entro il {data_x.strftime('%d/%m/%Y')}",
+            ui.proposta("DOSE AGGIUNTIVA", f"entro il {data_x.strftime('%d/%m/%Y')}",
                         motivi + [f"Sotto soglia il {data_x.strftime('%d/%m/%Y %H:%M')} "
                                   f"(fra {ui.n((t_x - t_val) / 24, 1)} giorni)"],
-                        [FERMO_MOTIVO] if fermo else [], tono='stop' if fermo else None, dove=cima)
-        if fermo:
-            esito += "; data da non usare finché i livelli non sono verificati"
+                        allerte, tono='stop' if dubbio else None, dove=cima)
         sim = st.checkbox("Simula una dose aggiuntiva", key=f"{P}_fc_sim")
         if sim:
             a, b, c = st.columns(3, vertical_alignment="bottom")
@@ -986,13 +985,7 @@ def _pannello_amino(R, t0, cima=None):
         else:
             mid = (lo_eff + hi_eff) / 2 if hi_eff > lo_eff else lo_eff * 1.1
             dose_obj = _arrotonda_amino(dose_att * mid / max(pk_att[0], 1e-6), farmaco)
-        dose_voluta = dose_obj
-        dose_obj, limitata = _limita_al_tetto(dose_obj, dose_att, tetto)
-        if limitata:
-            dose_obj = _arrotonda_amino(dose_obj, farmaco, verso='giu')
-        nota_tetto = (f"Proposta limitata dal tetto di dose: il picco obiettivo richiederebbe "
-                      f"{ui.n(dose_voluta, 0)} mg ({ui.n(dose_voluta / R['peso'], 1)} mg/kg)"
-                      if limitata else "")
+        nota_tetto = _oltre_il_tetto(dose_obj, tetto, R['peso'])
         righe, scelta = [], None
         for tau in (24, 36, 48, 72):
             for dose in sorted({dose_att, dose_obj}, key=lambda x: (x != dose_obj, x)):
@@ -1009,13 +1002,11 @@ def _pannello_amino(R, t0, cima=None):
                                     for c in ("Dose (mg)", "mg/kg", "Picco", "Picco/MIC", "Valle", "AUC24")})
         st.caption("Valori previsti a regime (stato stazionario, dopo più dosi uguali): picco e valle in mg/L, "
                    "AUC24 in mg·h/L. Rispetto alla prima dose includono il piccolo accumulo da una dose all'altra.")
-        fermo = bool(R.get('avvisi_map'))
-        if nota_tetto:
-            st.warning(nota_tetto)
-        if scelta and fermo and (scelta['Dose (mg)'] > dose_att or scelta['Ogni (h)'] < tau_att):
-            ui.proposta(FERMO, "", allerte=[FERMO_MOTIVO], tono='stop', dove=cima)
-            prop = f"Proposta: {FERMO}. {FERMO_MOTIVO}."
-        elif scelta:
+        dubbio = bool(R.get('avvisi_map'))
+        nota_scelta = _oltre_il_tetto(scelta['Dose (mg)'], tetto, R['peso']) if scelta else nota_tetto
+        if not _conferma(R, [AVVISO_LIVELLI if dubbio else "", nota_scelta], 'amino'):
+            return BLOCCATO
+        if scelta:
             d_s, t_s = scelta['Dose (mg)'], scelta['Ogni (h)']
             if d_s == dose_att and t_s == tau_att:
                 az = "MANTIENI"
@@ -1031,8 +1022,8 @@ def _pannello_amino(R, t0, cima=None):
                                 f"Con le dosi già somministrate: picco {ui.n(cmax_ult, 1)} mg/L",
                                 f"Prossima dose quando il livello è sotto {ui.n(valle_max, 1)} mg/L"
                                 + (f": dal {(t0 + timedelta(hours=t_lib)).strftime('%d/%m/%Y %H:%M')}" if t_lib else "")],
-                        allerte=([FERMO_CONFERMA] if fermo else []) + ([nota_tetto] if nota_tetto else []),
-                        tono='stop' if fermo else None, dove=cima)
+                        allerte=([AVVISO_LIVELLI] if dubbio else []) + ([nota_scelta] if nota_scelta else []),
+                        tono='stop' if (dubbio or nota_scelta) else None, dove=cima)
             prop = (f"Proposta: {ui.n(scelta['Dose (mg)'], 0)} mg ({ui.n(scelta['mg/kg'], 1)} mg/kg) ogni "
                     f"{scelta['Ogni (h)']} h (picco previsto a regime {ui.n(scelta['Picco'], 1)} mg/L, "
                     f"picco/MIC {ui.n(scelta['Picco/MIC'], 1)}, valle a regime {ui.n(scelta['Valle'], 2)} mg/L)")
@@ -1045,5 +1036,5 @@ def _pannello_amino(R, t0, cima=None):
             f"{ui.n(obiettivo, 0)}); sotto {ui.n(valle_max, 1)} mg/L dopo "
             f"{ui.n(t_lib - t_last, 1) + ' h' if t_lib else '> 240 h'}\n"
             + (f"{riga_tetto}\n" if riga_tetto else "")
-            + (f"{nota_tetto}\n" if nota_tetto else "")
+            + (f"{nota_scelta}\n" if nota_scelta else "")
             + f"{prop}\n")

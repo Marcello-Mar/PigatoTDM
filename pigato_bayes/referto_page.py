@@ -301,17 +301,12 @@ def render():
         nuova_dose = dose_die * tau / tau_n if dose_die else None   # stessa dose, più frequente
     else:
         nuova_dose = rules.arrotonda_dose(dose_die * (1 + val['pct'] / 100)) if (dose_die and val['pct'] not in (None, -100)) else None
-    # Tetto di dose: la proposta non supera la dose più alta delle schede PIGATO per quel farmaco e
-    # quell'età. Una dose già in atto oltre il tetto non si abbassa qui.
+    # Tetto di dose: la dose più alta delle schede PIGATO per quel farmaco e quell'età. Non limita la
+    # proposta: se la dose la supera, il referto avvisa che si va fuori dalla scheda tecnica.
     tetto_die, tetto_fonte = models.tetto_dose_die(fid, gg, peso, tau or 24.0, fibrosi) if gg is not None else (None, "")
     val['tetto'] = (f"Tetto di dose: {ui.n(tetto_die, 0)} {unita_dose}/die"
                     + (f" ({ui.n(tetto_die / peso, 1)} {unita_dose}/kg/die)" if peso else "")
                     + f" — {tetto_fonte}") if tetto_die else None
-    if tetto_die and nuova_dose and dose_die and nuova_dose > max(tetto_die, dose_die):
-        voluta = nuova_dose
-        nuova_dose = rules.arrotonda_dose(max(tetto_die, dose_die), verso='giu') or max(tetto_die, dose_die)
-        val['nota_tetto'] = (f"Proposta limitata dal tetto di dose: il target richiederebbe "
-                             f"{ui.n(voluta, 0)} {unita_dose}/die")
     _mostra_valutazione(val, regola, _regime_default(nuova_dose, modalita, tau, unita_dose, val['azione'], tau_n)
                         if val['azione'] not in ('MANTIENI', 'DOSE AGGIUNTIVA') else "")
     firma = hashlib.md5(json.dumps([val['azione'], val['pct'], nuova_dose, mic, kp, sede, lv.get('conc'),
@@ -328,8 +323,6 @@ def render():
             nd_def = nuova_dose or dose_die
         elif azione in ('AUMENTA', 'RIDUCI') and dose_die:
             nd_def = rules.arrotonda_dose(dose_die * (1.25 if azione == 'AUMENTA' else 0.75))
-            if azione == 'AUMENTA' and tetto_die and nd_def > max(tetto_die, dose_die):
-                nd_def = rules.arrotonda_dose(max(tetto_die, dose_die), verso='giu')
         elif azione == 'SOSPENDI':
             nd_def = None
         elif azione == 'ACCORCIA INTERVALLO' and dose_die and tau and tau_n and tau > tau_n:
@@ -360,16 +353,21 @@ def render():
                                 value=_commento(val, azione, nome, regime_txt, rene_txt, regola, sede, etich),
                                 key=_k(f'commento_{firma}_{azione}_{nd}_{regime_txt}'))
 
-    # Il tetto non vincola: la dose la decide chi compila il referto. Se la dose scelta lo supera,
-    # il referto lo scrive, perché la decisione resti tracciata.
+    # Il tetto non vincola la dose: avvisa che si esce dalla scheda tecnica. Finché l'avviso non è
+    # spuntato il referto non si vede, così non può essere ignorato (scelta di Marcello del 30/12/2026).
     val['oltre_tetto'] = None
-    if tetto_die and nd and nd > max(tetto_die, dose_die or 0) * 1.001:
-        val['oltre_tetto'] = (f"Dose scelta oltre il tetto: {ui.n(nd, 0)} {unita_dose}/die contro "
-                              f"{ui.n(tetto_die, 0)} {unita_dose}/die"
-                              + (f" ({ui.n(nd / peso, 1)} contro {ui.n(tetto_die / peso, 1)} "
-                                 f"{unita_dose}/kg/die)" if peso else "")
-                              + ", decisa da chi compila il referto")
+    if tetto_die and nd and nd > tetto_die * 1.001:
+        azolo = models.AZOLI_OLTRE.get(models.TETTI_ID.get(fid, fid))
+        val['oltre_tetto'] = (f"Fuori scheda tecnica: la dose scelta, {ui.n(nd, 0)} {unita_dose}/die"
+                              + (f" ({ui.n(nd / peso, 1)} {unita_dose}/kg/die)" if peso else "")
+                              + f", supera la dose massima delle schede PIGATO, {ui.n(tetto_die, 0)} "
+                              f"{unita_dose}/die. Procedere è una scelta di chi compila il referto"
+                              + (f". {azolo}" if azolo else ""))
         st.warning(val['oltre_tetto'] + ".")
+        f_ok = hashlib.md5(f"{fid}{nd}{tetto_die}".encode()).hexdigest()[:10]
+        if not st.checkbox("Ho letto l'avviso e procedo", key=_k(f'ok_tetto_{f_ok}')):
+            st.info("Spunta l'avviso qui sopra per vedere il referto.")
+            return
     avv = rules.avvertenze(ag, azione, bool(val.get('tox')), aki, albumina)
     for x in avv:
         st.warning(x[0].upper() + x[1:] + ".")
