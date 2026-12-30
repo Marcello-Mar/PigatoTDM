@@ -1364,3 +1364,34 @@ def test_maturazione_renale_non_applicata_dichiarata_nel_lattante():
     bambino, _ = rp._plausibilita({'conc': 900.0}, eta=8.0, eg=None,
                                   **{**paz, 'peso': 26.0, 'altezza': 128.0})
     assert not any("non tiene conto della maturazione renale" in a for a in bambino)
+
+
+def test_ogni_farmaco_ha_una_bibliografia():
+    agenti = {a['id']: a for a in json.loads((RADICE / 'pigato_bayes/data/tdm_targets.json').read_text())['agents']}
+    senza = [f for f, a in agenti.items() if not rules.bibliografia(f, R.get(f, {'tipo': 'info'})['tipo'], a)]
+    assert not senza
+
+
+def test_le_fonti_nominate_nelle_regole_sono_nella_bibliografia_del_farmaco():
+    """Un 'Autore anno' scritto nel testo di una regola compare fra le voci che il referto stampa."""
+    import re
+    agenti = {a['id']: a for a in json.loads((RADICE / 'pigato_bayes/data/tdm_targets.json').read_text())['agents']}
+
+    def testi(o):
+        if isinstance(o, str):
+            yield o
+        elif isinstance(o, dict):
+            for v in o.values():
+                yield from testi(v)
+        elif isinstance(o, (list, tuple)):
+            for v in o:
+                yield from testi(v)
+
+    mancanti = []
+    for fid, r_ in R.items():
+        voci = rules.bibliografia(fid, r_['tipo'], agenti[fid])
+        for t in testi(r_):
+            for nome, anno in re.findall(r"([A-Z][a-zà-ü]+(?: [A-Z][a-z]+)?)(?: & [A-Z][a-z]+)? ((?:19|20)\d\d)\b", t):
+                if not any(v.startswith(nome) and f" {anno};" in v for v in voci):
+                    mancanti.append((fid, nome, anno))
+    assert not mancanti, mancanti
