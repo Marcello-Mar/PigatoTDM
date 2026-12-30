@@ -421,3 +421,24 @@ def test_valle_della_ciprofloxacina_ha_una_sola_soglia():
     # anche i testi leggono la costante: la soglia stampata non può allontanarsi da quella usata
     assert "< 2)" not in fonte and "≥ 2 mg/L" not in fonte
     assert fonte.count("valle_alta") == 5
+
+
+def _harness_scelta(radice):
+    import sys
+    sys.path.insert(0, radice)
+    from pigato_bayes import bayes_page as bp
+    bp.render()
+
+
+def test_ogni_farmaco_si_sceglie_dalla_pagina_iniziale():
+    """Ogni molecola di FARMACI ha il suo pulsante, e il pulsante apre quella molecola."""
+    from streamlit.testing.v1 import AppTest
+    from pigato_bayes import bayes_page as bp
+    at = AppTest.from_function(_harness_scelta, args=(str(RADICE),), default_timeout=60).run()
+    assert not at.exception
+    assert [b.key for b in at.button if (b.key or '').startswith('b_sel_')] == [f'b_sel_{f}' for f in bp.FARMACI]
+    for f in bp.FARMACI:
+        at = AppTest.from_function(_harness_scelta, args=(str(RADICE),), default_timeout=60).run()
+        at.button(key=f'b_sel_{f}').click().run()
+        assert not at.exception, f
+        assert at.session_state['b_farmaco'] == f
