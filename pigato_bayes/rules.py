@@ -358,6 +358,55 @@ def auc_da_due_livelli(c1, t1, c2, t2, tau, tinf):
     return auc_tau * 24.0 / tau, cmax, cmin, ke
 
 
+# Errore analitico assunto dei dosaggi: due livelli che differiscono di meno di questa quota non
+# sono distinguibili dalla variabilità del metodo, quindi l'emivita che se ne ricava non è stimabile.
+# Il valore è una scelta del servizio, non una misura dei metodi in uso al Gaslini.
+DIFFERENZA_MINIMA = 0.10
+
+
+def _nn(x, dec=1):
+    """Numero in formato italiano, senza dipendere da ui (che importa Streamlit)."""
+    return (f"{x:.{dec}f}".rstrip('0').rstrip('.') if dec else f"{x:.0f}").replace('.', ',')
+
+
+def coerenza_due_livelli(picco, t1, valle, t2, tau, tinf):
+    """
+    Controlli di coerenza su una coppia picco-valle, prelevati ai tempi t1 < t2 dall'inizio
+    dell'infusione. Restituisce la lista degli avvisi, vuota se la coppia è coerente.
+
+    Sono conseguenze dell'aritmetica del modello a un compartimento con cui l'app ricava AUC ed
+    emivita (Sawchuk-Zaske), non giudizi sul farmaco: dicono che i due numeri inseriti non possono
+    venire tutti e due dallo stesso intervallo di somministrazione, non che la concentrazione sia
+    implausibile per quel paziente. Distinguere una concentrazione plausibile da una improbabile
+    richiede un modello di popolazione, che il referto di consulenza non ha.
+    """
+    out = []
+    if picco is None or valle is None or t1 is None or t2 is None:
+        return out
+    if t2 == t1:
+        out.append("i due prelievi sono registrati alla stessa ora: con un solo istante l'emivita non si ricava")
+        return out
+    if t2 < t1:
+        out.append("la valle è registrata prima del picco: controllare le ore dei due prelievi")
+        return out
+    if t1 < tinf:
+        out.append(f"il picco cade durante l'infusione, che dura {_nn(tinf, 2)} h: in salita la concentrazione non "
+                   "segue l'eliminazione e l'emivita non si ricava")
+        return out
+    if picco <= 0 or valle <= 0:
+        return out
+    if valle >= picco:
+        out.append(f"la valle ({_nn(valle, 2)} mg/L) non è più bassa del picco ({_nn(picco, 2)} mg/L) prelevato "
+                   f"{_nn(t2 - t1, 2)} h prima: in fase di eliminazione la concentrazione scende, quindi i due "
+                   "livelli sono scambiati, prelevati da sedi diverse o riferiti a dosi diverse")
+        return out
+    if (picco - valle) / picco < DIFFERENZA_MINIMA:
+        out.append(f"i due livelli differiscono del {_nn((picco - valle) / picco * 100, 1)}%, meno dell'errore "
+                   f"analitico assunto ({_nn(DIFFERENZA_MINIMA * 100, 0)}%): l'emivita che se ne ricava non è "
+                   "attendibile, e con essa AUC e dose proposta")
+    return out
+
+
 def descrivi_rene(egfr, eta_anni=None):
     """Sotto i 2 anni il filtrato è fisiologicamente basso: le fasce dell'adulto non si applicano."""
     if egfr is None:

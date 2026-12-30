@@ -181,13 +181,18 @@ AGENTI = [a['id'] for a in json.loads((RADICE / 'pigato_bayes/data/tdm_targets.j
 
 
 def _sblocca(at):
-    """Spunta l'avviso di uscita dalla scheda tecnica: senza la spunta il referto non si vede."""
-    caselle = [c for c in at.checkbox if c.label.startswith("Ho letto l'avviso")]
-    for c in caselle:
-        c.check()
-    if caselle:
+    """Spunta gli avvisi: finché non sono spuntati, valutazione e referto non si vedono. Un avviso
+    può comparire dopo che il precedente è stato spuntato, quindi si ripete finché ne restano."""
+    trovate = False
+    for _ in range(5):
+        caselle = [c for c in at.checkbox if c.label.startswith("Ho letto l'avviso") and not c.value]
+        if not caselle:
+            break
+        for c in caselle:
+            c.check()
         at.run()
-    return bool(caselle)
+        trovate = True
+    return trovate
 
 
 def _imposta(at, etichetta, valore):
@@ -984,3 +989,164 @@ def test_tetto_del_ceftriaxone_avvisa_senza_limitare():
     assert "Fuori scheda tecnica" in testo and "3000 mg/die" in testo
     nd = [w for w in at.number_input if w.label.startswith("Nuova dose giornaliera")][0]
     assert nd.value == 3000.0
+
+
+def _apri(fid):
+    """Apre il referto di un farmaco fino ai campi del paziente."""
+    from streamlit.testing.v1 import AppTest
+    at = AppTest.from_function(_harness, args=(fid, [], str(RADICE)), default_timeout=60)
+    at.run()
+    at.sidebar.text_input[0].input("TEST01")
+    at.run()
+    [x for x in at.sidebar.selectbox if x.label == "Sesso biologico"][0].set_value("Maschio")
+    at.run()
+    return at
+
+
+def test_livelli_incoerenti_avvisano_e_chiedono_la_spunta():
+    """Gentamicina con valle più alta del picco: senza la spunta non si vede né valutazione né referto."""
+    from streamlit.testing.v1 import AppTest
+    at = AppTest.from_function(_harness, args=('gentamicin', [], str(RADICE)), default_timeout=60)
+    at.run()
+    at.sidebar.text_input[0].input("TEST01")
+    at.run()
+    [x for x in at.sidebar.selectbox if x.label == "Sesso biologico"][0].set_value("Maschio")
+    at.run()
+    for k, v in BAMBINO.items():
+        assert _imposta(at, k, v), k
+    assert _imposta(at, "Dose per somministrazione (mg)", 160.0)
+    assert _imposta(at, "Picco 30 min dopo fine infusione (mg/L)", 0.4)
+    assert _imposta(at, "Valle prima della dose (mg/L)", 5.0)
+    avvisi = [w.value for w in at.warning]
+    assert any("Livelli incoerenti fra loro" in a and "non è più bassa del picco" in a for a in avvisi), avvisi
+    assert not at.code, "senza la spunta il referto non deve comparire"
+    assert _sblocca(at)
+    testo = [c.value for c in at.code][0]
+    assert "- Livelli incoerenti fra loro: la valle" in testo
+
+
+def test_due_livelli_troppo_vicini_non_danno_emivita():
+    """Vancomicina, picco e valle che differiscono del 4%: l'emivita non è stimabile."""
+    at = _apri('vancomycin')
+    for k, v in BAMBINO.items():
+        assert _imposta(at, k, v), k
+    assert _imposta(at, "Dose per somministrazione (mg)", 400.0)
+    assert _imposta(at, "Picco (mg/L)", 25.0)
+    assert _imposta(at, "Valle (mg/L)", 24.0)
+    avvisi = [w.value for w in at.warning]
+    assert any("meno dell'errore analitico assunto (10%)" in a for a in avvisi), avvisi
+    assert not at.code
+    if not [w for w in at.number_input if w.label == "MIC (mg/L)"][0].value:
+        _imposta(at, "MIC (mg/L)", 1.0)
+    assert _sblocca(at)
+    assert "- Livelli incoerenti fra loro: i due livelli differiscono del 4%" in [c.value for c in at.code][0]
+
+
+def test_livelli_coerenti_non_avvisano():
+    at = _apri('vancomycin')
+    for k, v in BAMBINO.items():
+        assert _imposta(at, k, v), k
+    assert _imposta(at, "Dose per somministrazione (mg)", 400.0)
+    assert _imposta(at, "Picco (mg/L)", 30.0)
+    assert _imposta(at, "Valle (mg/L)", 8.0)
+    assert not any("Livelli incoerenti" in w.value for w in at.warning)
+
+
+def test_coerenza_due_livelli_casi():
+    from pigato_bayes import rules
+    assert rules.coerenza_due_livelli(30.0, 1.0, 8.0, 7.5, 8.0, 0.5) == []
+    assert rules.coerenza_due_livelli(None, 1.0, 8.0, 7.5, 8.0, 0.5) == []
+    assert "stessa ora" in rules.coerenza_due_livelli(30.0, 1.0, 8.0, 1.0, 8.0, 0.5)[0]
+    assert "prima del picco" in rules.coerenza_due_livelli(30.0, 7.5, 8.0, 1.0, 8.0, 0.5)[0]
+    assert "durante l'infusione" in rules.coerenza_due_livelli(30.0, 0.5, 8.0, 7.5, 8.0, 2.0)[0]
+    assert "non è più bassa del picco" in rules.coerenza_due_livelli(8.0, 1.0, 30.0, 7.5, 8.0, 0.5)[0]
+    assert "errore analitico" in rules.coerenza_due_livelli(30.0, 1.0, 28.0, 7.5, 8.0, 0.5)[0]
+
+
+def test_pk_attesa_copre_tutti_i_farmaci_del_referto():
+    """Ogni farmaco del referto ha clearance e volume attesi, o è dichiarato senza."""
+    from pigato_bayes import models
+    bayesiani = {'daptomycin', 'ciprofloxacin', 'ceftriaxone', 'dalbavancin', 'gentamicin',
+                 'amikacin', 'tobramycin'}
+    senza = [fid for fid in R if fid not in models.PK_ATTESA and fid not in bayesiani]
+    assert senza == [], senza
+    for fid, d in models.PK_ATTESA.items():
+        assert d.get('fonte'), fid
+        assert d.get('cl') is not None or d.get('calcolo'), f"{fid} senza clearance e senza motivo"
+
+
+def _percorso_css(fid, livelli, paziente, dose_die, continua=True):
+    """Percorso di un farmaco di tipo css (livelli dalla tabella) fino al referto."""
+    from streamlit.testing.v1 import AppTest
+    at = AppTest.from_function(_harness, args=(fid, livelli, str(RADICE)), default_timeout=60)
+    at.run()
+    at.sidebar.text_input[0].input("TEST01")
+    at.run()
+    [x for x in at.sidebar.selectbox if x.label == "Sesso biologico"][0].set_value("Maschio")
+    at.run()
+    for k, v in paziente.items():
+        assert _imposta(at, k, v), k
+    if continua:
+        [x for x in at.selectbox if x.label == "Somministrazione"][0].set_value("Infusione continua")
+        at.run()
+    assert _imposta(at, "Dose giornaliera (mg/die)" if continua else "Dose per somministrazione (mg)",
+                    dose_die)
+    if not [w for w in at.number_input if w.label == "MIC (mg/L)"][0].value:
+        _imposta(at, "MIC (mg/L)", 2.0)
+    return at
+
+
+ADULTO = {"Età (anni)": 62.0, "Peso (kg)": 78.0, "Altezza (cm)": 174.0, "Creatinina (mg/dL)": 0.9}
+
+
+def test_livello_impossibile_per_la_dose_avvisa():
+    """Meropenem in continua, Css 0,4 mg/L con 6 g/die: molto meno di quanto la dose può dare."""
+    at = _percorso_css('meropenem', [('23/11/2026', 0.4)], ADULTO, 6000.0)
+    avvisi = [w.value for w in at.warning]
+    assert any("sta fuori da quanto questa dose può dare" in a for a in avvisi), avvisi
+    assert not at.code
+    assert _sblocca(at)
+    testo = [c.value for c in at.code][0]
+    assert "- Clearance attesa per questo paziente:" in testo
+    assert "- Livello fuori da quanto la dose può dare: La Css misurata, 0,4 mg/L" in testo
+
+
+def test_livello_a_target_non_avvisa():
+    at = _percorso_css('meropenem', [('23/11/2026', 16.0)], ADULTO, 6000.0)
+    assert not any("quanto questa dose può dare" in w.value for w in at.warning)
+    assert "- Clearance attesa per questo paziente:" in [c.value for c in at.code][0]
+
+
+def test_concentrazione_attesa_in_continua_e_quattro_volte_la_clearance():
+    """In infusione continua l'intervallo dipende solo dalla clearance, quindi è ±4 volte."""
+    from pigato_bayes import models
+    cl, v, fonte, _ = models.pk_attesa('meropenem', 70.0, 55)
+    assert "eMC 5067" in fonte
+    basso, alto = models.concentrazione_attesa(cl, v, 2000.0, 24, 1.0, True, 'css')
+    centro = 2000.0 / (cl * 24)
+    assert basso == pytest.approx(centro / 4, rel=1e-6)
+    assert alto == pytest.approx(centro * 4, rel=1e-6)
+
+
+def test_depurazione_extrarenale_toglie_il_controllo():
+    from pigato_bayes import models
+    assert models.pk_attesa('meropenem', 70.0, 55, rrt=True)[0] is None
+
+
+def test_anuria_abbassa_la_clearance_attesa():
+    """Con filtrato ridotto resta la sola quota non renale: il 30% per il meropenem."""
+    from pigato_bayes import models
+    piena = models.pk_attesa('meropenem', 70.0, 55)[0]
+    anurica = models.pk_attesa('meropenem', 70.0, 55, egfr=0.01, egfr_atteso=100.0)[0]
+    assert anurica == pytest.approx(piena * 0.30, rel=0.01)
+    meta = models.pk_attesa('meropenem', 70.0, 55, egfr=50.0, egfr_atteso=100.0)[0]
+    assert meta == pytest.approx(piena * 0.65, rel=0.01)
+
+
+def test_farmaci_senza_atteso_dichiarato():
+    """Voriconazolo (cinetica non lineare) e colistimetato (profarmaco) restano senza controllo."""
+    from pigato_bayes import models
+    for fid in ('voriconazole', 'colistin'):
+        assert models.PK_ATTESA[fid]['cl'] is None
+        assert models.PK_ATTESA[fid]['calcolo']
+    assert models.pk_attesa('voriconazole', 70.0, 55)[0] is None
