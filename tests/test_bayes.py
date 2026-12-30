@@ -15,7 +15,7 @@ from pigato_bayes import models, pk_engine as pk  # noqa: E402
 
 
 def _harness(radice, farmaco, modello, gg, peso, altezza, crea, mic, dosi, livelli, dialisi, crrt, eg_sett,
-             fibrosi=False):
+             fibrosi=False, alb=None):
     import sys
     sys.path.insert(0, radice)
     from datetime import datetime, timedelta
@@ -31,7 +31,7 @@ def _harness(radice, farmaco, modello, gg, peso, altezza, crea, mic, dosi, livel
         eta = gg / 365.25
         eg = renal.egfr_scelta(eta, 'Maschio', peso, altezza, crea, eg_sett)
         bp._calcola(farmaco, 'TEST', 'Maschio', gg, eta, peso, altezza, crea, eg_sett, eg, mic, crrt, 0.85, 2.0,
-                    dialisi, modello, storia, liv, -1, None, fibrosi)
+                    dialisi, modello, storia, liv, -1, alb, fibrosi)
     R = st.session_state.get('b_risultati')
     if R:
         bp._mostra_risultati(R, sto)
@@ -68,11 +68,11 @@ CASI = {
                           [(0, 160, 1.0), (8, 160, 1.0)], [(9.5, 2.5)], "Nessuna", False, None),
     'cef_bambino_critico': ('Ceftriaxone', None, int(2.53 * 365.25), 14.0, 93.0, 0.40, 0.5,
                             [(0, 1400, 0.5), (24, 1400, 0.5), (48, 1400, 0.5)], [(49, 210.0), (71.5, 35.0)],
-                            "Nessuna", False, None),
+                            "Nessuna", False, None, False, 2.7),
     'cef_adolescente': ('Ceftriaxone', None, 15 * 365, 50.0, 165.0, 0.8, 1.0,
-                        [(0, 2000, 0.5), (24, 2000, 0.5)], [(47.5, 28.0)], "Nessuna", False, None),
+                        [(0, 2000, 0.5), (24, 2000, 0.5)], [(47.5, 28.0)], "Nessuna", False, None, False, 3.8),
     'cef_lattante': ('Ceftriaxone', None, 120, 5.5, 60.0, 0.25, 0.5,
-                     [(0, 550, 0.5), (24, 550, 0.5)], [(47.5, 25.0)], "Nessuna", False, None),
+                     [(0, 550, 0.5), (24, 550, 0.5)], [(47.5, 25.0)], "Nessuna", False, None, False, 3.0),
 }
 for i, m in enumerate(models.DALBA_MODELLI):
     CASI[f'dalba_{i}'] = ('Dalbavancina', m, 10 * 365, 30.0, 138.0, 0.45, 0.25,
@@ -345,3 +345,28 @@ def test_tetto_del_ceftriaxone():
     # a q12h il limite per 24 h si divide fra le due somministrazioni
     assert models.tetto_dose('Ceftriaxone', 8 * 365, 25.0, 12.0)[0] == pytest.approx(1250.0)
     assert models.tetto_dose('ceftriaxone', 8 * 365, 25.0, 24.0)[0] == pytest.approx(2500.0)
+
+
+def test_eta_gestazionale_arriva_al_prior_della_daptomicina():
+    """
+    _prior passava eg_sett solo a prior_amino: per un neonato pretermine in daptomicina l'EG
+    veniva ignorata e l'eGFR atteso per l'età calcolato su 40 settimane, quindi la clearance
+    stimata era ridotta più del dovuto (0,018 invece di 0,023 L/h a 10 giorni, EG 28, 1,1 kg).
+    """
+    from pigato_bayes import bayes_page as bp, renal
+    gg, peso, altezza, crea, sesso = 10, 1.1, 37.0, 0.9, 'Maschio'
+
+    def cl(eg_sett):
+        eg = renal.egfr_scelta(gg / 365.25, sesso, peso, altezza, crea, eg_sett)
+        pr = bp._prior('Daptomicina', sesso, gg, peso, altezza, crea, eg_sett, eg,
+                       False, 0.85, 2.0, 'Nessuna', None)
+        return pr['par']['CL']
+
+    con_eg, senza_eg = cl(28.0), cl(None)
+    assert con_eg > senza_eg * 1.2          # l'EG vale più del 20% di clearance
+    assert con_eg == pytest.approx(0.0230, abs=0.0005)
+    assert senza_eg == pytest.approx(0.0179, abs=0.0005)
+    # il prior della daptomicina accetta e usa davvero eg_sett
+    diretto = models.prior_dapto(sesso, gg, peso, crea, False, 0.85, 2.0, 'Nessuna',
+                                 altezza=altezza, eg_sett=28.0)['par']['CL']
+    assert diretto == pytest.approx(con_eg, rel=1e-9)

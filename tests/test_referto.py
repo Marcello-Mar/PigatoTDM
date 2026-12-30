@@ -248,6 +248,8 @@ def test_referto_tutti_i_farmaci(fid, paziente):
         at.run()
         [r for r in at.radio if r.label == "Terapia"][0].set_value("Empirica (breakpoint EUCAST)")
         at.run()
+    if fid == 'ceftriaxone':                    # albumina obbligatoria
+        assert _imposta(at, "Albumina (g/dL)", 4.5)
     if not [w for w in at.number_input if w.label == "MIC (mg/L)"][0].value:
         _imposta(at, "MIC (mg/L)", 1.0)
     [s for s in at.selectbox if s.label == "Sede"][0].set_value("lung")
@@ -897,6 +899,8 @@ def _percorso_amino(fid, paziente, dose_som, picco, valle, tau=24.0):
     assert _imposta(at, "Intervallo (h)", tau)
     assert _imposta(at, "Picco 30 min dopo fine infusione (mg/L)", picco)
     assert _imposta(at, "Valle prima della dose (mg/L)", valle)
+    if fid == 'ceftriaxone':                    # albumina obbligatoria
+        assert _imposta(at, "Albumina (g/dL)", 4.5)
     if not [w for w in at.number_input if w.label == "MIC (mg/L)"][0].value:
         _imposta(at, "MIC (mg/L)", 1.0)
     _sblocca(at)
@@ -960,7 +964,7 @@ def test_dose_oltre_il_tetto_resta_possibile_e_tracciata():
     assert "195 mg/die" in testo and "scelta di chi compila il referto" in testo
 
 
-def _percorso_ceftriaxone(paziente, dose_die, cmin, mic=0.5, albumina=None):
+def _percorso_ceftriaxone(paziente, dose_die, cmin, mic=0.5, albumina=4.5):
     """Percorso minimo del ceftriaxone fino al referto."""
     from streamlit.testing.v1 import AppTest
     at = AppTest.from_function(_harness, args=('ceftriaxone', [('20/11/2026', cmin), ('23/11/2026', cmin)],
@@ -972,8 +976,10 @@ def _percorso_ceftriaxone(paziente, dose_die, cmin, mic=0.5, albumina=None):
     at.run()
     for k, v in paziente.items():
         assert _imposta(at, k, v), k
+    # l'albumina è obbligatoria per il ceftriaxone: 4,5 g/dL è il valore che l'app assumeva
+    # prima, così le attese numeriche di questi test restano confrontabili
     if albumina is not None:
-        assert _imposta(at, "Albumina (g/dL, facoltativa)", albumina)
+        assert _imposta(at, "Albumina (g/dL)", albumina)
     assert _imposta(at, "Dose giornaliera (mg/die)", dose_die)
     _imposta(at, "MIC (mg/L)", mic)
     _sblocca(at)
@@ -1210,3 +1216,109 @@ def test_la_base_del_kp_vale_anche_fuori_dal_ramo_css():
     f = rp._valuta('fq', R['levofloxacin'], {'picco': 10.0}, 0.5, 0.71, 'cns',
                    500, None, '—', 'levofloxacin', 40.0, None, kp_fluido=True, fu_pen=0.69)
     assert f['sito_libero'] and f['sito_fluido'] and abs(f['c_sito'] - 10.0 * 0.71) < 1e-9
+
+
+# ------------------------------------- età gestazionale e firma dei widget
+def test_eta_gestazionale_entra_nella_clearance_attesa():
+    """
+    _plausibilita deve passare l'EG a renal.egfr_atteso_eta: senza, un pretermine viene
+    trattato come nato a 40 settimane, l'eGFR atteso è sovrastimato e la clearance attesa
+    sottostimata, quindi una concentrazione impossibilmente alta non viene più segnalata.
+    """
+    from pigato_bayes import renal
+    gg, peso, altezza, sesso = 10, 1.1, 37.0, 'Maschio'
+    atteso_pretermine = renal.egfr_atteso_eta(gg, 28.0, peso=peso, altezza=altezza, sesso=sesso)
+    atteso_a_termine = renal.egfr_atteso_eta(gg, None, peso=peso, altezza=altezza, sesso=sesso)
+    assert atteso_pretermine < atteso_a_termine * 0.5      # 14,0 contro 35,6 mL/min/1,73 m²
+
+    eg = {'valore': 13.6, 'formula': 'test'}
+    lv = {'conc': 200.0}
+    arg = dict(fid='meropenem', dose_die=100.0, tau=8.0, tinf=0.5, peso=peso,
+               eta=gg / 365.25, altezza=altezza, sesso=sesso, eg=eg, rrt=False,
+               continua=False, unita_dose='mg')
+    _, riga_pretermine = rp._plausibilita(lv, eg_sett=28.0, **arg)
+    _, riga_a_termine = rp._plausibilita(lv, eg_sett=None, **arg)
+    assert riga_pretermine != riga_a_termine
+    # con l'EG la clearance attesa è più alta, quindi la valle attesa più bassa
+    assert float(riga_pretermine.split("L/h")[0].split()[-1].replace(',', '.')) > \
+           float(riga_a_termine.split("L/h")[0].split()[-1].replace(',', '.'))
+
+
+def test_firma_dei_widget_cambia_con_intervallo_e_funzione_renale():
+    """
+    La firma entra nelle chiavi dei widget di azione, dose, regime e commento: deve cambiare
+    con ogni dato da cui quei default sono calcolati. Prima comprendeva solo azione, pct e
+    nuova dose, quindi un cambio di intervallo o di testo renale lasciava in pagina il regime
+    e il commento calcolati sui valori precedenti.
+    """
+    #    val,                          nuova_dose, mic, kp, sede, conc, dose_die, modalita,
+    #    tau, tau_n, unita_dose, rene_txt, fid
+    base = [{'azione': 'MANTIENI', 'pct': 0}, None, 1.0, None, 'sistemico', 12.0, 3000.0,
+            'Intermittente', 8.0, 6.0, 'mg', "funzione renale conservata", 'meropenem']
+    f0 = rp._firma_widget(*base)
+    assert rp._firma_widget(*base) == f0                     # stabile a parità di dati
+
+    def cambiando(i, v):
+        d = list(base)
+        d[i] = v
+        return rp._firma_widget(*d)
+
+    assert cambiando(8, 12.0) != f0                          # intervallo
+    assert cambiando(9, 4.0) != f0                           # intervallo accorciato
+    assert cambiando(10, 'MUI') != f0                        # unità di dose
+    assert cambiando(11, "insufficienza renale") != f0       # testo renale
+    assert cambiando(12, 'meropenem_ev') != f0               # farmaco
+    # l'albumina e la concentrazione libera arrivano dentro la valutazione
+    assert cambiando(0, {'azione': 'MANTIENI', 'pct': 0, 'albumina': 27.0}) != f0
+    assert cambiando(0, {'azione': 'MANTIENI', 'pct': 0, 'c_libera': 1.8}) != f0
+
+
+def test_albumina_obbligatoria_per_il_ceftriaxone_nel_referto():
+    """
+    Senza albumina il referto del ceftriaxone non arriva alla valutazione (scelta di Marcello del
+    30/12/2026): fra 2,7 e 4,5 g/dL la concentrazione libera, e con essa la dose, cambia di 1,6
+    volte, quindi un valore assunto deciderebbe la proposta. Per la cefazolina resta facoltativa.
+    """
+    from streamlit.testing.v1 import AppTest
+    at = AppTest.from_function(_harness, args=('ceftriaxone', [('20/11/2026', 5.0)], str(RADICE)),
+                               default_timeout=60)
+    at.run()
+    at.sidebar.text_input[0].input("TEST01")
+    at.run()
+    [x for x in at.sidebar.selectbox if x.label == "Sesso biologico"][0].set_value("Maschio")
+    at.run()
+    for k, v in BAMBINO.items():
+        assert _imposta(at, k, v), k
+    assert _imposta(at, "Dose giornaliera (mg/die)", 2000.0)
+    _imposta(at, "MIC (mg/L)", 0.5)
+    _sblocca(at)
+    assert not at.exception, [e.value for e in at.exception]
+    assert any("Inserisci l'albumina" in w.value for w in at.warning)
+    assert not [c.value for c in at.code]
+    # il campo è dichiarato obbligatorio nell'etichetta
+    assert [w for w in at.number_input if w.label == "Albumina (g/dL)"]
+    # inserendola, il referto compare
+    assert _imposta(at, "Albumina (g/dL)", 3.0)
+    _sblocca(at)
+    assert [c.value for c in at.code]
+
+
+def test_albumina_resta_facoltativa_per_la_cefazolina():
+    """Il legame della cefazolina non cambia: albumina facoltativa e valore assunto dichiarato."""
+    from streamlit.testing.v1 import AppTest
+    at = AppTest.from_function(_harness, args=('cefazolin', [('20/11/2026', 40.0)], str(RADICE)),
+                               default_timeout=60)
+    at.run()
+    at.sidebar.text_input[0].input("TEST01")
+    at.run()
+    [x for x in at.sidebar.selectbox if x.label == "Sesso biologico"][0].set_value("Maschio")
+    at.run()
+    for k, v in BAMBINO.items():
+        assert _imposta(at, k, v), k
+    assert _imposta(at, "Dose giornaliera (mg/die)", 6000.0)
+    _imposta(at, "MIC (mg/L)", 1.0)
+    _sblocca(at)
+    assert not at.exception, [e.value for e in at.exception]
+    assert [w for w in at.number_input if w.label == "Albumina (g/dL, facoltativa)"]
+    testo = [c.value for c in at.code]
+    assert testo and "assunta l'albumina di riferimento del modello" in testo[0]

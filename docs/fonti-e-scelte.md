@@ -27,6 +27,7 @@ Le librerie di modelli (per esempio nlmixr2lib) valgono come controllo incrociat
 | Ciprofloxacina, Hirt: eGFR con la formula di Schwartz del 1976 | è la scala su cui il modello è costruito |
 | Ceftriaxone, Hartman: eGFR con l'equazione di Schwartz 2012 sulla sola creatinina | è la scala su cui il modello è costruito |
 | Ceftriaxone, Hartman: IIV ed errore residuo della Tabella 2 letti come varianze | con 0,135 e 0,427 come SD la matrice a blocco CL–V1 non sarebbe definita positiva, e la PTA pubblicata non si riprodurrebbe |
+| Ceftriaxone: l'albumina è obbligatoria in TDM bayesiana e nel referto di consulenza, nessun valore assunto | fra la mediana PICU di Hartman (2,7 g/dL) e l'albumina di riferimento di Tang (4,5 g/dL) la totale che raggiunge il bersaglio cambia di 1,6 volte, e con essa la dose proposta |
 | Ceftriaxone: la libera viene dall'equazione di legame dell'app (Tang 2026), non da quella interna al modello di Hartman | Tang è validata su 176 coppie totale/libera pediatriche, Hartman stima Bmax e Kd su 43 sole valli e la dichiara imprecisa; il legame non entra nella stima, tutta sulla totale |
 | Nuovi beta-lattamici: rapporto Css/MIC sulla frazione libera | così è definito il target nella fonte |
 | Vancomicina: AUC24 400–600 a qualunque MIC | nessun dato sostiene una dose più bassa con MIC sotto 1 mg/L |
