@@ -202,15 +202,14 @@ def prior_dapto(sesso, gg, peso, crea, crrt, Sc, Qef, dialisi, egfr=None, altezz
             # taglia la clearance un po' più del dovuto. Saltare la correzione qui darebbe una
             # clearance tripla in un bambino in emodialisi.
             eg_att = renal.gfr_maturo_70kg(gg, eg_sett)
-            note.append("Altezza o sesso mancanti: l'eGFR atteso per l'età non è calcolabile su "
-                        "superficie corporea, quindi la correzione usa la scala per 70 kg di peso "
-                        "(Rhodin 2009) e riduce la clearance un po' più del dovuto. "
-                        "Inserire l'altezza per la stima corretta.")
+            note.append("Altezza o sesso mancanti: eGFR atteso per l'età non calcolabile su superficie "
+                        "corporea. Correzione sulla scala per 70 kg di peso (Rhodin 2009), con riduzione "
+                        "della clearance lievemente superiore al dovuto. Per la stima corretta è necessaria "
+                        "l'altezza.")
         elif eg_att is None:
-            note.append("Altezza mancante: non si può indicizzare per superficie corporea l'eGFR "
-                        "fisiologico atteso per l'età (Rhodin 2009 lo standardizza per 70 kg di peso), "
-                        "quindi la correzione per la funzione renale non è stata applicata. "
-                        "Inserire l'altezza per ottenerla.")
+            note.append("Altezza mancante: eGFR fisiologico atteso per l'età non indicizzabile per superficie "
+                        "corporea (Rhodin 2009 lo standardizza per 70 kg di peso). Correzione per la funzione "
+                        "renale non applicata.")
         if eg_att is None:
             pass
         elif in_dialisi:
@@ -332,11 +331,11 @@ def prior_cipro(sesso, gg, peso, crea, crrt, Sc, Qef, altezza=None, egfr=None, m
                         "letteratura su quella formula dà 0,45, che abbasserebbe l'eGFR del 18% "
                         "e la clearance tipica di circa il 6%.")
         elif egfr:
-            note.append("Altezza o creatinina mancanti: usato l'eGFR calcolato dall'app, che viene da una "
-                        "formula diversa da quella di Hirt (Schwartz 1976). Assunzione dichiarata.")
+            note.append("Altezza o creatinina mancanti: assunto l'eGFR riportato nei dati clinici, ottenuto "
+                        "con una formula diversa da quella di Hirt (Schwartz 1976).")
         else:
-            note.append("eGFR non disponibile: usato il valore di riferimento del modello (199), che è "
-                        "l'eGFR mediano della sua popolazione, non un valore normale.")
+            note.append("eGFR non disponibile: assunto il valore di riferimento del modello (199), eGFR "
+                        "mediano della sua popolazione, non un valore normale.")
         if eg < 60:
             note.append("Nella coorte di Hirt solo 4 bambini avevano un eGFR sotto 60 mL/min/1,73 m² e gli "
                         "autori dichiarano di non poter stimare l'effetto dell'insufficienza renale: sotto "
@@ -548,7 +547,7 @@ def _llanos_paez(gg, peso, altezza, crea, sesso, eg_sett):
             f"creatinina attesa {scr_att:.0f} µmol/L vs misurata {crea * renal.MGDL_TO_UMOL:.0f} µmol/L")
     if scr_sostituita:
         info += ("; creatinina misurata sotto 30 µmol/L, sostituita con quella attesa per età e "
-                 "sesso come fanno gli autori del modello")
+                 "sesso come nel modello pubblicato")
     om = {'CL': omega_da_cv((16.0 ** 2 + 20.7 ** 2) ** 0.5), 'V1': omega_da_cv(21.5), 'V2': omega_da_cv(62.4)}
     return par, om, info
 
@@ -1018,16 +1017,15 @@ def prior_ceftriaxone(sesso, gg, peso, altezza, crea, crrt, Sc, Qef, egfr=None, 
            'V1': h['V1'] * fw ** h['V1_exp'], 'Q': h['Q'], 'V2': h['V2']}
 
     if eg_ckid:
-        note.append("eGFR ricalcolato con l'equazione di Schwartz 2012 sulla sola creatinina "
-                    f"(42,3 × (altezza in metri/creatinina)^0,79 = {eg:.0f} mL/min/1,73 m²), quella usata da "
-                    "Hartman: il modello è costruito su quella scala, non su quella della formula bedside "
-                    "del 2009 che l'app usa altrove.")
+        note.append("eGFR ricalcolato con l'equazione di Schwartz 2012 sulla sola creatinina (42,3 × (altezza "
+                    f"in metri/creatinina)^0,79 = {eg:.0f} mL/min/1,73 m²), scala su cui Hartman ha costruito "
+                    "il modello, diversa dalla formula bedside del 2009.")
     elif egfr:
-        note.append("Altezza o creatinina mancanti: usato l'eGFR calcolato dall'app, che viene da una formula "
-                    "diversa da quella di Hartman (Schwartz 2012 sulla sola creatinina). Assunzione dichiarata.")
+        note.append("Altezza o creatinina mancanti: assunto l'eGFR riportato nei dati clinici, ottenuto con "
+                    "una formula diversa da quella di Hartman (Schwartz 2012 sulla sola creatinina).")
     else:
-        note.append("eGFR non disponibile: usato il valore di riferimento del modello (85,22 mL/min/1,73 m²), "
-                    "che è la mediana della sua popolazione di bambini critici, non un valore normale.")
+        note.append("eGFR non disponibile: assunto il valore di riferimento del modello (85,22 mL/min/1,73 "
+                    "m²), mediana della sua popolazione di bambini critici, non un valore normale.")
 
     note.append("Q e V2 non sono scalati sul peso, come nel modello pubblicato: la Tabella 2 non dà "
                 "un'equazione per i due parametri e la somma V1 + V2 a 14 kg riproduce il volume di "
@@ -1035,12 +1033,11 @@ def prior_ceftriaxone(sesso, gg, peso, altezza, crea, crrt, Sc, Qef, egfr=None, 
                 "periferico resta quindi quello del paziente tipo.")
     note.append("Variabilità individuale stimata su CL e V1; la correlazione fra le due che l'articolo "
                 "pubblica (0,74, dalla matrice a blocco) non è modellata.")
-    note.append("Il modello è stimato sulla concentrazione totale, che è quella che il laboratorio dosa. "
-                "La libera è ricavata dalla totale con l'equazione di legame saturabile dell'app "
-                "(Tang 2026), non con quella interna al modello di Hartman (Bmax 223 × albumina/27, "
-                "Kd 30,3): quest'ultima è stimata su 43 sole valli e gli autori la dichiarano imprecisa. "
-                "Di conseguenza la copertura calcolata qui è più bassa di quella stampata nell'articolo "
-                "(a MIC 2 mg/L, 41% contro 61% con 100 mg/kg/die).")
+    note.append("Modello stimato sulla concentrazione totale. Concentrazione libera ricavata con l'equazione "
+                "di legame saturabile di Tang 2026, non con quella interna al modello di Hartman (Bmax 223 × "
+                "albumina/27, Kd 30,3), stimata su 43 sole valli e dichiarata imprecisa dagli autori. La "
+                "copertura calcolata è quindi più bassa di quella pubblicata (a MIC 2 mg/L, 41% contro 61% "
+                "con 100 mg/kg/die).")
 
     if eta > h['eta_max']:
         fuori = True
@@ -1052,8 +1049,8 @@ def prior_ceftriaxone(sesso, gg, peso, altezza, crea, crrt, Sc, Qef, egfr=None, 
         fuori = True
         note.append(f"Peso oltre il campo osservato (fino a {h['peso_max']:.0f} kg).")
     if eg > 120:
-        note.append("Sopra 120 mL/min/1,73 m² la coorte aveva 6 bambini soli, tutti sotto i 23 kg: gli "
-                    "autori scrivono di non trarre conclusioni di dose da quell'estrapolazione.")
+        note.append("Sopra 120 mL/min/1,73 m² la coorte aveva solo 6 bambini, tutti sotto i 23 kg: secondo "
+                    "gli autori l'estrapolazione non consente conclusioni di dose.")
     if crrt:
         CLEC = Sc * Qef
         par['CL'] += CLEC
@@ -1272,7 +1269,7 @@ CIPROFLOXACINA
 - 0–18 anni (predefinito): Hirt 2021, Tabella 2 (costruzione più validazione): allometria
   riferita a 20 kg, covariate peso, eGFR ed età, omega CL 0,347, errore proporzionale 0,423 su
   scala lineare. L'eGFR è calcolato con la formula di Schwartz del 1976, come fanno gli autori,
-  e non con quella del 2009 usata nel resto dell'app: con la seconda la clearance tipica
+  e non con quella del 2009 applicata altrove: con la seconda la clearance tipica
   sarebbe più bassa del 9%. Il 199 della Tabella 2 è l'eGFR mediano della coorte (24–1041), non
   un valore normale. Sotto 60 mL/min/1,73 m² (4 bambini nella coorte) è un'estrapolazione.
 - 3 mesi–17 anni (alternativo): Rajagopalan 2003, Tabella II, che pubblica varianze: SD su scala
@@ -1308,17 +1305,17 @@ CEFTRIAXONE
   volume di distribuzione totale che la discussione riporta.
 - L'eGFR è calcolato con l'equazione di Schwartz 2012 sulla sola creatinina, 42,3 ×
   (altezza in metri/creatinina)^0,79, quella citata dagli autori, e non con la formula bedside
-  del 2009 usata altrove nell'app: il modello è costruito su quella scala.
+  del 2009 applicata altrove: il modello è costruito su quella scala.
 - IIV ed errore residuo della Tabella 2 sono varianze, non SD: la tabella pubblica una matrice a
   blocco CL–V1 con elemento 0,178, e con 0,135 e 0,427 letti come SD quella matrice non sarebbe
   definita positiva. Quindi omega 0,367 su CL e 0,653 su V1, errore proporzionale 0,244 su scala
   lineare. La lettura è confermata dalla PTA pubblicata, che si riproduce solo così.
   Semplificazione: la correlazione 0,74 fra CL e V1 non è modellata.
 - La frazione libera non viene dal legame interno al modello di Hartman (Bmax 223 ×
-  albumina/27, Kd 30,3 mg/L) ma dall'unica equazione di legame dell'app, quella di Tang 2026,
+  albumina/27, Kd 30,3 mg/L) ma dall'equazione di legame di Tang 2026,
   validata su 176 coppie totale/libera pediatriche con errore medio +7,9%; quella di Hartman è
   stimata su 43 sole valli e gli autori la dichiarano imprecisa. Il legame non entra nella
-  stima, tutta sulla totale: cambia solo la libera stampata. Con l'equazione dell'app la
+  stima, tutta sulla totale: cambia solo la libera stampata. Con l'equazione di Tang la
   copertura risulta più bassa di quella dell'articolo: a MIC 0,5 mg/L 92,7% contro 96,8% e a
   MIC 2,0 mg/L 41,1% contro 60,8% con 100 mg/kg/die.
 - Sopra 120 mL/min/1,73 m² di eGFR e sopra 25 kg la coorte ha pochi pazienti e gli autori
@@ -1349,9 +1346,9 @@ VALORI ASSUNTI, PERCHÉ LA FONTE NON LI DÀ
 
 LIVELLI FUORI DA QUANTO LA DOSE PUÒ DARE (REFERTO DI CONSULENZA)
 - Per ogni farmaco del referto la clearance e il volume tipici vengono dalla scheda tecnica
-  (models.PK_ATTESA, documento docs/fonti/pk-attesa-referto.md). Con quelli l'app calcola a un
-  compartimento la concentrazione che quella dose dà, e la fa variare: la clearance di 4 volte, il
-  volume di 3. Una concentrazione fuori da quell'intervallo fa scattare l'avviso.
+  (models.PK_ATTESA, documento docs/fonti/pk-attesa-referto.md). La concentrazione attesa dalla dose
+  è calcolata a un compartimento, con la clearance variata di 4 volte e il volume di 3. Una
+  concentrazione fuori da quell'intervallo genera l'avviso.
 - Il fattore 4 è una scelta del servizio, la stessa soglia a 3 deviazioni standard della TDM
   bayesiana. Sono valori tipici di popolazione, senza variabilità individuale: riconoscono un errore
   di un ordine di grandezza, non stimano la dose.
@@ -1363,27 +1360,25 @@ LIVELLI FUORI DA QUANTO LA DOSE PUÒ DARE (REFERTO DI CONSULENZA)
   risulta impossibile. Sotto i 18 anni vale la clearance pediatrica pubblicata, o l'allometria.
 
 LIVELLI INCOERENTI FRA LORO (REFERTO DI CONSULENZA)
-- Dove il referto usa una coppia picco-valle, controlla che i due numeri possano venire dallo stesso
-  intervallo di somministrazione: valle non più bassa del picco prelevato prima, prelievi invertiti o
+- Coppia picco-valle: verifica di compatibilità dei due valori con lo stesso intervallo di
+  somministrazione: valle non più bassa del picco prelevato prima, prelievi invertiti o
   allo stesso istante, picco preso durante l'infusione, due livelli che differiscono di meno
   dell'errore analitico assunto del 10% (scelta del servizio, non una misura dei metodi in uso).
-- Sono conseguenze dell'aritmetica del modello a un compartimento con cui si ricavano AUC ed emivita,
-  non giudizi sul farmaco. Il referto di consulenza non ha un modello di popolazione, quindi non può
-  dire se una singola concentrazione sia improbabile: quello lo fa solo la TDM bayesiana.
-- Anche questo avviso chiede la spunta: i passi precedenti restano compilabili, valutazione e referto
-  si vedono dopo. Chi procede trova l'avviso scritto nel referto.
+- Il criterio deriva dal modello a un compartimento con cui si ricavano AUC ed emivita. Il referto di
+  consulenza non ha un modello di popolazione: la probabilità di una singola concentrazione è
+  valutata solo nella TDM bayesiana.
+- Valutazione e referto sono disponibili dopo la conferma di lettura; l'avviso è riportato nel referto.
 
 DUE AVVISI, NESSUN BLOCCO DELLA PROPOSTA
-Nessuno dei due avvisi cambia la dose calcolata (scelta di Marcello del 30/12/2026). Ciascuno chiede
-una spunta: finché non è spuntato, proposta e referto non si vedono, così l'avviso non può essere
-ignorato. La spunta si azzera quando cambiano i dati che hanno fatto scattare l'avviso.
+Nessuno dei due avvisi modifica la dose calcolata (scelta del servizio). Proposta e referto sono
+disponibili dopo la conferma di lettura, che si azzera al variare dei dati all'origine dell'avviso.
 
 LIVELLI FUORI DALLA POPOLAZIONE
 - L'avviso scatta quando un parametro individuale dista più di 3 deviazioni standard (omega) dal
   valore di popolazione, o quando la stima manca un livello di oltre 3 volte l'errore residuo. Nomina
   il valore e invita a controllare orari, dosi, sede del prelievo e valore del laboratorio.
-- La soglia è una scelta del servizio: su 3285 pazienti simulati dai modelli dell'app, con livelli
-  corretti, scatta in 1 caso.
+- La soglia è una scelta del servizio: su 3285 pazienti simulati dagli stessi modelli, con livelli
+  corretti, l'avviso compare in 1 caso.
 - Limite: una valle isolata troppo bassa può essere compatibile con una clearance alta e non far
   scattare l'avviso.
 

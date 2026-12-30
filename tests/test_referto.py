@@ -735,11 +735,11 @@ def test_la_pagina_di_scelta_spiega_come_caricare_lo_storico(modulo, bottone):
     """Prima della scelta la pagina dice come arrivare allo storico; dopo, la riga lascia il posto alla barra."""
     from streamlit.testing.v1 import AppTest
     at = AppTest.from_function(_harness_scelta, args=(str(RADICE), modulo), default_timeout=60).run()
-    assert any("per caricare uno storico" in x.value for x in at.caption)
+    assert any("Storico JSON caricabile" in x.value for x in at.caption)
     [b for b in at.button if b.label == bottone][0].click()
     at.run()
     assert not at.exception
-    assert not any("per caricare uno storico" in x.value for x in at.caption)
+    assert not any("Storico JSON caricabile" in x.value for x in at.caption)
     assert at.text_input(key=f'{modulo[0]}_codice')
     assert not at.sidebar.children
 # ------------------------------------------- cefazolina, ceftriaxone e oxacillina
@@ -1116,7 +1116,7 @@ def test_livello_impossibile_per_la_dose_avvisa():
     """Meropenem in continua, Css 0,4 mg/L con 6 g/die: molto meno di quanto la dose può dare."""
     at = _percorso_css('meropenem', [('23/11/2026', 0.4)], ADULTO, 6000.0)
     avvisi = [w.value for w in at.warning]
-    assert any("sta fuori da quanto questa dose può dare" in a for a in avvisi), avvisi
+    assert any("fuori dall'intervallo compatibile con la dose" in a for a in avvisi), avvisi
     assert not at.code
     assert _sblocca(at)
     testo = [c.value for c in at.code][0]
@@ -1126,7 +1126,7 @@ def test_livello_impossibile_per_la_dose_avvisa():
 
 def test_livello_a_target_non_avvisa():
     at = _percorso_css('meropenem', [('23/11/2026', 16.0)], ADULTO, 6000.0)
-    assert not any("quanto questa dose può dare" in w.value for w in at.warning)
+    assert not any("intervallo compatibile con la dose" in w.value for w in at.warning)
     assert "- Clearance attesa per questo paziente:" in [c.value for c in at.code][0]
 
 
@@ -1294,7 +1294,7 @@ def test_albumina_obbligatoria_per_il_ceftriaxone_nel_referto():
     _imposta(at, "MIC (mg/L)", 0.5)
     _sblocca(at)
     assert not at.exception, [e.value for e in at.exception]
-    assert any("Inserisci l'albumina" in w.value for w in at.warning)
+    assert any("Albumina obbligatoria" in w.value for w in at.warning)
     assert not [c.value for c in at.code]
     # il campo è dichiarato obbligatorio nell'etichetta
     assert [w for w in at.number_input if w.label == "Albumina (g/dL)"]
@@ -1339,7 +1339,7 @@ def test_clearance_renale_aumentata_fra_le_cause_del_livello_basso():
     # eGFR 220 contro i 94 mL/min/1,73 m² attesi per l'età: ARC conclamata
     arc, _ = rp._plausibilita({'conc': 2.0}, eg={'valore': 220.0}, **paz)
     assert arc and "clearance renale aumentata" in arc[0]
-    assert "quota renale di 85%" in arc[0]
+    assert "Quota renale 85%" in arc[0]
     # con un filtrato normale la frase non compare
     normale, _ = rp._plausibilita({'conc': 2.0}, eg={'valore': 100.0}, **paz)
     assert normale and "clearance renale aumentata" not in normale[0]
@@ -1357,14 +1357,14 @@ def test_maturazione_renale_non_applicata_dichiarata_nel_lattante():
     paz = dict(fid='cefepime', dose_die=300.0, tau=12.0, tinf=0.5, peso=5.0, altezza=60.0,
                sesso='Maschio', rrt=False, continua=False, unita_dose='mg')
     senza_rene, _ = rp._plausibilita({'conc': 900.0}, eta=0.3, eg=None, **paz)
-    assert any("non tiene conto della maturazione renale" in a for a in senza_rene)
+    assert any("non corretta per la maturazione renale" in a for a in senza_rene)
     # con il filtrato la correzione c'è e la dichiarazione non serve
     con_rene, _ = rp._plausibilita({'conc': 900.0}, eta=0.3, eg={'valore': 40.0}, **paz)
-    assert not any("non tiene conto della maturazione renale" in a for a in con_rene)
+    assert not any("non corretta per la maturazione renale" in a for a in con_rene)
     # oltre l'anno di vita la dichiarazione non compare
     bambino, _ = rp._plausibilita({'conc': 900.0}, eta=8.0, eg=None,
                                   **{**paz, 'peso': 26.0, 'altezza': 128.0})
-    assert not any("non tiene conto della maturazione renale" in a for a in bambino)
+    assert not any("non corretta per la maturazione renale" in a for a in bambino)
 
 
 def test_ogni_farmaco_ha_una_bibliografia():

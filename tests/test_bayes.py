@@ -236,7 +236,7 @@ def test_picco_incompatibile_avvisa_e_chiede_la_spunta():
     assert spuntato
     referto = [c.value for c in at.code if 'Proposta' in c.value][-1]
     assert "Livelli incompatibili con il modello" in referto and "volume centrale" in referto
-    assert "Senza il livello di 5,8 mg/L" in referto          # indica il campione da controllare
+    assert "Escludendo il livello di 5,8 mg/L" in referto          # indica il campione da controllare
     assert at.session_state['b_risultati']['par']['V1'] > 5 * at.session_state['b_risultati']['prior']['par']['V1']
 
 

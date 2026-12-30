@@ -229,7 +229,7 @@ def test_albumina_obbligatoria_nel_pannello_ceftriaxone():
     at.run()
     assert not at.exception, [e.value for e in at.exception]
     _sblocca(at)
-    assert any("Inserisci l'albumina" in w.value for w in at.warning)
+    assert any("Albumina obbligatoria" in w.value for w in at.warning)
     assert not [c.value for c in at.code if 'Proposta' in c.value]
     # e nessun testo deve dichiarare un'albumina assunta
     testi = " ".join([w.value for w in at.warning] + [c.value for c in at.caption])
