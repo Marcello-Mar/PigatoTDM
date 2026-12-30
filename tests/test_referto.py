@@ -229,9 +229,9 @@ def test_referto_tutti_i_farmaci(fid, paziente):
                [('20/11/2026', 12.0), ('23/11/2026', 10.0)] if tipo in ('range', 'info') else [])
     at = AppTest.from_function(_harness, args=(fid, livelli, str(RADICE)), default_timeout=60)
     at.run()
-    at.sidebar.text_input[0].input("TEST01")
+    at.text_input(key='r_codice').input("TEST01")
     at.run()
-    [x for x in at.sidebar.selectbox if x.label == "Sesso biologico"][0].set_value("Maschio")
+    at.selectbox(key='r_sesso').set_value("Maschio")
     at.run()
     for k, v in paziente.items():
         assert _imposta(at, k, v), k
@@ -278,9 +278,9 @@ def test_cambio_azione_aggiorna_la_dose():
     from streamlit.testing.v1 import AppTest
     at = AppTest.from_function(_harness, args=('linezolid', [('23/11/2026', 1.5)], str(RADICE)), default_timeout=60)
     at.run()
-    at.sidebar.text_input[0].input("TEST02")
+    at.text_input(key='r_codice').input("TEST02")
     at.run()
-    [x for x in at.sidebar.selectbox if x.label == "Sesso biologico"][0].set_value("Maschio")
+    at.selectbox(key='r_sesso').set_value("Maschio")
     at.run()
     for k, v in {"Età (anni)": 40.0, "Peso (kg)": 70.0, "Altezza (cm)": 175.0, "Creatinina (mg/dL)": 0.9,
                  "Dose per somministrazione (mg)": 600.0, "Intervallo (h)": 12.0}.items():
@@ -315,9 +315,9 @@ def test_json_andata_e_ritorno():
     from streamlit.testing.v1 import AppTest
     at = AppTest.from_function(_harness, args=('linezolid', [('23/11/2026', 9.5)], str(RADICE)), default_timeout=60)
     at.run()
-    at.sidebar.text_input[0].input("PZ-JSON")
+    at.text_input(key='r_codice').input("PZ-JSON")
     at.run()
-    [x for x in at.sidebar.selectbox if x.label == "Sesso biologico"][0].set_value("Maschio")
+    at.selectbox(key='r_sesso').set_value("Maschio")
     at.run()
     for k, v in {"Età (anni)": 6.0, "Peso (kg)": 21.0, "Altezza (cm)": 116.0, "Creatinina (mg/dL)": 0.35,
                  "Dose per somministrazione (mg)": 210.0}.items():
@@ -368,14 +368,14 @@ def test_cambio_farmaco_chiede_conferma():
     from streamlit.testing.v1 import AppTest
     at = AppTest.from_function(_harness_una_volta, args=(str(RADICE),), default_timeout=60)
     at.run()
-    [b for b in at.sidebar.button if b.label == "Cambia farmaco"][0].click()
+    [b for b in at.button if b.label == "Cambia farmaco"][0].click()
     at.run()
     assert not at.exception
     assert at.session_state['r_farmaco'] == 'linezolid'        # niente è cancellato prima della conferma
     [b for b in at.button if b.label == "Annulla"][0].click()
     at.run()
     assert at.session_state['r_farmaco'] == 'linezolid'
-    [b for b in at.sidebar.button if b.label == "Cambia farmaco"][0].click()
+    [b for b in at.button if b.label == "Cambia farmaco"][0].click()
     at.run()
     [b for b in at.button if b.label == "Conferma"][0].click()
     at.run()
@@ -450,8 +450,8 @@ def test_voriconazolo_cmin_bassa(tau, azione, regime):
     from streamlit.testing.v1 import AppTest
     at = AppTest.from_function(_harness, args=('voriconazole', [('23/11/2026', 0.6)], str(RADICE)), default_timeout=60)
     at.run()
-    at.sidebar.text_input[0].input("TV")
-    [x for x in at.sidebar.selectbox if x.label == "Sesso biologico"][0].set_value("Maschio")
+    at.text_input(key='r_codice').input("TV")
+    at.selectbox(key='r_sesso').set_value("Maschio")
     at.run()
     for k, v in {"Età (anni)": 12.0, "Peso (kg)": 40.0, "Altezza (cm)": 150.0, "Creatinina (mg/dL)": 0.5,
                  "Dose per somministrazione (mg)": 200.0, "Intervallo (h)": float(tau)}.items():
@@ -470,8 +470,8 @@ def test_azolo_fuori_scheda_tecnica_cita_il_tdm():
     at = AppTest.from_function(_harness, args=('voriconazole', [('23/11/2026', 0.6)], str(RADICE)),
                                default_timeout=60)
     at.run()
-    at.sidebar.text_input[0].input("TV")
-    [x for x in at.sidebar.selectbox if x.label == "Sesso biologico"][0].set_value("Maschio")
+    at.text_input(key='r_codice').input("TV")
+    at.selectbox(key='r_sesso').set_value("Maschio")
     at.run()
     for k, v in {"Età (anni)": 12.0, "Peso (kg)": 40.0, "Altezza (cm)": 150.0, "Creatinina (mg/dL)": 0.5,
                  "Dose per somministrazione (mg)": 200.0, "Intervallo (h)": 8.0}.items():
@@ -487,8 +487,8 @@ def test_referto_massa_muscolare_ridotta():
     from streamlit.testing.v1 import AppTest
     at = AppTest.from_function(_harness, args=('meropenem', [('23/11/2026', 30.0)], str(RADICE)), default_timeout=60)
     at.run()
-    at.sidebar.text_input[0].input("SMA1")
-    [x for x in at.sidebar.selectbox if x.label == "Sesso biologico"][0].set_value("Maschio")
+    at.text_input(key='r_codice').input("SMA1")
+    at.selectbox(key='r_sesso').set_value("Maschio")
     at.run()
     for k, v in {"Età (anni)": 12.0, "Peso (kg)": 25.0, "Altezza (cm)": 140.0, "Creatinina (mg/dL)": 0.2,
                  "Cistatina C (mg/L, facoltativa)": 0.9, "Dose giornaliera (mg/die)": 3000.0, "MIC (mg/L)": 2.0}.items():
@@ -652,9 +652,9 @@ def test_primo_controllo_nel_referto():
     from streamlit.testing.v1 import AppTest
     at = AppTest.from_function(_harness, args=('meropenem', [('23/11/2026', 2.0)], str(RADICE)), default_timeout=60)
     at.run()
-    at.sidebar.text_input[0].input("TEST01")
+    at.text_input(key='r_codice').input("TEST01")
     at.run()
-    [x for x in at.sidebar.selectbox if x.label == "Sesso biologico"][0].set_value("Maschio")
+    at.selectbox(key='r_sesso').set_value("Maschio")
     at.run()
     for k, v in {"Età (anni)": 8.0, "Peso (kg)": 26.0, "Altezza (cm)": 128.0, "Creatinina (mg/dL)": 0.4,
                  "Dose giornaliera (mg/die)": 3000.0, "MIC (mg/L)": 2.0}.items():
@@ -703,9 +703,9 @@ def test_avvertenze_nel_referto():
     from streamlit.testing.v1 import AppTest
     at = AppTest.from_function(_harness, args=('teicoplanin', [('23/11/2026', 18.0)], str(RADICE)), default_timeout=60)
     at.run()
-    at.sidebar.text_input[0].input("TEST01")
+    at.text_input(key='r_codice').input("TEST01")
     at.run()
-    [x for x in at.sidebar.selectbox if x.label == "Sesso biologico"][0].set_value("Maschio")
+    at.selectbox(key='r_sesso').set_value("Maschio")
     at.run()
     for k, v in {"Età (anni)": 8.0, "Peso (kg)": 26.0, "Altezza (cm)": 128.0, "Creatinina (mg/dL)": 1.4,
                  "Albumina (g/dL, facoltativa)": 2.1, "Dose per somministrazione (mg)": 260.0}.items():
@@ -730,17 +730,18 @@ def _harness_scelta(radice, modulo):
 
 
 @pytest.mark.parametrize('modulo, bottone', [('bayes_page', "Seleziona daptomicina"),
-                                             ('referto_page', "Inizia la consulenza")])
-def test_barra_laterale_spiega_la_scelta(modulo, bottone):
-    """Prima della scelta la barra dice come arrivare allo storico; dopo, la riga lascia il posto ai comandi."""
+                                             ('referto_page', "Vancomicina")])
+def test_la_pagina_di_scelta_spiega_come_caricare_lo_storico(modulo, bottone):
+    """Prima della scelta la pagina dice come arrivare allo storico; dopo, la riga lascia il posto alla barra."""
     from streamlit.testing.v1 import AppTest
     at = AppTest.from_function(_harness_scelta, args=(str(RADICE), modulo), default_timeout=60).run()
-    assert any("per caricare uno storico" in x.value for x in at.sidebar.info)
+    assert any("per caricare uno storico" in x.value for x in at.caption)
     [b for b in at.button if b.label == bottone][0].click()
     at.run()
     assert not at.exception
-    assert not any("per caricare uno storico" in x.value for x in at.sidebar.info)
-    assert at.sidebar.text_input
+    assert not any("per caricare uno storico" in x.value for x in at.caption)
+    assert at.text_input(key=f'{modulo[0]}_codice')
+    assert not at.sidebar.children
 # ------------------------------------------- cefazolina, ceftriaxone e oxacillina
 def val_alb(fid, conc, mic, albumina=None, **kw):
     return rp._valuta(R[fid]['tipo'], R[fid], {'conc': conc, 'tipo_livello': 'Cmin'}, mic,
@@ -889,9 +890,9 @@ def _percorso_amino(fid, paziente, dose_som, picco, valle, tau=24.0):
     from streamlit.testing.v1 import AppTest
     at = AppTest.from_function(_harness, args=(fid, [], str(RADICE)), default_timeout=60)
     at.run()
-    at.sidebar.text_input[0].input("TEST01")
+    at.text_input(key='r_codice').input("TEST01")
     at.run()
-    [x for x in at.sidebar.selectbox if x.label == "Sesso biologico"][0].set_value("Maschio")
+    at.selectbox(key='r_sesso').set_value("Maschio")
     at.run()
     for k, v in paziente.items():
         assert _imposta(at, k, v), k
@@ -970,9 +971,9 @@ def _percorso_ceftriaxone(paziente, dose_die, cmin, mic=0.5, albumina=4.5):
     at = AppTest.from_function(_harness, args=('ceftriaxone', [('20/11/2026', cmin), ('23/11/2026', cmin)],
                                                str(RADICE)), default_timeout=60)
     at.run()
-    at.sidebar.text_input[0].input("TEST01")
+    at.text_input(key='r_codice').input("TEST01")
     at.run()
-    [x for x in at.sidebar.selectbox if x.label == "Sesso biologico"][0].set_value("Maschio")
+    at.selectbox(key='r_sesso').set_value("Maschio")
     at.run()
     for k, v in paziente.items():
         assert _imposta(at, k, v), k
@@ -1008,9 +1009,9 @@ def _apri(fid):
     from streamlit.testing.v1 import AppTest
     at = AppTest.from_function(_harness, args=(fid, [], str(RADICE)), default_timeout=60)
     at.run()
-    at.sidebar.text_input[0].input("TEST01")
+    at.text_input(key='r_codice').input("TEST01")
     at.run()
-    [x for x in at.sidebar.selectbox if x.label == "Sesso biologico"][0].set_value("Maschio")
+    at.selectbox(key='r_sesso').set_value("Maschio")
     at.run()
     return at
 
@@ -1020,9 +1021,9 @@ def test_livelli_incoerenti_avvisano_e_chiedono_la_spunta():
     from streamlit.testing.v1 import AppTest
     at = AppTest.from_function(_harness, args=('gentamicin', [], str(RADICE)), default_timeout=60)
     at.run()
-    at.sidebar.text_input[0].input("TEST01")
+    at.text_input(key='r_codice').input("TEST01")
     at.run()
-    [x for x in at.sidebar.selectbox if x.label == "Sesso biologico"][0].set_value("Maschio")
+    at.selectbox(key='r_sesso').set_value("Maschio")
     at.run()
     for k, v in BAMBINO.items():
         assert _imposta(at, k, v), k
@@ -1092,9 +1093,9 @@ def _percorso_css(fid, livelli, paziente, dose_die, continua=True):
     from streamlit.testing.v1 import AppTest
     at = AppTest.from_function(_harness, args=(fid, livelli, str(RADICE)), default_timeout=60)
     at.run()
-    at.sidebar.text_input[0].input("TEST01")
+    at.text_input(key='r_codice').input("TEST01")
     at.run()
-    [x for x in at.sidebar.selectbox if x.label == "Sesso biologico"][0].set_value("Maschio")
+    at.selectbox(key='r_sesso').set_value("Maschio")
     at.run()
     for k, v in paziente.items():
         assert _imposta(at, k, v), k
@@ -1283,9 +1284,9 @@ def test_albumina_obbligatoria_per_il_ceftriaxone_nel_referto():
     at = AppTest.from_function(_harness, args=('ceftriaxone', [('20/11/2026', 5.0)], str(RADICE)),
                                default_timeout=60)
     at.run()
-    at.sidebar.text_input[0].input("TEST01")
+    at.text_input(key='r_codice').input("TEST01")
     at.run()
-    [x for x in at.sidebar.selectbox if x.label == "Sesso biologico"][0].set_value("Maschio")
+    at.selectbox(key='r_sesso').set_value("Maschio")
     at.run()
     for k, v in BAMBINO.items():
         assert _imposta(at, k, v), k
@@ -1309,9 +1310,9 @@ def test_albumina_resta_facoltativa_per_la_cefazolina():
     at = AppTest.from_function(_harness, args=('cefazolin', [('20/11/2026', 40.0)], str(RADICE)),
                                default_timeout=60)
     at.run()
-    at.sidebar.text_input[0].input("TEST01")
+    at.text_input(key='r_codice').input("TEST01")
     at.run()
-    [x for x in at.sidebar.selectbox if x.label == "Sesso biologico"][0].set_value("Maschio")
+    at.selectbox(key='r_sesso').set_value("Maschio")
     at.run()
     for k, v in BAMBINO.items():
         assert _imposta(at, k, v), k

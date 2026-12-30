@@ -4,6 +4,7 @@ Un file = un paziente × una molecola × un modulo ('bayes' o 'referto').
 Nessun dato viene scritto sul server.
 """
 
+import html
 import json
 from datetime import datetime, timedelta
 
@@ -105,12 +106,22 @@ def csv_long(storico):
     return pd.DataFrame(righe, columns=cols)
 
 
-def sidebar_storico(modulo, farmaco, key_prefix, widget_reset_cb=None):
-    """Blocco comune nella sidebar: caricamento, codice, sesso, download."""
-    sto = get(modulo)
-    st.sidebar.markdown("### Storico paziente (locale)")
-    st.sidebar.caption(f"File compatibili: {modulo} · {farmaco}")
-    up = st.sidebar.file_uploader("Carica storico (JSON)", type=["json"], key=f"{key_prefix}_upload")
+def barra(modulo, farmaco, key_prefix, cosa, widget_reset_cb=None):
+    """
+    Barra di lavoro in testa alla pagina: farmaco, codice, sesso, storico.
+    Restituisce (storico, codice, sesso, sintesi, cambia, nuovo): `sintesi` è il posto per età, peso
+    ed eGFR, noti solo più avanti; `cambia` e `nuovo` dicono se il pulsante è stato premuto.
+    """
+    with st.container(border=True, horizontal=True, vertical_alignment="bottom", key=f"{key_prefix}_barra"):
+        p_farmaco = st.container(width="content")
+        p_codice = st.container(width=170)
+        p_sesso = st.container(width=170)
+        p_sintesi = st.container(width="stretch")
+        p_storico = st.container(width="content", horizontal=True, vertical_alignment="bottom", gap="small")
+    # il file si legge prima di creare codice e sesso: caricandolo se ne impostano i valori
+    with p_storico.popover("Carica JSON"):
+        up = st.file_uploader("Storico (JSON)", type=["json"], key=f"{key_prefix}_upload",
+                              help=f"File compatibili: {modulo} · {farmaco}")
     if up is not None:
         fid = f"{modulo}_{up.name}_{up.size}"
         if st.session_state.get(f'{key_prefix}_ultimo_file') != fid:
@@ -125,23 +136,27 @@ def sidebar_storico(modulo, farmaco, key_prefix, widget_reset_cb=None):
                 st.session_state[f'{key_prefix}_msg'] = ('err', msg)
     m = st.session_state.get(f'{key_prefix}_msg')
     if m:
-        (st.sidebar.success if m[0] == 'ok' else st.sidebar.error)(m[1])
-    sto = get(modulo)
-    codice = st.sidebar.text_input("Codice paziente (non identificativo)", key=f"{key_prefix}_codice")
+        (st.success if m[0] == 'ok' else st.error)(m[1])
+    with p_farmaco:
+        st.markdown(f'<div class="pg-farmaco">{html.escape(farmaco)}</div>', unsafe_allow_html=True)
+        cambia = st.button(f"Cambia {cosa}", key=f"{key_prefix}_cambia")
+    codice = p_codice.text_input("Codice paziente", key=f"{key_prefix}_codice",
+                                 help="Non identificativo: niente nome, cognome o data di nascita.")
     # nessun valore di default: il sesso entra nell'eGFR e nei modelli, non va presunto
-    sesso = st.sidebar.selectbox("Sesso biologico", ["Maschio", "Femmina"], index=None,
-                                 placeholder="Scegli…", key=f"{key_prefix}_sesso")
+    sesso = p_sesso.selectbox("Sesso biologico", ["Maschio", "Femmina"], index=None,
+                              placeholder="Scegli…", key=f"{key_prefix}_sesso")
+    sto = get(modulo)
     sto['codice_paziente'] = codice
     sto['sesso'] = sesso
     sto['farmaco'] = farmaco
     sto['modulo'] = modulo
     n_rec = len(sto.get('monitoraggi', []))
-    if n_rec:
-        st.sidebar.info(f"{n_rec} valutazioni registrate in questa sessione.")
-        st.sidebar.download_button("Scarica storico aggiornato (JSON)", data=json_bytes(sto),
-                                   file_name=nome_file(sto), mime="application/json", type="primary",
-                                   width="stretch", key=f"{key_prefix}_dl_json")
-        st.sidebar.download_button("Scarica dataset long (CSV)", data=csv_long(sto).to_csv(index=False).encode('utf-8'),
-                                   file_name=nome_file(sto, 'csv'), mime="text/csv",
-                                   width="stretch", key=f"{key_prefix}_dl_csv")
-    return sto, codice, sesso
+    p_storico.download_button(f"Scarica JSON ({n_rec})", data=json_bytes(sto), file_name=nome_file(sto),
+                              mime="application/json", type="primary" if n_rec else "secondary",
+                              disabled=not n_rec, key=f"{key_prefix}_dl_json",
+                              help="Storico con le valutazioni registrate in questa sessione.")
+    p_storico.download_button("CSV", data=csv_long(sto).to_csv(index=False).encode('utf-8') if n_rec else b"",
+                              file_name=nome_file(sto, 'csv'), mime="text/csv", disabled=not n_rec,
+                              key=f"{key_prefix}_dl_csv", help="Una riga per evento.")
+    nuovo = p_storico.button("Nuovo paziente", key=f"{key_prefix}_nuovo")
+    return sto, codice, sesso, p_sintesi, cambia, nuovo

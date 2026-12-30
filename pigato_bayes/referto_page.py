@@ -76,22 +76,45 @@ def _agenti():
     return sorted(tdm['agents'], key=lambda a: a['it'].lower())
 
 
+FREQUENTI = ('vancomycin', 'meropenem', 'piperacillin-tazobactam', 'cefepime', 'linezolid', 'voriconazole')
+PER_RIGA = 5   # farmaci per riga nella pagina di scelta
+
+
+def _inizia(a):
+    st.session_state[_k('farmaco')] = a['id']
+    storage.reset(MODULO, a['it'])
+    _pulisci()
+
+
+def _pulsanti(agenti, prefisso):
+    for i in range(0, len(agenti), PER_RIGA):
+        for col, a in zip(st.columns(PER_RIGA), agenti[i:i + PER_RIGA]):
+            if col.button(a['it'], key=f"{P}_{prefisso}_{a['id']}", width="stretch",
+                          help=f"Indicazione: {a.get('ind_it') or a['ind']}"):
+                _inizia(a)
+                st.rerun()
+
+
 def _scelta_farmaco():
     ui.passo("Passo 1")
     st.markdown("### Farmaco della consulenza")
-    st.sidebar.info("Scegli un farmaco e inizia la consulenza per caricare uno storico o creare un nuovo paziente.")
+    st.caption("Scegli un farmaco per caricare uno storico o creare un nuovo paziente.")
     ag = _agenti()
-    gruppi = sorted({a['g_it'] for a in ag})
-    g = st.selectbox("Classe", ["Tutte"] + gruppi, key=f"{P}_sel_classe")
-    lista = [a for a in ag if g == "Tutte" or a['g_it'] == g]
-    nome = st.selectbox("Farmaco", [a['it'] for a in lista], key=f"{P}_sel_nome")
-    a = next(x for x in lista if x['it'] == nome)
-    st.caption(f"Indicazione: {a.get('ind_it') or a['ind']}")
-    if st.button("Inizia la consulenza", type="primary", key=f"{P}_inizia"):
-        st.session_state[_k('farmaco')] = a['id']
-        storage.reset(MODULO, a['it'])
-        _pulisci()
+    per_id = {a['id']: a for a in ag}
+    # la ricerca filtra mentre si scrive e apre la consulenza alla scelta
+    scelto = st.selectbox("Cerca", list(per_id), index=None, format_func=lambda i: per_id[i]['it'],
+                          placeholder="Nome del farmaco", key=f"{P}_sel_nome", width=420)
+    if scelto:
+        _inizia(per_id[scelto])
         st.rerun()
+    st.markdown("**Frequenti**")
+    with st.container(horizontal=True, key=f"{P}_frequenti"):
+        for i in FREQUENTI:
+            if st.button(per_id[i]['it'], key=f"{P}_freq_{i}", type="primary"):
+                _inizia(per_id[i])
+                st.rerun()
+    classe = st.pills("Classe", sorted({a['g_it'] for a in ag}), key=f"{P}_sel_classe")
+    _pulsanti([a for a in ag if not classe or a['g_it'] == classe], "sel")
 
 
 def _fmt_ratio(r):
@@ -112,7 +135,8 @@ def render():
     regola = rules.REGOLE.get(fid, {'tipo': 'info', 'analita': ag['it'].lower()})
     nome = ag['it']
 
-    st.info(f"Consulenza in corso: **{nome}** · {ag['g_it']}")
+    sto, codice, sesso, sintesi, cambia, nuovo = storage.barra(MODULO, nome, P, "farmaco", _widget_da_json)
+
     def _cambia():
         _pulisci()
         st.session_state.pop(_k('farmaco'), None)
@@ -120,9 +144,8 @@ def render():
 
     ui.conferma("cambia", "Cambiare farmaco?", ui.messaggio_perdita(
             storage.get(MODULO), f"Si torna alla scelta del farmaco e si azzera il paziente in corso ({nome})."),
-               _cambia, st.sidebar.button("Cambia farmaco", width="stretch", key=f"{P}_cambia"))
+               _cambia, cambia)
 
-    sto, codice, sesso = storage.sidebar_storico(MODULO, nome, P, _widget_da_json)
     def _nuovo():
         _pulisci()
         storage.reset(MODULO, nome)
@@ -131,10 +154,9 @@ def render():
 
     ui.conferma("nuovo", "Iniziare un nuovo paziente?", ui.messaggio_perdita(
             sto, f"Si azzerano i dati del paziente '{codice or 'senza codice'}'; il farmaco resta {nome}."),
-               _nuovo, st.sidebar.button("Nuovo paziente (stesso farmaco)", width="stretch", key=f"{P}_nuovo"))
+               _nuovo, nuovo)
     if not codice or not sesso:
-        st.warning("Per procedere inserisci codice paziente e sesso biologico nella barra laterale "
-                   "(su telefono si apre con » in alto a sinistra).")
+        st.warning("Inserisci codice paziente e sesso biologico.")
         return
 
     with st.expander("Target e regole di aggiustamento (tdm_targets.json)"):
@@ -197,6 +219,7 @@ def render():
         if eta is not None and eta < 1:
             eg_sett = st.number_input("EG alla nascita (sett.)", 22.0, 42.0, value=None, key=_k('eg'))
     eg = renal.egfr_scelta(eta, sesso, peso, altezza, crea, eg_sett, cys, musc, ster) if (eta is not None and crea) else None
+    ui.sintesi(sintesi, eta, peso, eg)
     if eg:
         ui.schede(ui.schede_egfr(eg))
         st.caption(eg['nota'])
@@ -421,8 +444,8 @@ def render():
 
     reg_key = _k(f'registrato_{firma}_{azione}')
     if st.session_state.get(reg_key):
-        st.success("Consulenza registrata nello storico. Scarica il JSON dalla barra laterale.")
-    elif st.button("Registra la consulenza nello storico", type="primary", width="stretch", key=_k('registra')):
+        st.success("Consulenza registrata. Scarica il JSON dalla barra in alto.")
+    elif st.button("Registra", type="primary", width="stretch", key=_k('registra')):
         sto['monitoraggi'].append({
             'data_val': datetime.now().strftime('%Y-%m-%d %H:%M'), 'farmaco': nome, 'id_farmaco': fid,
             'eta_giorni': gg, 'peso': peso, 'altezza': altezza, 'creatinina': crea, 'eg_sett': eg_sett,

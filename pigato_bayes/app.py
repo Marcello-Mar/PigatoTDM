@@ -16,4 +16,4 @@ def main():
         st.Page(referto_page.render, title="Referto di consulenza", url_path="referto"),
     ], position="top")
     pagine.run()
-    st.sidebar.caption(f"PIGATO TDM bayesiana v{VERSIONE}")
+    st.caption(f"PIGATO TDM bayesiana v{VERSIONE}")

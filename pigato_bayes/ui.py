@@ -50,7 +50,7 @@ CSS = """
 .pg-s{font-size:12px;color:var(--pg-ink-faint);margin-top:3px;line-height:1.3;overflow-wrap:anywhere}
 .pg-s.ok{color:#1F6E4A}.pg-s.ko{color:#B23A2E}
 /* scheda della proposta: il colore segue l'azione (verde mantieni, ambra cambia, rosso sospendi/tossicità) */
-.pg-prop{border:1px solid var(--pg-p-line);border-radius:14px;background:var(--pg-p-bg);padding:14px 16px 12px;
+.pg-prop{border:1px solid var(--pg-p-line);border-left:5px solid var(--pg-p-ink);border-radius:8px;background:var(--pg-p-bg);padding:14px 16px 12px;
          margin:8px 0 16px;box-shadow:0 1px 2px rgba(14,44,82,.06)}
 .pg-prop-ok{--pg-p-bg:#EEF6F1;--pg-p-line:#B7D7C3;--pg-p-ink:#1A5E3F}
 .pg-prop-cambia{--pg-p-bg:#FBF4E3;--pg-p-line:#E3CC93;--pg-p-ink:#74500B}
@@ -62,7 +62,24 @@ CSS = """
 .pg-prop ul{margin:8px 0 0;padding-left:18px}
 .pg-prop li{font-size:14.5px;color:var(--pg-ink);line-height:1.45;margin:1px 0;overflow-wrap:anywhere}
 .pg-prop li.pg-prop-allerta{color:var(--pg-p-ink);font-weight:600}
-@media (max-width:640px){.pg-prop-az{font-size:19px}.pg-prop-reg{font-size:16px}}
+.pg-prop-tetto{margin-left:auto;font-size:13px;color:var(--pg-ink-soft);white-space:nowrap}
+.pg-ind{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 16px;margin:12px 0 4px;padding-top:10px;
+        border-top:1px solid var(--pg-p-line)}
+.pg-att{font-size:16px;font-weight:500;color:var(--pg-ink-soft);white-space:nowrap}
+/* barra di lavoro */
+.pg-farmaco{font-size:18px;font-weight:700;color:var(--pg-ink);line-height:1.2;margin-bottom:2px}
+.pg-sintesi{font-size:14px;color:var(--pg-ink-soft);padding-bottom:9px}
+/* parametri individuali */
+.pg-tab{width:100%;border-collapse:collapse;font-size:14px;background:var(--pg-surface);margin:0 0 6px}
+.pg-tab th,.pg-tab td{border:0;border-bottom:1px solid var(--pg-line);padding:6px 8px;text-align:right;color:var(--pg-ink)}
+.pg-tab th:first-child{text-align:left}
+.pg-tab thead th{font-size:12.5px;font-weight:600;color:var(--pg-ink-soft)}
+.pg-tab tbody th{font-weight:400}
+.pg-note{margin:0;padding-left:18px}
+.pg-note li{font-size:14px;line-height:1.45;color:var(--pg-ink);margin:0 0 6px}
+/* tutta la larghezza del monitor */
+[data-testid="stMainBlockContainer"]{max-width:1760px;padding:4.25rem 2.5rem 3rem}
+@media (max-width:640px){.pg-ind{grid-template-columns:1fr}.pg-prop-az{font-size:19px}.pg-prop-reg{font-size:16px}}
 /* didascalie: il grigio di Streamlit (testo al 60%) scende sotto 4,5:1 sullo sfondo */
 [data-testid="stCaptionContainer"]{color:var(--pg-ink-soft) !important;opacity:1 !important}
 /* blocchi di codice del referto: mai oltre il riquadro */
@@ -215,10 +232,57 @@ def tono_azione(azione, allerta=False):
     return 'ok' if azione == 'MANTIENI' else 'cambia'
 
 
-def proposta(azione, regime="", motivi=(), allerte=(), tono=None, dove=None):
+def sintesi(posto, eta, peso, eg):
+    """Età, peso ed eGFR nella barra di lavoro, appena sono noti."""
+    voci = []
+    if eta is not None:
+        voci.append(f"{n(eta, 1)} anni" if eta >= 2 else f"{n(eta * 12, 1)} mesi" if eta >= 0.1
+                    else f"{n(eta * 365.25, 0)} giorni")
+    if peso:
+        voci.append(f"{n(peso, 1)} kg")
+    if eg:
+        voci.append(f"eGFR {n(eg['valore'], 0)} mL/min/1,73 m²")
+    if voci:
+        posto.markdown(f'<div class="pg-sintesi">{" · ".join(voci)}</div>', unsafe_allow_html=True)
+
+
+def tabella_parametri(righe):
+    """righe: (nome, unità, prior, MAP, decimali). Il prior può mancare."""
+    corpo = ""
+    for nome, unita, prior, stima, dec in righe:
+        if stima is None:
+            continue
+        delta = f"{'+' if stima >= prior else '−'}{n(abs(stima / prior - 1) * 100, 0)}%" if prior else "–"
+        corpo += (f'<tr><th scope="row">{nome} <span class="pg-u">{unita}</span></th>'
+                  f"<td>{n(prior, dec) if prior else '–'}</td><td><b>{n(stima, dec)}</b></td><td>{delta}</td></tr>")
+    st.markdown('<table class="pg-tab"><thead><tr><th>Parametro</th><th>Prior</th><th>MAP</th><th>Δ%</th></tr></thead>'
+                f"<tbody>{corpo}</tbody></table>", unsafe_allow_html=True)
+
+
+def note(testi):
+    st.markdown('<ul class="pg-note">' + "".join(f"<li>{html.escape(t)}</li>" for t in testi) + "</ul>",
+                unsafe_allow_html=True)
+
+
+def _indicatori(voci):
+    """Tre valori chiave, `attuale → proposto`; un solo numero se il regime non cambia."""
+    parti = []
+    for x in voci:
+        esc = html.escape
+        cambia = x['pro'] != x['att']
+        valore = (f'<span class="pg-att">{esc(x["att"])} →</span> ' if cambia else "") + esc(x['pro'])
+        unita = f'<span class="pg-u">{esc(x["u"])}</span>' if x.get('u') else ""
+        sotto = (("attuale: " if cambia and x.get('stato') else "") + x['s']) if x.get('s') else ""
+        parti.append(f'<div><div class="pg-k">{esc(x["k"])}</div><div class="pg-v">{valore}{unita}</div>'
+                     + (f'<div class="pg-s {x.get("stato", "")}">{esc(sotto)}</div>' if sotto else "") + "</div>")
+    return f'<div class="pg-ind">{"".join(parti)}</div>' if parti else ""
+
+
+def proposta(azione, regime="", motivi=(), allerte=(), tono=None, dove=None, tetto=None, indicatori=()):
     """
     Scheda della decisione: azione e regime in evidenza, motivi sotto.
     `allerte` sono righe che richiedono attenzione (tossicità, banda < 10%, target irraggiungibile).
+    `tetto` è la dose massima delle schede (mg per somministrazione), `indicatori` i valori chiave.
     `dove` è il contenitore in cui scrivere (per metterla in cima ai risultati).
     """
     tono = tono or tono_azione(azione, bool(allerte))
@@ -228,6 +292,7 @@ def proposta(azione, regime="", motivi=(), allerte=(), tono=None, dove=None):
     blocco = (f'<div class="pg-prop pg-prop-{tono}" role="status">'
               f'<div class="pg-prop-riga"><span class="pg-prop-az">{esc(azione)}</span>'
               + (f'<span class="pg-prop-reg">{esc(regime)}</span>' if regime else "")
-              + "</div>" + (f"<ul>{righe}</ul>" if righe else "") + "</div>")
+              + (f'<span class="pg-prop-tetto">Tetto {n(tetto, 0)} mg per dose</span>' if tetto else "")
+              + "</div>" + _indicatori(indicatori) + (f"<ul>{righe}</ul>" if righe else "") + "</div>")
     (dove or st).markdown(blocco, unsafe_allow_html=True)
 

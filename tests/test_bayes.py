@@ -147,8 +147,8 @@ def test_pagina_bayes_si_apre_e_chiede_i_dati():
     at.run()
     assert not at.exception
     assert any("sesso" in w.value for w in at.warning)          # gate: codice e sesso
-    at.sidebar.text_input[0].input("T1")
-    [x for x in at.sidebar.selectbox if x.label == "Sesso biologico"][0].set_value("Femmina")
+    at.text_input(key='b_codice').input("T1")
+    at.selectbox(key='b_sesso').set_value("Femmina")
     at.run()
     assert not at.exception
     assert any("Campi da compilare" in w.value for w in at.warning)
@@ -420,7 +420,7 @@ def test_valle_della_ciprofloxacina_ha_una_sola_soglia():
     assert "cmin > 2" not in fonte and "cmin >= 2" not in fonte
     # anche i testi leggono la costante: la soglia stampata non può allontanarsi da quella usata
     assert "< 2)" not in fonte and "≥ 2 mg/L" not in fonte
-    assert fonte.count("valle_alta") == 5
+    assert fonte.count("valle_alta =") == 1
 
 
 # ------------------------------------------------------------------
@@ -511,3 +511,21 @@ def test_ogni_farmaco_si_sceglie_dalla_pagina_iniziale():
         at.button(key=f'b_sel_{f}').click().run()
         assert not at.exception, f
         assert at.session_state['b_farmaco'] == f
+
+
+def test_auc24_del_prior_calcolata_come_quella_del_paziente():
+    """La colonna Prior della tabella usa lo stesso calcolo della colonna MAP."""
+    from pigato_bayes import bayes_page as bp
+    for nome in ('dapto_bambino', 'cipro_hirt', 'cef_bambino_critico', 'tobra_fc', 'dalba_0'):
+        R = _avvia(nome).session_state['b_risultati']
+        assert bp._auc24_regime(R['par'], R) == pytest.approx(R['auc24_ss'], rel=1e-9), nome
+
+
+def test_scheda_mostra_attuale_e_proposto():
+    at = _avvia('tobra_fc')
+    scheda = [m.value for m in at.markdown if 'class="pg-prop ' in m.value][0]
+    assert scheda.count('class="pg-att"') == 3 and "Tetto" in scheda
+    # con un avviso da spuntare si vedono i valori a regime, non la proposta
+    at = _avvia('dapto_HD_adolescente')
+    assert not [m for m in at.markdown if 'class="pg-prop ' in m.value]
+    assert [m for m in at.markdown if "Cmin a regime" in m.value] and not at.code
