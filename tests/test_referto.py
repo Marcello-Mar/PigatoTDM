@@ -1322,3 +1322,45 @@ def test_albumina_resta_facoltativa_per_la_cefazolina():
     assert [w for w in at.number_input if w.label == "Albumina (g/dL, facoltativa)"]
     testo = [c.value for c in at.code]
     assert testo and "assunta l'albumina di riferimento del modello" in testo[0]
+
+
+def test_clearance_renale_aumentata_fra_le_cause_del_livello_basso():
+    """
+    Il fattore renale di models.pk_attesa è limitato a 1, quindi un filtrato sopra l'atteso non
+    alza la clearance attesa: con una quota renale alta una valle davvero bassa finisce fuori
+    dall'intervallo possibile. L'avviso deve citare la clearance renale aumentata accanto
+    all'errore di prelievo o di laboratorio.
+    """
+    # infusione continua: è lì che il limite inferiore è davvero raggiungibile, perché con un
+    # beta-lattamico a emivita corta e dose intermittente la valle attesa può scendere a zero
+    paz = dict(fid='cefepime', dose_die=4000.0, tau=24.0, tinf=24.0, peso=26.0, eta=8.0,
+               altezza=128.0, sesso='Maschio', rrt=False, continua=True, unita_dose='mg')
+    # eGFR 220 contro i 94 mL/min/1,73 m² attesi per l'età: ARC conclamata
+    arc, _ = rp._plausibilita({'conc': 2.0}, eg={'valore': 220.0}, **paz)
+    assert arc and "clearance renale aumentata" in arc[0]
+    assert "quota renale di 85%" in arc[0]
+    # con un filtrato normale la frase non compare
+    normale, _ = rp._plausibilita({'conc': 2.0}, eg={'valore': 100.0}, **paz)
+    assert normale and "clearance renale aumentata" not in normale[0]
+    # e nemmeno quando il livello è alto, non basso
+    alto, _ = rp._plausibilita({'conc': 400.0}, eg={'valore': 220.0}, **paz)
+    assert alto and "clearance renale aumentata" not in alto[0]
+
+
+def test_maturazione_renale_non_applicata_dichiarata_nel_lattante():
+    """
+    Senza creatinina, o senza i dati per l'eGFR atteso, il fattore renale non entra in
+    pk_attesa e la clearance resta quella dell'adulto scalata sul peso: sotto l'anno è la
+    correzione che pesa di più, e va dichiarato.
+    """
+    paz = dict(fid='cefepime', dose_die=300.0, tau=12.0, tinf=0.5, peso=5.0, altezza=60.0,
+               sesso='Maschio', rrt=False, continua=False, unita_dose='mg')
+    senza_rene, _ = rp._plausibilita({'conc': 900.0}, eta=0.3, eg=None, **paz)
+    assert any("non tiene conto della maturazione renale" in a for a in senza_rene)
+    # con il filtrato la correzione c'è e la dichiarazione non serve
+    con_rene, _ = rp._plausibilita({'conc': 900.0}, eta=0.3, eg={'valore': 40.0}, **paz)
+    assert not any("non tiene conto della maturazione renale" in a for a in con_rene)
+    # oltre l'anno di vita la dichiarazione non compare
+    bambino, _ = rp._plausibilita({'conc': 900.0}, eta=8.0, eg=None,
+                                  **{**paz, 'peso': 26.0, 'altezza': 128.0})
+    assert not any("non tiene conto della maturazione renale" in a for a in bambino)

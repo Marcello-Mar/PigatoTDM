@@ -519,10 +519,10 @@ AMINO_MODELLI = {
                     'Hennig 2008 — fibrosi cistica'],
 }
 
-# Soglie di default (PIGATO TDM, §4.4; tdm_data.json)
+# Soglie di default (PIGATO TDM, §4.4; tdm_targets.json)
 AMINO_SOGLIE = {
     # valle: finestra libera per il ridosaggio (PIGATO TDM §4.4); picco: intervallo pratico
-    # pediatrico da tdm_data.json (genta/tobra 15–20 mg/L; amikacina 20–50 mg/L)
+    # pediatrico da tdm_targets.json (genta/tobra 15–20 mg/L; amikacina 20–50 mg/L)
     'Gentamicina': {'valle': 1.0, 'cmax_mic': (8, 10), 'picco': (15, 20), 'tox_valle': 2.0},
     'Tobramicina': {'valle': 1.0, 'cmax_mic': (8, 10), 'picco': (15, 20), 'tox_valle': 2.0},
     'Amikacina':   {'valle': 5.0, 'cmax_mic': (8, 10), 'picco': (20, 50), 'tox_valle': 5.0},

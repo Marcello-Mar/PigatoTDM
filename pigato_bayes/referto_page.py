@@ -1,5 +1,5 @@
 """
-Modulo referto di consulenza TDM (32 farmaci di tdm_data.json).
+Modulo referto di consulenza TDM (35 farmaci di tdm_targets.json).
 
 Dati biometrici → funzione renale (formula per età) → terapia in atto →
 livelli → sede (penetrazione PIGATO) → patogeno e MIC (misurata o breakpoint
@@ -137,7 +137,7 @@ def render():
                    "(su telefono si apre con » in alto a sinistra).")
         return
 
-    with st.expander("Target e regole di aggiustamento (tdm_data.json)"):
+    with st.expander("Target e regole di aggiustamento (tdm_targets.json)"):
         st.markdown("**Target:** " + "; ".join(ag.get('tgt_it') or ag['tgt']))
         st.markdown("**Tossicità:** " + (ag.get('tox_it') or ag['tox']))
         if ag.get('dec_it'):
@@ -503,10 +503,22 @@ def _plausibilita(lv, fid, dose_die, tau, tinf, peso, eta, altezza, sesso, eg, r
                                        sesso=sesso) if eta is not None else None
     if eta is not None and eta >= 18:
         atteso_eta = atteso_eta or 100.0
-    cl, v, fonte, calcolo = models.pk_attesa(fid, peso, eta, eg['valore'] if eg else None,
-                                             atteso_eta, rrt=rrt)
+    egfr = eg['valore'] if eg else None
+    cl, v, fonte, calcolo = models.pk_attesa(fid, peso, eta, egfr, atteso_eta, rrt=rrt)
     if cl is None:
         return [], None
+    # Clearance renale aumentata: il fattore renale di pk_attesa è limitato a 1, quindi un filtrato
+    # sopra l'atteso non alza la clearance attesa e una concentrazione davvero bassa risulta
+    # "fuori da quanto la dose può dare". Con una quota renale alta è una causa da citare accanto
+    # all'errore di prelievo o di laboratorio.
+    fe = (models.PK_ATTESA.get(fid) or {}).get('fe') or 0.0
+    arc = fe >= 0.8 and egfr is not None and atteso_eta and egfr > atteso_eta * 1.3
+    # Maturazione renale non applicata: sotto i 18 anni, senza cl_ped, la clearance viene scalata
+    # dall'adulto con l'allometria; senza filtrato o senza eGFR atteso il fattore renale non entra
+    # affatto, e nel neonato è proprio quello che tiene conto della maturazione.
+    neonatale = (eta is not None and eta < 1.0 and fe > 0.0
+                 and (egfr is None or not atteso_eta)
+                 and not (models.PK_ATTESA.get(fid) or {}).get('cl_ped'))
     # Con un'emivita lunga lo stato stazionario arriva dopo giorni, quindi una concentrazione più
     # bassa dell'attesa è normale nei primi controlli: resta il solo limite superiore, perché
     # accumulare oltre l'equilibrio non è possibile. La soglia è l'emivita che porta all'equilibrio
@@ -532,7 +544,17 @@ def _plausibilita(lv, fid, dose_die, tau, tinf, peso, eta, altezza, sesso, eg, r
                           f"di {ui.n(models.FATTORE_CL, 0)} volte, l'intervallo possibile è "
                           + (f"fino a {ui.n(fin[1], 1)} mg/L" if solo_alto else
                              f"{ui.n(fin[0], 2)}-{ui.n(fin[1], 1)} mg/L")
-                          + ". Controllare dose, orari, sede del prelievo e valore del laboratorio")
+                          + ". Controllare dose, orari, sede del prelievo e valore del laboratorio"
+                          + (f". Con una quota renale di {ui.n(fe * 100, 0)}% e un filtrato di "
+                             f"{ui.n(egfr, 0)} contro i {ui.n(atteso_eta, 0)} mL/min/1,73 m² attesi per "
+                             "l'età, una concentrazione bassa può anche essere reale: la clearance "
+                             "renale aumentata non alza la clearance attesa, che è limitata al valore "
+                             "fisiologico" if (arc and conc < fin[0]) else ""))
+    if neonatale and avvisi:
+        avvisi.append("La clearance attesa di questo confronto non tiene conto della maturazione "
+                      "renale: manca il filtrato o i dati per calcolare quello atteso per l'età, "
+                      "quindi la clearance è solo quella dell'adulto scalata sul peso. Sotto l'anno "
+                      "di vita è la correzione che pesa di più")
     return avvisi, riga
 
 

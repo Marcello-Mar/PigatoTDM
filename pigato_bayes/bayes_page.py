@@ -60,7 +60,7 @@ def _widget_da_json(dati):
         st.session_state[_k('eta_unita')] = 'Anni'
         st.session_state[_k('eta_val')] = round(ult['eta_giorni'] / 365.25, 2)
     for campo, w in (('peso', 'peso'), ('altezza', 'altezza'), ('creatinina', 'crea'), ('mic', 'mic'),
-                     ('eg_sett', 'eg'), ('cistatina', 'cys')):
+                     ('eg_sett', 'eg'), ('cistatina', 'cys'), ('albumina', 'alb')):
         if ult.get(campo) is not None:
             st.session_state[_k(w)] = float(ult[campo])
     for campo, w in (('muscolo_ridotto', 'muscolo'), ('glucocorticoidi', 'steroidi'),
@@ -595,7 +595,8 @@ def _mostra_risultati(R, sto):
             rec = {
                 'data_val': R['dt_val'], 'farmaco': farmaco, 'eta_giorni': R['gg'], 'peso': R['peso'],
                 'altezza': R['altezza'], 'creatinina': R.get('crea_misurata', R['crea']), 'eg_sett': R['eg_sett'],
-                'cistatina': R.get('cistatina'), 'muscolo_ridotto': R.get('muscolo_ridotto', False),
+                'cistatina': R.get('cistatina'), 'albumina': R.get('alb'),
+                'muscolo_ridotto': R.get('muscolo_ridotto', False),
                 'glucocorticoidi': R.get('glucocorticoidi', False), 'fibrosi_cistica': R.get('fibrosi_cistica', False),
                 'creatinina_modelli': R['crea'],
                 'egfr_valore': R['egfr_valore'], 'egfr_formula': R['egfr_formula'], 'egfr_tutte': R['egfr_tutte'],
@@ -681,7 +682,7 @@ def _pannello_dapto(R, cima=None):
     ])
     dose = R['storia'][-1]['dose']
     tau = R['tau_med'] or 24
-    # Finestra tdm_data.json: AUC24/MIC ≥ 666 (S. aureus); AUC24 > 939 mg·h/L e
+    # Finestra tdm_targets.json: AUC24/MIC ≥ 666 (S. aureus); AUC24 > 939 mg·h/L e
     # Cmin ≥ 24,3 mg/L come limiti di sicurezza. PK lineare: dose ∝ AUC e Cmin.
     f_min = pd_['AUC_MIC_staph'] * mic / auc
     f_max = min(939.0 / auc, 0.9 * pd_['Cmin_tox'] / max(cmin, 1e-6))
@@ -737,23 +738,30 @@ def _pannello_dapto(R, cima=None):
             + f"Proposta: {testo}\n")
 
 
+# Valle della ciprofloxacina da tenere sotto i 2 mg/L: una sola soglia per la card, l'allerta e la
+# proposta. Card e allerta segnavano rosso da 2 compresi mentre la proposta riduceva solo oltre 2.
+CIPRO_CMIN_TOX = 2.0
+
+
 def _pannello_cipro(R, cima=None):
     mic = R['mic']
     auc, cmax, cmin = (R.get('auc24_ss', R['auc24']), R.get('cmax_ss', R['cmax24']), R.get('cmin_ss', R['cmin24']))
     ratio = auc / mic
     ok = ratio >= models.PD_CIPRO['AUC_MIC_target']
+    valle_alta = cmin >= CIPRO_CMIN_TOX
     ui.schede([
         {'k': "AUC24/MIC a regime (≥ 125)", 'v': ui.n(ratio, 0), 's': "target raggiunto" if ok else "sotto target",
          'stato': 'ok' if ok else 'ko'},
         {'k': "Cmax/MIC a regime (≥ 10)", 'v': ui.n(cmax / mic, 1), 's': f"Cmax {ui.n(cmax, 2)} mg/L"},
-        {'k': "Cmin a regime (tenere < 2)", 'v': ui.n(cmin, 2), 'u': "mg/L",
-         'stato': 'ko' if cmin >= 2 else 'ok', 's': "oltre 2 mg/L" if cmin >= 2 else "sotto 2 mg/L"},
+        {'k': f"Cmin a regime (tenere < {ui.n(CIPRO_CMIN_TOX, 0)})", 'v': ui.n(cmin, 2), 'u': "mg/L",
+         'stato': 'ko' if valle_alta else 'ok',
+         's': f"{'oltre' if valle_alta else 'sotto'} {ui.n(CIPRO_CMIN_TOX, 0)} mg/L"},
     ])
     dose = R['storia'][-1]['dose']
     tau = R['tau_med'] or 24
     if not ok:
         f, azione = 125 * mic / auc, "AUMENTA"
-    elif cmin > 2:
+    elif valle_alta:
         f, azione = 0.75, "RIDUCI"
     else:
         f, azione = 1.0, "MANTIENI"
@@ -770,12 +778,12 @@ def _pannello_cipro(R, cima=None):
         motivi=[f"AUC24/MIC a regime {ui.n(ratio, 0)} (target ≥ 125)"
                 + (f" → con la nuova dose {ui.n(ratio * f, 0)}" if f != 1 else ""),
                 f"Cmax/MIC a regime {ui.n(cmax / mic, 1)} (≥ 10)",
-                f"Cmin a regime {ui.n(cmin, 2)} mg/L (tenere < 2)",
+                f"Cmin a regime {ui.n(cmin, 2)} mg/L (tenere < {ui.n(CIPRO_CMIN_TOX, 0)})",
                 f"Con le dosi già somministrate: AUC24/MIC {ui.n(R['auc24'] / mic, 0)}, Cmin {ui.n(R['cmin24'], 2)} mg/L",
                 riga_tetto],
         allerte=[AVVISO_LIVELLI if dubbio else "",
                  nota_tetto,
-                 "Cmin ≥ 2 mg/L" if cmin >= 2 else ""],
+                 f"Cmin ≥ {ui.n(CIPRO_CMIN_TOX, 0)} mg/L" if valle_alta else ""],
         tono='stop' if (dubbio or nota_tetto) else None, dove=cima)
     st.caption("Nessuna soglia AUC di neurotossicità validata per i fluorochinoloni.")
     return (f"A regime: AUC24/MIC {ui.n(ratio, 0)} (target ≥125); Cmax {ui.n(cmax, 2)} mg/L "
@@ -956,7 +964,7 @@ def _pannello_amino(R, t0, cima=None):
                                    key=f"{P}_am_obj")
         p_lo = b.number_input("Picco minimo (mg/L)", 1.0, 120.0, float(soglie['picco'][0]), 1.0, key=f"{P}_am_plo")
         p_hi = c.number_input("Picco massimo (mg/L)", 1.0, 150.0, float(soglie['picco'][1]), 1.0, key=f"{P}_am_phi",
-                              help="Intervallo pratico pediatrico (tdm_data.json); FC tobramicina 30–40 mg/L.")
+                              help="Intervallo pratico pediatrico (tdm_targets.json); FC tobramicina 30–40 mg/L.")
         d, e = st.columns(2, vertical_alignment="bottom")
         valle_max = d.number_input("Valle massima (mg/L)", 0.1, 10.0, float(soglie['valle']), 0.1,
                                    key=f"{P}_am_valle",

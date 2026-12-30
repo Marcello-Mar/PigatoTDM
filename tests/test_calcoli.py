@@ -309,7 +309,7 @@ def test_arrotonda_dose():
 
 
 def test_regole_coerenti_con_tdm_data():
-    """Le fasce di azione devono seguire le regole 'dec'/'inc' di tdm_data.json."""
+    """Le fasce di azione devono seguire le regole 'dec'/'inc' di tdm_targets.json."""
     tei = rules.REGOLE['teicoplanin']['fasce']
     assert rules.classifica_fasce(32, tei)[0] == 'SOSPENDI'          # "If Cmin >30: hold"
     assert rules.classifica_fasce(8, tei)[0] == 'AUMENTA'            # "If Cmin <10: increase"

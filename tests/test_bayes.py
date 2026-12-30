@@ -370,3 +370,54 @@ def test_eta_gestazionale_arriva_al_prior_della_daptomicina():
     diretto = models.prior_dapto(sesso, gg, peso, crea, False, 0.85, 2.0, 'Nessuna',
                                  altezza=altezza, eg_sett=28.0)['par']['CL']
     assert diretto == pytest.approx(con_eg, rel=1e-9)
+
+
+def test_albumina_salvata_e_ripristinata_nello_storico():
+    """
+    L'albumina del ceftriaxone decide la frazione libera: se non entra nel record e non torna
+    nel widget, riaprire un paziente dallo storico cambia la valutazione senza dirlo.
+    """
+    from streamlit.testing.v1 import AppTest
+    at = AppTest.from_function(_harness, args=(str(RADICE), *CASI['cef_bambino_critico']),
+                               default_timeout=120)
+    at.run()
+    _sblocca(at)
+    [b for b in at.button if b.label.startswith("Registra")][0].click()
+    at.run()
+    rec = at.session_state['storico_bayes']['monitoraggi'][-1]
+    assert rec['albumina'] == 2.7
+
+    # e il record si ricarica nei widget
+    def _ricarica(radice, dati):
+        import sys
+        sys.path.insert(0, radice)
+        from pigato_bayes import bayes_page as bp
+        bp._widget_da_json(dati)
+
+    import streamlit as st
+    at2 = AppTest.from_function(_ricarica, args=(str(RADICE), {'codice_paziente': 'TEST',
+                                                               'sesso': 'Maschio',
+                                                               'monitoraggi': [rec]}),
+                                default_timeout=60)
+    at2.run()
+    assert not at2.exception, [e.value for e in at2.exception]
+    assert at2.session_state['b_alb'] == 2.7
+
+
+def test_valle_della_ciprofloxacina_ha_una_sola_soglia():
+    """
+    A esattamente 2,00 mg/L la card e l'allerta segnavano rosso ('Cmin ≥ 2') ma la proposta
+    restava MANTIENI, perché usava 'cmin > 2'. Ora card, allerta e proposta leggono la stessa
+    variabile, ricavata da una sola soglia. Il caso è di confine — cmin a regime è calcolato,
+    non misurato — ma la doppia soglia poteva allontanarsi a ogni modifica.
+    """
+    import inspect
+    from pigato_bayes import bayes_page as bp
+    assert bp.CIPRO_CMIN_TOX == 2.0
+    fonte = inspect.getsource(bp._pannello_cipro)
+    # un solo confronto sulla valle, e nessun 2 scritto a mano accanto a cmin
+    assert fonte.count("cmin >= CIPRO_CMIN_TOX") == 1
+    assert "cmin > 2" not in fonte and "cmin >= 2" not in fonte
+    # anche i testi leggono la costante: la soglia stampata non può allontanarsi da quella usata
+    assert "< 2)" not in fonte and "≥ 2 mg/L" not in fonte
+    assert fonte.count("valle_alta") == 5

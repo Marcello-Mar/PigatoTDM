@@ -7,7 +7,7 @@ App Streamlit per la TDM degli antimicrobici, parte della famiglia PIGATO
 - **TDM bayesiana** (MAP): daptomicina, ciprofloxacina, ceftriaxone (stima sulla concentrazione
   totale, libera dal legame saturabile), dalbavancina (forecast della prossima dose),
   gentamicina, amikacina, tobramicina (anche da un solo livello, es. a 10 h).
-- **Referto di consulenza**: 35 farmaci di `tdm_data.json`. Funzione renale con la formula per età,
+- **Referto di consulenza**: 35 farmaci di `tdm_targets.json`. Funzione renale con la formula per età,
   penetrazione al sito (dataset PIGATO), MIC misurata o breakpoint EUCAST v16.1 in empirica,
   proposta riduci/mantieni/aumenta modificabile, testo del referto. Tempi di ricontrollo e avvertenze
   (danno renale acuto da sepsi, albumina bassa) da Gatti e Pea 2023, in `rules.py`.
