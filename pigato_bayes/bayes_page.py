@@ -32,7 +32,7 @@ FARMACI = {
     'Tobramicina': "Aminoglicoside · Llanos-Paez, Hennig",
 }
 AMINO = ('Gentamicina', 'Amikacina', 'Tobramicina')
-PER_RIGA = 3   # molecole per riga nella pagina di scelta
+PER_RIGA = 4   # molecole per riga nella pagina di scelta
 
 WIDGETS = ['eta_unita', 'eta_val', 'peso', 'altezza', 'crea', 'alb', 'cys', 'muscolo', 'steroidi', 'eg', 'mic', 'crrt', 'sc', 'qef',
            'dialisi', 'modello', 'fibrosi', 'editor_dosi', 'editor_livelli', 'codice', 'sesso']
@@ -117,8 +117,8 @@ def _num(v):
 def _scelta_molecola():
     ui.passo("Passo 1")
     st.markdown("### Seleziona la molecola")
-    st.sidebar.info("Scegli una molecola per caricare uno storico o creare un nuovo paziente.")
-    st.caption("La scelta vale per la sessione: cambiando molecola i dati non scaricati si perdono.")
+    st.caption("Scegli una molecola per caricare uno storico o creare un nuovo paziente. "
+               "Cambiando molecola i dati non scaricati si perdono.")
     nomi = list(FARMACI)
     for i in range(0, len(nomi), PER_RIGA):
         cols = st.columns(PER_RIGA, vertical_alignment="bottom")
@@ -143,7 +143,8 @@ def render():
         _scelta_molecola()
         return
 
-    st.info(f"Molecola in corso: **{farmaco}**")
+    sto, codice, sesso, sintesi, cambia, nuovo = storage.barra(MODULO, farmaco, P, "molecola", _widget_da_json)
+
     def _cambia():
         _pulisci_widget()
         st.session_state.pop(_k('farmaco'), None)
@@ -152,9 +153,8 @@ def render():
 
     ui.conferma("cambia", "Cambiare molecola?", ui.messaggio_perdita(
             storage.get(MODULO), f"Si torna alla scelta della molecola e si azzera il paziente in corso ({farmaco})."),
-               _cambia, st.sidebar.button("Cambia molecola", width="stretch", key=f"{P}_cambia"))
+               _cambia, cambia)
 
-    sto, codice, sesso = storage.sidebar_storico(MODULO, farmaco, P, _widget_da_json)
     def _nuovo():
         _pulisci_widget()
         storage.reset(MODULO, farmaco)
@@ -164,10 +164,9 @@ def render():
 
     ui.conferma("nuovo", "Iniziare un nuovo paziente?", ui.messaggio_perdita(
             sto, f"Si azzerano i dati del paziente '{codice or 'senza codice'}'; la molecola resta {farmaco}."),
-               _nuovo, st.sidebar.button("Nuovo paziente (stessa molecola)", width="stretch", key=f"{P}_nuovo"))
+               _nuovo, nuovo)
     if not codice or not sesso:
-        st.warning("Per procedere inserisci codice paziente e sesso biologico nella barra laterale "
-                   "(su telefono si apre con » in alto a sinistra).")
+        st.warning("Inserisci codice paziente e sesso biologico.")
         return
 
     ult = sto['monitoraggi'][-1] if sto.get('monitoraggi') else None
@@ -252,6 +251,7 @@ def render():
             st.caption(eg['nota'])
             ui.schede(ui.schede_egfr(eg))
             ui.avvisi_renali(eg)
+    ui.sintesi(sintesi, eta, peso, eg)
     crea_mod = eg['crea_modelli'] if eg else crea
 
     mancano = [n for n, v in (("età", gg), ("peso", peso), ("MIC", mic)) if v is None]
@@ -516,41 +516,34 @@ def _mostra_risultati(R, sto):
     t0 = datetime.strptime(R['t0'], '%Y-%m-%d %H:%M')
     st.markdown("---")
     ui.passo("Risultati")
-    cima = st.container()     # la proposta va qui, sopra parametri e grafico che la giustificano
-    st.markdown("### Parametri individuali")
-    st.caption(f"Modello: {pr['nome']}")
-    st.caption(R['descr'])
     for avviso in R.get('avvisi_map', []):
         st.error(avviso)
-    for nota in pr['note']:
-        st.info(nota)
     if pr['fuori_range']:
         st.warning("Paziente fuori dalla popolazione del modello: la stima va letta con cautela.")
-
-    ui.schede([
-        {'k': "Clearance", 'v': ui.n(par['CL'], 3), 'u': "L/h", 's': f"prior {ui.n(pr['par']['CL'], 3)} L/h"},
-        {'k': "Volume (Vss)", 'v': ui.n(R['vss'], 2), 'u': "L",
-         's': f"prior {ui.n(volume_stazionario(pr['par']), 2)} L"},
-        {'k': "Emivita terminale", 'v': ui.n(R['thalf'], 1), 'u': "h"},
-        {'k': "AUC24 con le dosi già somministrate", 'v': ui.n(R['auc24'], 0), 'u': "mg·h/L",
-         's': f"a regime {ui.n(R['auc24_ss'], 0)}" if R.get('auc24_ss') else None},
-    ])
-
+    sinistra, destra = st.columns([13, 7], gap="medium")
+    with destra:
+        _parametri(R)
+        posto_referto = st.container()
+        if pr['note']:
+            st.markdown("#### Note del modello")
+            ui.note(pr['note'])
+    cima = sinistra.container()     # la proposta va qui, sopra il grafico che la giustifica
     # Il grafico sta qui, ma si disegna dopo il pannello: soglie e regime proposto li decide il
     # pannello, e con un avviso non ancora spuntato la proposta non si vede nemmeno in curva.
-    posto_grafico = st.container()
+    posto_grafico = sinistra.container()
     grafico = {'soglie': [], 'fascia': None, 'proposta': None}
     blocco = ""
-    if farmaco == 'Daptomicina':
-        blocco = _pannello_dapto(R, cima, grafico)
-    elif farmaco == 'Ciprofloxacina':
-        blocco = _pannello_cipro(R, cima, grafico)
-    elif farmaco == 'Ceftriaxone':
-        blocco = _pannello_ceftriaxone(R, cima, grafico)
-    elif farmaco == 'Dalbavancina':
-        blocco = _pannello_dalba(R, t0, cima, grafico)
-    else:
-        blocco = _pannello_amino(R, t0, cima, grafico)
+    with sinistra:
+        if farmaco == 'Daptomicina':
+            blocco = _pannello_dapto(R, cima, grafico)
+        elif farmaco == 'Ciprofloxacina':
+            blocco = _pannello_cipro(R, cima, grafico)
+        elif farmaco == 'Ceftriaxone':
+            blocco = _pannello_ceftriaxone(R, cima, grafico)
+        elif farmaco == 'Dalbavancina':
+            blocco = _pannello_dalba(R, t0, cima, grafico)
+        else:
+            blocco = _pannello_amino(R, t0, cima, grafico)
     with posto_grafico:
         _grafico(R, grafico)
 
@@ -579,17 +572,21 @@ def _mostra_risultati(R, sto):
     )
     if blocco == BLOCCATO:
         return
-    st.markdown("### Referto")
+    with posto_referto:
+        _mostra_referto(R, sto, referto)
+
+
+def _mostra_referto(R, sto, referto):
+    farmaco, pr, par = R['farmaco'], R['prior'], R['par']
+    storia, livelli, mic = R['storia'], R['livelli'], R['mic']
+    st.markdown("#### Referto")
     st.code(referto, language='text', wrap_lines=True)
 
-    st.markdown("---")
     if R.get('registrato'):
-        st.success("Valutazione registrata nello storico di sessione. Scarica il JSON dalla barra laterale.")
+        st.success("Valutazione registrata. Scarica il JSON dalla barra in alto.")
     else:
-        st.info("La valutazione non è ancora nello storico. Registrala solo se corrisponde a un'occasione "
-                "clinica reale.")
-        if st.button("Registra questa valutazione nello storico", type="primary", width="stretch",
-                     key=f"{P}_registra"):
+        if st.button("Registra", type="primary", width="stretch",
+                     key=f"{P}_registra", help="Solo per un'occasione clinica reale."):
             rec = {
                 'data_val': R['dt_val'], 'farmaco': farmaco, 'eta_giorni': R['gg'], 'peso': R['peso'],
                 'altezza': R['altezza'], 'creatinina': R.get('crea_misurata', R['crea']), 'eg_sett': R['eg_sett'],
@@ -610,6 +607,30 @@ def _mostra_risultati(R, sto):
             sto['monitoraggi'].append(rec)
             R['registrato'] = True
             st.rerun()
+
+
+def _auc24_regime(par, R):
+    """AUC24 a regime con l'ultima dose all'intervallo in atto, come in `_calcola`."""
+    ultima, tau, t_inf = R['storia'][-1], R['tau_med'] or 24.0, R['prior']['t_inf']
+    n = int(min(80, max(5, np.ceil(5 * emivite(par)[-1] / tau) + 1)))
+    s = list(R['storia']) + [{**ultima, 'ore': ultima['ore'] + i * tau} for i in range(1, n + 1)]
+    return metriche_finestra(par, s, ultima['ore'] + n * tau, tau, t_inf)[0] * 24.0 / tau
+
+
+def _parametri(R):
+    """Tabella prior/MAP e modello usato."""
+    pr, par = R['prior'], R['par']
+    p0 = pr['par']
+    st.markdown("#### Parametri individuali")
+    ui.tabella_parametri([
+        ("Clearance", "L/h", p0['CL'], par['CL'], 3),
+        ("Volume (Vss)", "L", volume_stazionario(p0), R['vss'], 2),
+        ("Emivita terminale", "h", emivite(p0)[-1], R['thalf'], 1),
+        ("AUC24 a regime", "mg·h/L", _auc24_regime(p0, R), R.get('auc24_ss'), 0),
+        ("AUC24 dosi già somministrate", "mg·h/L", None, R['auc24'], 0),
+    ])
+    st.caption(f"Modello: {pr['nome']}")
+    st.caption(R['descr'])
 
 
 def _grafico(R, g):
@@ -646,7 +667,7 @@ def _tetto(R, tau=24.0):
 BLOCCATO = "__bloccato__"
 
 
-def _conferma(R, avvisi, chiave):
+def _conferma(R, avvisi, chiave, dove=None):
     """
     Casella di spunta per ciascun avviso attivo: finché non è spuntata, proposta e referto non si
     vedono (scelta di Marcello del 30/12/2026). La chiave del widget contiene la firma dei dati e
@@ -656,13 +677,14 @@ def _conferma(R, avvisi, chiave):
     if not avvisi:
         return True
     ok = True
-    for i, a in enumerate(avvisi):
-        st.warning(a + ".")
-        firma = hashlib.md5((str(R.get('firma_input', '')) + a).encode()).hexdigest()[:10]
-        if not st.checkbox("Ho letto l'avviso e procedo", key=f"{P}_ok_{chiave}_{i}_{firma}"):
-            ok = False
-    if not ok:
-        st.info("Spunta gli avvisi qui sopra per vedere la proposta e il referto.")
+    with dove or st.container():
+        for i, a in enumerate(avvisi):
+            st.warning(a + ".")
+            firma = hashlib.md5((str(R.get('firma_input', '')) + a).encode()).hexdigest()[:10]
+            if not st.checkbox("Ho letto l'avviso e procedo", key=f"{P}_ok_{chiave}_{i}_{firma}"):
+                ok = False
+        if not ok:
+            st.info("Spunta gli avvisi qui sopra per vedere la proposta e il referto.")
     return ok
 
 
@@ -691,7 +713,7 @@ def _pannello_dapto(R, cima=None, grafico=None):
     grafico['soglie'] = [(pd_['Cmin_tox'], "Valle 24,3 mg/L (CPK, Bhavnani 2010)", charts.DANGER)]
     ok_s = ratio >= pd_['AUC_MIC_staph']
     ok_e = ratio >= pd_['AUC_MIC_entero']
-    ui.schede([
+    stato = ([
         {'k': "AUC24/MIC a regime · S. aureus (≥ 666)", 'v': ui.n(ratio, 0),
          's': "target raggiunto" if ok_s else "sotto target", 'stato': 'ok' if ok_s else 'ko'},
         {'k': "AUC24/MIC a regime · E. faecium (≥ 143)", 'v': ui.n(ratio, 0),
@@ -727,19 +749,24 @@ def _pannello_dapto(R, cima=None, grafico=None):
     nota_tetto = _oltre_il_tetto(dose_new, tetto, R['peso'])
     testo = (f"{azione}: {ui.n(dose_new, 0)} mg ({ui.n(dose_new / R['peso'], 1)} mg/kg) ogni {ui.n(tau, 0)} h "
              f"(a regime AUC24 {ui.n(auc * f, 0)} mg·h/L, Cmin {ui.n(cmin * f, 1)} mg/L){nota_banda}")
-    if not _conferma(R, [AVVISO_LIVELLI if dubbio else "", nota_tetto], 'dapto'):
+    if not _conferma(R, [AVVISO_LIVELLI if dubbio else "", nota_tetto], 'dapto', cima):
+        ui.schede(stato)
         return BLOCCATO
     grafico['proposta'] = _curva_proposta(R, dose_new, tau)
     pct = f" {'+' if f > 1 else '−'}{ui.n(abs(f - 1) * 100, 0)}%" if azione != "MANTIENI" else ""
     ui.proposta(
         azione + pct,
         f"{ui.n(dose_new, 0)} mg ({ui.n(dose_new / R['peso'], 1)} mg/kg) ogni {ui.n(tau, 0)} h",
-        motivi=[f"AUC24/MIC a regime {ui.n(ratio, 0)} (target ≥ 666 S. aureus, ≥ 143 E. faecium)",
-                f"AUC24 a regime {ui.n(auc, 0)} mg·h/L (limite 939)"
-                + (f" → con la nuova dose {ui.n(auc * f, 0)}" if f != 1 else ""),
-                f"Cmin a regime {ui.n(cmin, 1)} mg/L (soglia CPK 24,3)"
-                + (f" → con la nuova dose {ui.n(cmin * f, 1)}" if f != 1 else ""),
-                f"Con le dosi già somministrate: AUC24 {ui.n(R['auc24'], 0)} mg·h/L, Cmin {ui.n(R['cmin24'], 1)} mg/L",
+        tetto=tetto,
+        indicatori=[
+            {'k': "AUC24/MIC a regime", 'att': ui.n(ratio, 0), 'pro': ui.n(ratio * f, 0),
+             's': f"S. aureus ≥ 666: {'raggiunto' if ok_s else 'sotto target'} · "
+                  f"E. faecium ≥ 143: {'raggiunto' if ok_e else 'sotto target'}", 'stato': 'ok' if ok_s else 'ko'},
+            {'k': "AUC24 a regime", 'att': ui.n(auc, 0), 'pro': ui.n(auc * f, 0), 'u': "mg·h/L",
+             's': f"limite 939: {'superato' if auc > 939 else 'rispettato'}", 'stato': 'ko' if auc > 939 else 'ok'},
+            {'k': "Cmin a regime", 'att': ui.n(cmin, 1), 'pro': ui.n(cmin * f, 1), 'u': "mg/L",
+             's': f"soglia CPK 24,3: {'rischio CPK' if tox else 'sotto soglia'}", 'stato': 'ko' if tox else 'ok'}],
+        motivi=[f"Con le dosi già somministrate: AUC24 {ui.n(R['auc24'], 0)} mg·h/L, Cmin {ui.n(R['cmin24'], 1)} mg/L",
                 riga_tetto],
         allerte=[AVVISO_LIVELLI if dubbio else "",
                  nota_tetto,
@@ -771,7 +798,7 @@ def _pannello_cipro(R, cima=None, grafico=None):
     valle_alta = cmin >= CIPRO_CMIN_TOX
     grafico = {} if grafico is None else grafico
     grafico['soglie'] = [(CIPRO_CMIN_TOX, f"Valle {ui.n(CIPRO_CMIN_TOX, 0)} mg/L", charts.DANGER)]
-    ui.schede([
+    stato = ([
         {'k': "AUC24/MIC a regime (≥ 125)", 'v': ui.n(ratio, 0), 's': "target raggiunto" if ok else "sotto target",
          'stato': 'ok' if ok else 'ko'},
         {'k': "Cmax/MIC a regime (≥ 10)", 'v': ui.n(cmax / mic, 1), 's': f"Cmax {ui.n(cmax, 2)} mg/L"},
@@ -792,17 +819,23 @@ def _pannello_cipro(R, cima=None, grafico=None):
     nota_tetto = _oltre_il_tetto(dose * f, tetto, R['peso'])
     testo = (f"{azione}: {ui.n(dose * f, 0)} mg ({ui.n(dose * f / R['peso'], 1)} mg/kg) ogni {ui.n(tau, 0)} h "
              f"(AUC24/MIC a regime {ui.n(ratio * f, 0)})")
-    if not _conferma(R, [AVVISO_LIVELLI if dubbio else "", nota_tetto], 'cipro'):
+    if not _conferma(R, [AVVISO_LIVELLI if dubbio else "", nota_tetto], 'cipro', cima):
+        ui.schede(stato)
         return BLOCCATO
     grafico['proposta'] = _curva_proposta(R, dose * f, tau)
     ui.proposta(
         azione + (f" {'+' if f > 1 else '−'}{ui.n(abs(f - 1) * 100, 0)}%" if azione != "MANTIENI" else ""),
         f"{ui.n(dose * f, 0)} mg ({ui.n(dose * f / R['peso'], 1)} mg/kg) ogni {ui.n(tau, 0)} h",
-        motivi=[f"AUC24/MIC a regime {ui.n(ratio, 0)} (target ≥ 125)"
-                + (f" → con la nuova dose {ui.n(ratio * f, 0)}" if f != 1 else ""),
-                f"Cmax/MIC a regime {ui.n(cmax / mic, 1)} (≥ 10)",
-                f"Cmin a regime {ui.n(cmin, 2)} mg/L (tenere < {ui.n(CIPRO_CMIN_TOX, 0)})",
-                f"Con le dosi già somministrate: AUC24/MIC {ui.n(R['auc24'] / mic, 0)}, Cmin {ui.n(R['cmin24'], 2)} mg/L",
+        tetto=tetto,
+        indicatori=[
+            {'k': "AUC24/MIC a regime", 'att': ui.n(ratio, 0), 'pro': ui.n(ratio * f, 0),
+             's': f"target ≥ 125: {'raggiunto' if ok else 'sotto target'}", 'stato': 'ok' if ok else 'ko'},
+            {'k': "Cmax/MIC a regime", 'att': ui.n(cmax / mic, 1), 'pro': ui.n(cmax * f / mic, 1),
+             's': f"target ≥ 10 · Cmax {ui.n(cmax, 2)} mg/L"},
+            {'k': "Cmin a regime", 'att': ui.n(cmin, 2), 'pro': ui.n(cmin * f, 2), 'u': "mg/L",
+             's': f"tenere < {ui.n(CIPRO_CMIN_TOX, 0)}: {'oltre' if valle_alta else 'sotto'} soglia",
+             'stato': 'ko' if valle_alta else 'ok'}],
+        motivi=[f"Con le dosi già somministrate: AUC24/MIC {ui.n(R['auc24'] / mic, 0)}, Cmin {ui.n(R['cmin24'], 2)} mg/L",
                 riga_tetto],
         allerte=[AVVISO_LIVELLI if dubbio else "",
                  nota_tetto,
@@ -849,7 +882,7 @@ def _pannello_ceftriaxone(R, cima=None, grafico=None):
     if ct_min < tox:
         grafico['fascia'] = (ct_min, tox, f"Fascia della valle: libera ≥ 4 × MIC (totale {ui.n(ct_min, 1)}–{ui.n(tox, 0)} mg/L)")
     tossico = cmin > rules.REGOLE['ceftriaxone']['tox']
-    ui.schede([
+    stato = ([
         {'k': "Valle libera a regime (≥ 4 × MIC)", 'v': ui.n(cu, 2), 'u': "mg/L",
          's': f"bersaglio {ui.n(bersaglio, 2)} mg/L", 'stato': 'ok' if ok else 'ko'},
         {'k': "Valle totale a regime", 'v': ui.n(cmin, 1), 'u': "mg/L",
@@ -871,21 +904,27 @@ def _pannello_ceftriaxone(R, cima=None, grafico=None):
     tetto, riga_tetto = _tetto(R, tau)
     nota_tetto = _oltre_il_tetto(dose * f, tetto, R['peso'])
     testo = f"{azione}: {ui.n(dose * f, 0)} mg ({ui.n(dose * f / R['peso'], 1)} mg/kg) ogni {ui.n(tau, 0)} h"
-    motivi = [f"Valle libera a regime {ui.n(cu, 2)} mg/L (bersaglio 4 × MIC = {ui.n(bersaglio, 2)} mg/L)",
-              f"Valle totale a regime {ui.n(cmin, 1)} mg/L, frazione libera {ui.n(fu * 100, 1)}% "
-              f"con albumina {ui.n(alb_usata / 10.0, 1)} g/dL inserita",
+    cu_new = rules.concentrazione_libera(cmin * f, alb_gl, 'ceftriaxone')[0]
+    indicatori = [
+        {'k': "Valle libera a regime", 'att': ui.n(cu, 2), 'pro': ui.n(cu_new, 2), 'u': "mg/L",
+         's': f"≥ 4 × MIC = {ui.n(bersaglio, 2)}: {'raggiunto' if ok else 'sotto target'}", 'stato': 'ok' if ok else 'ko'},
+        {'k': "Valle totale a regime", 'att': ui.n(cmin, 1), 'pro': ui.n(cmin * f, 1), 'u': "mg/L",
+         's': f"soglia 100: {'superata' if tossico else 'sotto soglia'}", 'stato': 'ko' if tossico else 'ok'},
+        {'k': "Picco totale a regime", 'att': ui.n(cmax, 1), 'pro': ui.n(cmax * f, 1), 'u': "mg/L"}]
+    motivi = [f"Frazione libera attuale {ui.n(fu * 100, 1)}% con albumina {ui.n(alb_usata / 10.0, 1)} g/dL inserita",
               f"Con le dosi già somministrate: valle totale {ui.n(R['cmin24'], 1)} mg/L",
               riga_tetto]
     if azione == "AUMENTA":
         motivi.append("Il legame è saturabile: la libera cresce più che in proporzione alla dose, quindi il "
                       "fattore è calcolato invertendo l'equazione di legame, non dal rapporto fra le libere.")
-    if not _conferma(R, [AVVISO_LIVELLI if dubbio else "", nota_tetto], 'ceftriaxone'):
+    if not _conferma(R, [AVVISO_LIVELLI if dubbio else "", nota_tetto], 'ceftriaxone', cima):
+        ui.schede(stato)
         return BLOCCATO
     grafico['proposta'] = _curva_proposta(R, dose * f, tau)
     ui.proposta(
         azione + (f" {'+' if f > 1 else '−'}{ui.n(abs(f - 1) * 100, 0)}%" if azione != "MANTIENI" else ""),
         f"{ui.n(dose * f, 0)} mg ({ui.n(dose * f / R['peso'], 1)} mg/kg) ogni {ui.n(tau, 0)} h",
-        motivi=motivi,
+        motivi=motivi, tetto=tetto, indicatori=indicatori,
         allerte=[AVVISO_LIVELLI if dubbio else "",
                  nota_tetto,
                  "Valle totale oltre 100 mg/L" if tossico else ""],
@@ -928,7 +967,7 @@ def _pannello_dalba(R, t0, cima=None, grafico=None):
         motivi = [f"Soglia {ui.n(soglia, 2)} mg/L ({target.split(' (')[0]}, MIC {ui.n(mic_fc, 4)}, fu {ui.n(fu, 2)})",
                   f"Concentrazione stimata all'ultimo livello: {ui.n(c_att, 1)} mg/L"]
         dubbio = bool(R.get('avvisi_map'))
-        if not _conferma(R, [AVVISO_LIVELLI if dubbio else ""], 'dalba'):
+        if not _conferma(R, [AVVISO_LIVELLI if dubbio else ""], 'dalba', cima):
             return BLOCCATO
         allerte = [AVVISO_LIVELLI] if dubbio else []
         if t_x is None:
@@ -1058,7 +1097,7 @@ def _pannello_amino(R, t0, cima=None, grafico=None):
                    "AUC24 in mg·h/L. Rispetto alla prima dose includono il piccolo accumulo da una dose all'altra.")
         dubbio = bool(R.get('avvisi_map'))
         nota_scelta = _oltre_il_tetto(scelta['Dose (mg)'], tetto, R['peso']) if scelta else nota_tetto
-        if not _conferma(R, [AVVISO_LIVELLI if dubbio else "", nota_scelta], 'amino'):
+        if not _conferma(R, [AVVISO_LIVELLI if dubbio else "", nota_scelta], 'amino', cima):
             return BLOCCATO
         if scelta:
             d_s, t_s = scelta['Dose (mg)'], scelta['Ogni (h)']
@@ -1071,10 +1110,16 @@ def _pannello_amino(R, t0, cima=None, grafico=None):
             else:
                 az = "ALLUNGA INTERVALLO" if t_s > tau_att else "ACCORCIA INTERVALLO"
             ui.proposta(az, f"{ui.n(d_s, 0)} mg ({ui.n(scelta['mg/kg'], 1)} mg/kg) ogni {t_s} h",
-                        motivi=[f"Picco previsto a regime {ui.n(scelta['Picco'], 1)} mg/L (obiettivo "
-                                f"{ui.n(lo_eff, 1)}–{ui.n(hi_eff, 1)}), picco/MIC {ui.n(scelta['Picco/MIC'], 1)}",
-                                f"Valle prevista a regime {ui.n(scelta['Valle'], 2)} mg/L (< {ui.n(valle_max, 1)})",
-                                f"Con le dosi già somministrate: picco {ui.n(cmax_ult, 1)} mg/L",
+                        tetto=tetto,
+                        indicatori=[
+                            {'k': "Picco a regime", 'att': ui.n(pk_att[0], 1), 'pro': ui.n(scelta['Picco'], 1),
+                             'u': "mg/L", 's': f"obiettivo {ui.n(lo_eff, 1)}–{ui.n(hi_eff, 1)} · "
+                                               f"picco/MIC {ui.n(scelta['Picco/MIC'], 1)}"},
+                            {'k': "Valle a regime", 'att': ui.n(pk_att[1], 2), 'pro': ui.n(scelta['Valle'], 2),
+                             'u': "mg/L", 's': f"obiettivo < {ui.n(valle_max, 1)}"},
+                            {'k': "AUC24 a regime", 'att': ui.n(pk_att[2], 0), 'pro': ui.n(scelta['AUC24'], 0),
+                             'u': "mg·h/L"}],
+                        motivi=[f"Con le dosi già somministrate: picco {ui.n(cmax_ult, 1)} mg/L",
                                 f"Prossima dose quando il livello è sotto {ui.n(valle_max, 1)} mg/L"
                                 + (f": dal {(t0 + timedelta(hours=t_lib)).strftime('%d/%m/%Y %H:%M')}" if t_lib else "")],
                         allerte=([AVVISO_LIVELLI] if dubbio else []) + ([nota_scelta] if nota_scelta else []),
