@@ -75,7 +75,7 @@ alta. I valori sono per 24 ore dove la scheda ragiona per dose giornaliera.
 | Ganciclovir-valganciclovir | 32 mg/kg/die | 32 mg/kg/die, max 1800 mg/die | 1800 mg/die |
 | Aciclovir | 60 mg/kg/die | 60 mg/kg/die fino a 12 anni, poi 30 | 30 mg/kg/die |
 
-Scelte dichiarate in questa tabella:
+Scelte dichiarate in questa tabella, approvate da Marcello il 30/12/2026:
 
 - Nelle associazioni il tetto è riferito a un solo componente, lo stesso delle schede e del livello
   dosato: piperacillina, ampicillina, ceftazidima, meropenem, ceftolozano, aztreonam, trimetoprim. Il
