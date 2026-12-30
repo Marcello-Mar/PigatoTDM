@@ -288,7 +288,9 @@ def render():
                 st.caption(kp_info)
         a, b = st.columns(2, vertical_alignment="bottom")
         gruppi_bp = BP['farmaci'].get(fid, {})
-        gruppo = a.selectbox("Gruppo di patogeni", ["—"] + list(gruppi_bp),
+        # anche i gruppi con un target proprio ma senza breakpoint (fosfomicina: S. aureus, P. aeruginosa)
+        gruppi = list(dict.fromkeys([*gruppi_bp, *regola.get('target_per_gruppo', ())]))
+        gruppo = a.selectbox("Gruppo di patogeni", ["—"] + gruppi,
                              format_func=lambda g: BP['gruppi'].get(g, g), key=_k('gruppo'))
         patogeno = b.text_input("Patogeno (testo del referto)",
                                 value=BP['gruppi'].get(gruppo, "") if gruppo != "—" else "", key=_k(f'patogeno_{gruppo}'))
@@ -296,6 +298,9 @@ def render():
         empirica = c.radio("Terapia", ["Mirata (MIC misurata)", "Empirica (breakpoint EUCAST)"], key=_k('empirica'),
                            horizontal=True).startswith("Empirica")
         mic_def = None
+        if empirica and gruppo != "—" and gruppo not in gruppi_bp:
+            empirica = False          # senza breakpoint non c'è una MIC empirica da proporre
+            st.caption(f"Nessun breakpoint di MIC EUCAST v16.1 per {BP['gruppi'][gruppo]}: necessaria la MIC misurata.")
         if empirica and gruppo != "—":
             bpg = gruppi_bp.get(gruppo, {})
             r_bp = bpg.get('R_men') if (sede == 'cns' and bpg.get('R_men') is not None) else bpg.get('R')
@@ -429,7 +434,8 @@ def render():
         if not st.checkbox("Ho letto l'avviso e procedo", key=_k(f'ok_tetto_{f_ok}')):
             st.info("Referto disponibile dopo la conferma di lettura dell'avviso.")
             return
-    avv = rules.avvertenze(ag, azione, bool(val.get('tox')), aki, albumina)
+    avv = rules.avvertenze(ag, azione, bool(val.get('tox')), aki, albumina,
+                           fauc_mic=val.get('r_plasma') if tipo == 'fauc' else None, gruppo=gruppo)
     for x in avv:
         st.warning(x[0].upper() + x[1:] + ".")
     bib = rules.bibliografia(fid, tipo, ag, empirica=empirica and gruppo != "—", avvertenze=avv)

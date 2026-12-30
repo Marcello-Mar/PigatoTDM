@@ -496,7 +496,12 @@ def idrofilo(ag):
     return 'β-lactam' in ag.get('g', '') or ag['id'] in IDROFILI
 
 
-def avvertenze(ag, azione=None, tossico=False, aki=False, albumina=None):
+# Noel 2020: S. aureus in vitro, sviluppo di resistenza massimo con AUC24/MIC fra 10 e 40. Sotto 20 la
+# regola propone già l'aumento, quindi l'avvertenza copre la parte dell'intervallo che è in target.
+FOSFO_RESISTENZA = (20, 40)
+
+
+def avvertenze(ag, azione=None, tossico=False, aki=False, albumina=None, fauc_mic=None, gruppo=None):
     """Righe 'Avvertenza' del referto."""
     out = []
     if aki and idrofilo(ag):
@@ -512,6 +517,10 @@ def avvertenze(ag, azione=None, tossico=False, aki=False, albumina=None):
         out.append(f"albumina {albumina:.1f}".replace('.', ',') + " g/dL (grave se < 2,5): il farmaco è legato alle "
                    "proteine oltre il 90%, la quota libera e la clearance renale possono aumentare, con rischio di "
                    "sottoesposizione; spesso servono dosi di mantenimento superiori a quelle standard")
+    if (ag['id'] == 'fosfomycin' and gruppo == 's_aureus' and fauc_mic is not None
+            and FOSFO_RESISTENZA[0] <= fauc_mic <= FOSFO_RESISTENZA[1]):
+        out.append(f"fAUC24/MIC pari a {fauc_mic:.0f}, compreso nell'intervallo (10–40) associato al massimo sviluppo "
+                   "di resistenza di S. aureus in un singolo studio in vitro (Noel 2020)")
     return out
 
 

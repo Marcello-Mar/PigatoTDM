@@ -20,8 +20,8 @@ Verifica aggiornata al 29/12/2026. Codice in `pigato_bayes/rules.py` (REGOLE, FA
 | Cotrimossazolo, TMP 5–15 e SMX 100–200 mg/L | Leegwater 2025, Clin Pharmacol Ther 117:184-192 | picchi |
 | Amikacina, picco/MIC 8 e Cmin tossica 5 mg/L | Duszynska 2013, Crit Care 17:R165 | picco e valle |
 | Gentamicina, picco/MIC 8 e valle < 1 mg/L | Hodiamont 2022, Clin Pharmacokinet 61:1075-1094 | picco e valle |
-| Tobramicina, picco/MIC 10 e valle < 1 mg/L | Harwood 2026, Br J Clin Pharmacol 92:3017-3026 | picco e valle |
-| Fosfomicina, fAUC24/MIC 20–75 / 83,3 / 40,8 | Gatti e Pea 2023, tab. 3; Noel 2020 (*S. aureus*, modello in vitro); Lepak 2017 (Gram-negativi, coscia murina) | per patogeno, a 1 log di uccisione; 83,3 è la media degli Enterobacterales, 40,8 il valore di uno dei due ceppi di *P. aeruginosa* (l'altro 15,6). In Noel 2020 un AUC/MIC di 10–40 favorisce la comparsa di resistenza, soppressa da 250 in su: la regola non ne tiene conto |
+| Tobramicina, picco/MIC 10 e valle < 1 mg/L | Harwood 2026, Br J Clin Pharmacol 92:3017-3026 | picco e valle. In fibrosi cistica la TDM bayesiana riporta anche l'AUC24 a regime accanto all'intervallo 80–120 mg·h/L, che la revisione propone ma dichiara da confermare (26 studi, 11 con l'AUC24, qualità scarsa): non entra nella scelta della dose |
+| Fosfomicina, fAUC24/MIC 20–75 / 83,3 / 40,8 | Gatti e Pea 2023, tab. 3; Noel 2020 (*S. aureus*, modello in vitro); Lepak 2017 (Gram-negativi, coscia murina) | per patogeno, a 1 log di uccisione; 83,3 è la media degli Enterobacterales, 40,8 il valore di uno dei due ceppi di *P. aeruginosa* (l'altro 15,6). In Noel 2020 un AUC/MIC di 10–40 favorisce la comparsa di resistenza, soppressa da 250 in su: il target resta 20–75 e fra 20 e 40 il referto riporta un'avvertenza. *S. aureus* e *P. aeruginosa* si scelgono anche senza breakpoint EUCAST, con la MIC misurata; per entrambi EUCAST v16.1 sconsiglia il test di sensibilità e rimanda alla guida sull'uso in associazione |
 | Aztreonam-avibactam, aztreonam 60% fT>MIC (8 mg/L) e avibactam 50% fT>2,5 mg/L | Das 2024, Eur J Clin Pharmacol 80:529-543 | nessun aggiustamento sulle concentrazioni: è il target congiunto usato per scegliere le dosi, ricavato in hollow fiber e nella coscia murina |
 | Dalbavancina, Cmin 16,53 mg/L | Cojutti 2021 (fAUC24/MIC 111,1) | alla MIC 0,25 mg/L con frazione libera 0,07 |
 | Cefepime, neurotossicità | Lau 2020; Hardi 2025 | Cmin 36 mg/L in intermittente, Css 63 in continua |
@@ -110,13 +110,14 @@ Gatti 2022 (ogni 48–72 h).
 
 ## Avvertenze
 
-Fonte: Gatti e Pea 2023, pp. 1040–1041. Le avvertenze non cambiano la dose proposta, perché l'articolo
-indica la direzione del rischio e non una percentuale.
+Fonte: Gatti e Pea 2023, pp. 1040–1041, e Noel 2020 per la fosfomicina. Le avvertenze non cambiano la dose proposta, perché le fonti
+indicano la direzione del rischio e non una percentuale.
 
 | Condizione | Farmaci | Che cosa dice il referto |
 | --- | --- | --- |
 | Danno renale acuto da sepsi da meno di 48 h | beta-lattamici, aminoglicosidi, vancomicina, teicoplanina, daptomicina, dalbavancina | la funzione renale recupera spesso entro 48 h: non ridurre la dose sulla sola creatinina. Con livello alto la riduzione resta e si chiede di rivalutare presto |
 | Albumina sotto 2,5 g/dL | daptomicina, teicoplanina, dalbavancina (legame oltre il 90%) | rischio di sottoesposizione, per l'aumento della quota libera e della clearance renale |
+| fAUC24/MIC fra 20 e 40 su *S. aureus* | fosfomicina | intervallo associato in vitro al massimo sviluppo di resistenza (10–40, Noel 2020), in un singolo studio. Sotto 20 il referto propone già l'aumento |
 
 Posaconazolo e isavuconazolo sono molto legati alle proteine ma restano fuori dall'avvertenza
 sull'albumina: il meccanismo descritto passa dalla clearance renale. La CRRT ad alta intensità è

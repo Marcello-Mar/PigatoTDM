@@ -324,6 +324,25 @@ def test_tobramicina_fibrosi_dal_modello_di_hennig():
     assert "Tetto di dose: 380 mg per somministrazione (10 mg/kg)" in referto and "fibrosi cistica" in referto
 
 
+def test_tobramicina_in_fibrosi_cistica_riporta_l_auc24_senza_guidare_la_dose():
+    import re
+    nota = "intervallo proposto in fibrosi cistica 80–120 mg·h/L, da confermare (Harwood 2026)"
+    _, hennig = _esegui(CASI['tobra_fc'])
+    assert nota in hennig
+    caso = list(CASI['tobra_fc'])
+    caso[1] = models.AMINO_MODELLI['Tobramicina'][0]          # modello non specifico della FC
+    at, senza = _esegui(caso)
+    _, con = _esegui(caso + [True])
+    assert nota not in senza and nota in con
+    proposta = lambda s: [r for r in s.splitlines() if r.startswith("Proposta:")]
+    assert proposta(senza) and proposta(senza) == proposta(con)
+    R_ = at.session_state['b_risultati']
+    auc = float(re.search(r"AUC24 a regime ([\d.,]+) mg", con)[1].replace('.', '').replace(',', '.'))
+    assert auc == pytest.approx(380 / R_['par']['CL'], rel=0.03)          # dose ogni 24 h su CL
+    _, amika = _esegui(list(CASI['amika_10h']) + [True])
+    assert nota not in amika
+
+
 def test_tetto_per_eta_e_intervallo():
     """Il tetto segue l'età; i limiti per 24 h si riportano all'intervallo in uso."""
     assert models.tetto_dose('Daptomicina', 30, 3.5)[0] == pytest.approx(42.0)          # 12 mg/kg sotto i 2 mesi
