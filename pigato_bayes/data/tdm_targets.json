@@ -995,7 +995,7 @@
    "tgt": [
     "AUC₂₄/MIC ≥80 (nonfermenters)",
     "Cmax/MIC ≥10",
-    "CF: AUC₂₄ 80–120; peak 30–40 mg/L"
+    "CF: AUC₂₄ 80–120; peak 20–40 mg/L"
    ],
    "tox": "Cmin >1 mg/L / fails to fall ≤1 before redose (nephrotoxicity); higher AUC₀–₇₂ → AKI",
    "dec": [
@@ -1019,7 +1019,7 @@
    "tgt_it": [
     "AUC₂₄/MIC ≥80 (non fermentanti)",
     "Cmax/MIC ≥10",
-    "FC: AUC₂₄ 80–120; picco 30–40 mg/L"
+    "FC: AUC₂₄ 80–120; picco 20–40 mg/L"
    ],
    "dec_it": [
     "Estendere l'intervallo se la funzione renale è ridotta o la valle non è ≤1 mg/L"

@@ -722,6 +722,29 @@ def test_avvertenze_nel_referto():
     assert m['albumina'] == 2.1 and m['aki_sepsi_48h'] is True
 
 
+@pytest.mark.parametrize('picco, mic, atteso', [
+    (27.0, 1.0, 'MANTIENI'), (20.0, 0.5, 'MANTIENI'), (40.0, 1.0, 'MANTIENI'),
+    (19.0, 0.5, 'AUMENTA'), (41.0, 1.0, 'RIDUCI'),
+    (25.0, 4.0, 'AUMENTA'),                     # sotto 10 volte la MIC anche se in 20-40
+    (27.0, None, 'MANTIENI'),
+])
+def test_tobramicina_in_fibrosi_cistica_segue_il_picco_20_40(picco, mic, atteso):
+    v = rp._valuta('amino', R['tobramycin'], {'picco': picco, 'valle': 0.3}, mic, None, 'sistemico', 380, None,
+                   '—', 'tobramycin', 12, fibrosi=True)
+    assert v['azione'] == atteso
+    # la valle alta prevale sempre
+    assert rp._valuta('amino', R['tobramycin'], {'picco': picco, 'valle': 2.5}, mic, None, 'sistemico', 380, None,
+                      '—', 'tobramycin', 12, fibrosi=True)['azione'] == 'ALLUNGA INTERVALLO'
+
+
+def test_senza_fibrosi_cistica_la_regola_degli_aminoglicosidi_non_cambia():
+    for fid in ('tobramycin', 'gentamicin', 'amikacin'):
+        for picco in (5.0, 11.0, 27.0):
+            lv = {'picco': picco, 'valle': 0.3}
+            atteso = val(fid, lv, mic=1.0)['azione']
+            assert atteso == ('AUMENTA' if picco < R[fid]['picco_mic'] else 'RIDUCI' if picco > 12 else 'MANTIENI')
+
+
 def test_avvertenza_resistenza_fosfomicina_solo_in_target_basso_su_s_aureus():
     av = lambda x, g='s_aureus', f='fosfomycin': rules.avvertenze(_AG[f], 'MANTIENI', fauc_mic=x, gruppo=g)
     assert 'Noel 2020' in av(20)[0] and 'Noel 2020' in av(40)[0]
@@ -951,6 +974,17 @@ def _percorso_amino(fid, paziente, dose_som, picco, valle, tau=24.0):
 
 
 BAMBINO = {"Età (anni)": 8.0, "Peso (kg)": 26.0, "Altezza (cm)": 128.0, "Creatinina (mg/dL)": 0.4}
+
+
+def test_referto_tobramicina_cambia_con_la_casella_fibrosi_cistica():
+    at, testo = _percorso_amino('tobramycin', BAMBINO, 260.0, 27.0, 0.3)
+    assert "RIDUCI" in testo.splitlines()[0]
+    at.checkbox(key='r_fibrosi').check()
+    at.run()
+    _sblocca(at)
+    testo = at.code[0].value
+    assert "MANTIENI" in testo.splitlines()[0] and "260 mg/die" in testo
+    assert "Picco di tobramicina pari a 27 mg/L (obiettivo in fibrosi cistica 20–40 mg/L" in testo
 
 
 def test_tetto_nel_referto_di_consulenza():

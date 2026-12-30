@@ -526,6 +526,9 @@ AMINO_SOGLIE = {
     'Tobramicina': {'valle': 1.0, 'cmax_mic': (8, 10), 'picco': (15, 20), 'tox_valle': 2.0},
     'Amikacina':   {'valle': 5.0, 'cmax_mic': (8, 10), 'picco': (20, 50), 'tox_valle': 5.0},
 }
+# Fibrosi cistica: picco obiettivo di Harwood 2026 (scelta di Marcello del 30/12/2026), usato dalla TDM
+# bayesiana e dal referto di consulenza.
+AMINO_PICCO_FC = {'Tobramicina': (20.0, 40.0)}
 
 
 def _llanos_paez(gg, peso, altezza, crea, sesso, eg_sett):
