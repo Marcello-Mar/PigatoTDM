@@ -722,6 +722,47 @@ def test_avvertenze_nel_referto():
     assert m['albumina'] == 2.1 and m['aki_sepsi_48h'] is True
 
 
+def test_avvertenza_resistenza_fosfomicina_solo_in_target_basso_su_s_aureus():
+    av = lambda x, g='s_aureus', f='fosfomycin': rules.avvertenze(_AG[f], 'MANTIENI', fauc_mic=x, gruppo=g)
+    assert 'Noel 2020' in av(20)[0] and 'Noel 2020' in av(40)[0]
+    assert av(19.9) == [] and av(40.1) == [] and av(None) == []
+    assert av(30, 'p_aeruginosa') == [] and av(30, f='meropenem') == []
+
+
+def _referto_fosfomicina(css, mic, gruppo, empirica=False):
+    from streamlit.testing.v1 import AppTest
+    at = AppTest.from_function(_harness, args=('fosfomycin', [], str(RADICE)), default_timeout=60).run()
+    at.text_input(key='r_codice').input("TEST01").run()
+    at.selectbox(key='r_sesso').set_value("Maschio").run()
+    for k, v in {"Età (anni)": 8.0, "Peso (kg)": 26.0, "Altezza (cm)": 128.0, "Creatinina (mg/dL)": 0.45,
+                 "Dose giornaliera (mg/die)": 7800.0, "Css (mg/L)": css}.items():
+        assert _imposta(at, k, v), k
+    at.selectbox(key='r_gruppo').set_value(gruppo).run()
+    if empirica:
+        at.radio(key='r_empirica').set_value("Empirica (breakpoint EUCAST)").run()
+        assert any("necessaria la MIC misurata" in c.value for c in at.caption)
+    assert _imposta(at, "MIC (mg/L)", mic)
+    _sblocca(at)
+    assert not at.exception, [e.value for e in at.exception]
+    return at.code[0].value
+
+
+@pytest.mark.parametrize('css, mic, gruppo, avviso', [
+    (40.0, 32.0, 's_aureus', True),          # 30: in target, con avvertenza
+    (100.0, 32.0, 's_aureus', False),        # 75
+    (40.0, 32.0, 'p_aeruginosa', False),    # 30: sotto target, aumento
+])
+def test_fosfomicina_patogeni_con_target_senza_breakpoint(css, mic, gruppo, avviso):
+    """S. aureus e P. aeruginosa hanno un target ma nessun breakpoint EUCAST: si scelgono comunque."""
+    testo = _referto_fosfomicina(css, mic, gruppo)
+    assert ("massimo sviluppo di resistenza di S. aureus" in testo) is avviso
+    assert ("aumentare" in testo) is (gruppo == 'p_aeruginosa')
+
+
+def test_fosfomicina_empirica_senza_breakpoint_chiede_la_mic():
+    assert "terapia empirica" not in _referto_fosfomicina(100.0, 8.0, 's_aureus', empirica=True)
+
+
 def _harness_scelta(radice, modulo):
     import importlib
     import sys
