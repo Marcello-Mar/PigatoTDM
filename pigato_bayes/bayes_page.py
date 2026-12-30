@@ -32,6 +32,7 @@ FARMACI = {
     'Tobramicina': "Aminoglicoside · Llanos-Paez, Hennig",
 }
 AMINO = ('Gentamicina', 'Amikacina', 'Tobramicina')
+PER_RIGA = 3   # molecole per riga nella pagina di scelta
 
 WIDGETS = ['eta_unita', 'eta_val', 'peso', 'altezza', 'crea', 'alb', 'cys', 'muscolo', 'steroidi', 'eg', 'mic', 'crrt', 'sc', 'qef',
            'dialisi', 'modello', 'fibrosi', 'editor_dosi', 'editor_livelli', 'codice', 'sesso']
@@ -119,9 +120,9 @@ def _scelta_molecola():
     st.sidebar.info("Scegli una molecola per caricare uno storico o creare un nuovo paziente.")
     st.caption("La scelta vale per la sessione: cambiando molecola i dati non scaricati si perdono.")
     nomi = list(FARMACI)
-    for riga in (nomi[:3], nomi[3:]):
-        cols = st.columns(3, vertical_alignment="bottom")
-        for col, f in zip(cols, riga):
+    for i in range(0, len(nomi), PER_RIGA):
+        cols = st.columns(PER_RIGA, vertical_alignment="bottom")
+        for col, f in zip(cols, nomi[i:i + PER_RIGA]):
             with col, st.container(border=True):
                 st.markdown(f"**{f}**")
                 st.caption(FARMACI[f])

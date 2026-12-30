@@ -21,7 +21,8 @@ Verifica aggiornata al 29/12/2026. Codice in `pigato_bayes/rules.py` (REGOLE, FA
 | Amikacina, picco/MIC 8 e Cmin tossica 5 mg/L | Duszynska 2013, Crit Care 17:R165 | picco e valle |
 | Gentamicina, picco/MIC 8 e valle < 1 mg/L | Hodiamont 2022, Clin Pharmacokinet 61:1075-1094 | picco e valle |
 | Tobramicina, picco/MIC 10 e valle < 1 mg/L | Harwood 2026, Br J Clin Pharmacol 92:3017-3026 | picco e valle |
-| Fosfomicina, fAUC24/MIC 20–75 / 83,3 / 40,8 | Gatti e Pea 2023, tab. 3; Lepak 2017 | per patogeno; limite superiore solo per *S. aureus* |
+| Fosfomicina, fAUC24/MIC 20–75 / 83,3 / 40,8 | Gatti e Pea 2023, tab. 3; Noel 2020 (*S. aureus*, modello in vitro); Lepak 2017 (Gram-negativi, coscia murina) | per patogeno, a 1 log di uccisione; 83,3 è la media degli Enterobacterales, 40,8 il valore di uno dei due ceppi di *P. aeruginosa* (l'altro 15,6). In Noel 2020 un AUC/MIC di 10–40 favorisce la comparsa di resistenza, soppressa da 250 in su: la regola non ne tiene conto |
+| Aztreonam-avibactam, aztreonam 60% fT>MIC (8 mg/L) e avibactam 50% fT>2,5 mg/L | Das 2024, Eur J Clin Pharmacol 80:529-543 | nessun aggiustamento sulle concentrazioni: è il target congiunto usato per scegliere le dosi, ricavato in hollow fiber e nella coscia murina |
 | Dalbavancina, Cmin 16,53 mg/L | Cojutti 2021 (fAUC24/MIC 111,1) | alla MIC 0,25 mg/L con frazione libera 0,07 |
 | Cefepime, neurotossicità | Lau 2020; Hardi 2025 | Cmin 36 mg/L in intermittente, Css 63 in continua |
 | Ceftazidima, 78 mg/L | Vanneste 2024 | evidenza limitata, dichiarata nel referto; Gatti 2025 usa 104 |
@@ -50,7 +51,7 @@ l'albumina di riferimento del modello e lo dichiara.
 | Molecola | Parametri | Fonte |
 | --- | --- | --- |
 | Cefazolina | `Bmax = 210 × (albumina/39)^0,571` mg/L, `Kd = 53,7` mg/L | De Cock 2017, JAC 72:791-800, da 6 giorni a 15 anni; stessi parametri in Salvador 2021 e Rivaud 2025 |
-| Ceftriaxone | `Bmax = 285,8 × (albumina/45)` mg/L, `Kd = 15,5` mg/L | equazione *disease-adapted* di Tang 2026, Clin Pharmacol Ther 120:256-264 (517 µmol/L e Kaff 0,0357 L/µmol, convertiti con PM 552,9 g/mol) |
+| Ceftriaxone | `Bmax = 285,8 × (albumina/45)` mg/L, `Kd = 15,5` mg/L | equazione *disease-adapted* di Tang 2026, Clin Pharmacol Ther 120:257-266 (517 µmol/L e Kaff 0,0357 L/µmol, convertiti con PM 552,9 g/mol) |
 | Oxacillina | frazione fissa 10% | nessun modello di legame è pubblicato; è il valore di letteratura di Neuville 2017 e Lee 2026 |
 
 Per la cefazolina non si usa De Cock 2014 (`Bmax = 136 × (albumina/34,5)`, `Kd = 46,5`), costruito

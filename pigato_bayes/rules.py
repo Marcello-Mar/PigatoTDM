@@ -67,7 +67,7 @@ REGOLE = {
     'ampicillin-sulbactam': {'tipo': 'css', 'analita': 'ampicillina', 'tox': None, 'tox_nd': True},
     'cefazolin': {'fonte_target': ('bl_fr', 'cefa_ped'), 'tipo': 'css', 'analita': 'cefazolina', 'fu_sat': 'cefazolina',
                   'ecoff': 2.0, 'tox': 100, 'tox_css': 100, 'tox_debole': True,
-                  'tox_txt': 'neurotossicità', 'tox_fonte': ('cefa_zeller', 'cefa_binding'),
+                  'tox_txt': 'neurotossicità', 'tox_fonte': ('cefa_zeller', 'cefa_rivaud', 'cefa_binding'),
                   'tox_nota': 'Nessuna soglia di tossicità della cefazolina è stata ricavata da dati di '
                               'concentrazione: il limite di 100 mg/L sulla concentrazione totale è quello '
                               'assunto da Salvador 2021 e Rivaud 2025 nel bambino critico, e nasce '
@@ -131,10 +131,11 @@ REGOLE = {
     'ceftolozane-tazobactam': {'tipo': 'css', 'analita': 'ceftolozano', 'fu': 0.80, 'tox': None, 'tox_nd': True,
                                'comp': {'nome': 'tazobactam', 'CT': 4.0, 'fu': 0.77,
                                         'congiunto': ('enterobacterales',)}},
-    'avibactam-aztreonam': {'tipo': 'info', 'analita': 'aztreonam', 'tox_nd': True,
+    'avibactam-aztreonam': {'fonte_target': ('atm_avi',), 'tipo': 'info', 'analita': 'aztreonam', 'tox_nd': True,
                             'nota': 'Nessuna regola di concentrazione validata: aztreonam 60% fT>MIC '
-                                    '(MIC nominale 8) + avibactam 50% fT>CT 2,5 mg/L; dosaggio guidato '
-                                    'dalla funzione renale.'},
+                                    '(MIC nominale 8) + avibactam 50% fT>CT 2,5 mg/L è il target congiunto con cui '
+                                    'sono state scelte le dosi (Das 2024); dosaggio guidato dalla funzione '
+                                    'renale.'},
     # ---------------- concentrazione assoluta ----------------
     'linezolid': {'tipo': 'range', 'analita': 'linezolid', 'livello': 'Cmin', 'target': (2, 8),
                   'fasce': [(0, 1, 'AUMENTA', +50), (1, 2, 'AUMENTA', +25), (2, 8, 'MANTIENI', 0),
@@ -240,11 +241,12 @@ REGOLE = {
     'ciprofloxacin': {'tipo': 'fq', 'analita': 'ciprofloxacina', 'cmax_mic': 10, 'auc_mic': 125, 'valle_max': 2,
                       'tox_nd': True},
     # ---------------- altri ----------------
-    'fosfomycin': {'tipo': 'fauc', 'analita': 'fosfomicina', 'fu': 1.0, 'tox_nd': True,
+    'fosfomycin': {'fonte_target': ('fosfo_noel', 'fosfo_lepak'), 'tipo': 'fauc', 'analita': 'fosfomicina', 'fu': 1.0, 'tox_nd': True,
                    'assunto': 'oltre il target di S. aureus (20–75) nessun limite superiore di fAUC24/MIC è '
                               'pubblicato: la regola non propone riduzioni. I target sono quelli della tabella 3 '
-                              'di Gatti & Pea 2023, ricavati dal modello murino di Lepak 2017 (stasi e 1 log di '
-                              'uccisione).',
+                              'di Gatti & Pea 2023 e corrispondono a 1 log di uccisione: S. aureus da un modello '
+                              'in vitro (Noel 2020), Enterobacterales e P. aeruginosa dal modello murino di '
+                              'Lepak 2017 (per P. aeruginosa il valore di un solo ceppo).',
                    'target_per_gruppo': {'s_aureus': (20, 75), 'enterobacterales': (83.3, None),
                                          'p_aeruginosa': (40.8, None)}},
     'sulfamethoxazole-trimethoprim': {'tipo': 'smx', 'analita': 'cotrimossazolo',
@@ -593,9 +595,12 @@ BIB = {
     'cefa_ped': ("Salvador E, Oualha M, Bille E, et al. Population pharmacokinetics of cefazolin in critically "
                  "ill children infected with methicillin-sensitive Staphylococcus aureus. Clin Microbiol "
                  "Infect. 2021;27(3):413-419. doi:10.1016/j.cmi.2020.04.022"),
+    'cefa_rivaud': ("Rivaud C, Oualha M, Salvador E, et al. Improving cefazolin exposure in critically ill "
+                    "children using a population pharmacokinetic model. Br J Clin Pharmacol. "
+                    "2025;91(4):981-988. doi:10.1111/bcp.16224"),
     'cef_binding': ("Tang BH, Li QY, Sun J, et al. Machine learning prediction of unbound ceftriaxone "
                     "concentrations in children: capturing developmental changes in protein binding for "
-                    "precision dosing. Clin Pharmacol Ther. 2026;120(1):256-264. doi:10.1002/cpt.70309"),
+                    "precision dosing. Clin Pharmacol Ther. 2026;120(1):257-266. doi:10.1002/cpt.70309"),
     'cef_leturnier': ("Le Turnier P, Navas D, Garot D, et al. Tolerability of high-dose ceftriaxone in CNS "
                       "infections: a prospective multicentre cohort study. J Antimicrob Chemother. "
                       "2019;74(4):1078-1085. doi:10.1093/jac/dky553"),
@@ -610,8 +615,18 @@ BIB = {
                    "in patients treated with oxacillin, compared with those treated with nafcillin and other "
                    "commonly used antimicrobials. Clin Infect Dis. 2002;34(1):50-54. doi:10.1086/338047"),
     'oxa_neo': ("Lee A, Liu C, Tran MT, et al. Population pharmacokinetics and safety of continuous oxacillin "
-                "in preterm and term neonates and infants. Antimicrob Agents Chemother. 2026;70(1):e0177725. "
+                "in preterm and term neonates and infants. Antimicrob Agents Chemother. 2026;70(6):e0177725. "
                 "doi:10.1128/aac.01777-25"),
+    'atm_avi': ("Das S, Riccobene T, Carrothers TJ, et al. Dose selection for aztreonam-avibactam, including "
+                "adjustments for renal impairment, for Phase IIa and Phase III evaluation. Eur J Clin "
+                "Pharmacol. 2024;80(4):529-543. doi:10.1007/s00228-023-03609-x"),
+    'fosfo_noel': ("Noel A, Attwood M, Bowker K, MacGowan A. The pharmacodynamics of fosfomycin against "
+                   "Staphylococcus aureus studied in an in vitro model of infection. Int J Antimicrob "
+                   "Agents. 2020;56(1):105985. doi:10.1016/j.ijantimicag.2020.105985"),
+    'fosfo_lepak': ("Lepak AJ, Zhao M, VanScoy B, et al. In vivo pharmacokinetics and pharmacodynamics of ZTI-01 "
+                    "(fosfomycin for injection) in the neutropenic murine thigh infection model against "
+                    "Escherichia coli, Klebsiella pneumoniae, and Pseudomonas aeruginosa. Antimicrob Agents "
+                    "Chemother. 2017;61(6):e00476-17. doi:10.1128/AAC.00476-17"),
     'eucast': ("EUCAST. Breakpoint tables for interpretation of MICs and zone diameters, version 16.1 "
                "(valida dal 24/06/2026). https://www.eucast.org"),
 }
