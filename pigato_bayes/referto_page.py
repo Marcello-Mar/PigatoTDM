@@ -291,6 +291,20 @@ def render():
     if not lv.get('coerenza_ok', True):
         st.info("Spunta l'avviso sui livelli (passo 4) per vedere la valutazione e il referto.")
         return
+    # Concentrazione che quella dose non può dare, secondo la clearance e il volume della scheda
+    # tecnica: stesso avviso con spunta, perché è ancora un livello da controllare.
+    lv['plausibilita'], lv['pk_attesa'] = _plausibilita(
+        lv, fid, dose_die, tau, tinf, peso, eta, altezza, sesso, eg,
+        rrt != "Nessuna", modalita == "Infusione continua", unita_dose)
+    ok = True
+    for i, a in enumerate(lv['plausibilita']):
+        st.warning(a + ".")
+        f = hashlib.md5(a.encode()).hexdigest()[:10]
+        if not st.checkbox("Ho letto l'avviso e procedo", key=_k(f'ok_plaus_{i}_{f}')):
+            ok = False
+    if not ok:
+        st.info("Spunta l'avviso qui sopra per vedere la valutazione e il referto.")
+        return
     val = _valuta(tipo, regola, lv, mic, kp, sede, dose_die, BP, gruppo, fid, eta, alb,
                   kp_libero=kp_base == 'free')
     if val.get('errore'):
@@ -441,6 +455,52 @@ def _tabella_livelli(chiave, etichetta, n_righe=1):
     if etichetta:
         st.caption(etichetta)
     return out
+
+
+def _plausibilita(lv, fid, dose_die, tau, tinf, peso, eta, altezza, sesso, eg, rrt, continua,
+                  unita_dose):
+    """
+    Avvisi sulle concentrazioni che quella dose non può dare, confrontandole con la concentrazione
+    attesa a un compartimento dalla clearance e dal volume della scheda tecnica (models.PK_ATTESA),
+    fatti variare dei fattori dichiarati. Restituisce (avvisi, riga dichiarativa).
+    """
+    if unita_dose != 'mg':          # colistimetato in MUI: la scheda non dà un atteso in MUI
+        return [], None
+    atteso_eta = renal.egfr_atteso_eta(int(eta * 365.25), peso=peso, altezza=altezza,
+                                       sesso=sesso) if eta is not None else None
+    if eta is not None and eta >= 18:
+        atteso_eta = atteso_eta or 100.0
+    cl, v, fonte, calcolo = models.pk_attesa(fid, peso, eta, eg['valore'] if eg else None,
+                                             atteso_eta, rrt=rrt)
+    if cl is None:
+        return [], None
+    # Con un'emivita lunga lo stato stazionario arriva dopo giorni, quindi una concentrazione più
+    # bassa dell'attesa è normale nei primi controlli: resta il solo limite superiore, perché
+    # accumulare oltre l'equilibrio non è possibile. La soglia è l'emivita che porta all'equilibrio
+    # entro due giorni (quattro emivite in 48 ore).
+    t_mezzo = math.log(2) * v / cl if (v and cl) else None
+    solo_alto = t_mezzo is None or t_mezzo > 12.0
+    riga = (f"Clearance attesa per questo paziente: {ui.n(cl, 2)} L/h"
+            + (f", volume {ui.n(v, 1)} L" if v else "") + f" — {fonte}"
+            + (f" ({calcolo})" if calcolo else ""))
+    avvisi = []
+    for conc, momento, etichetta in ((lv.get('conc') if continua else None, 'css', "La Css"),
+                                     (None if continua else lv.get('conc'), 'valle', "La valle"),
+                                     (lv.get('picco'), 'picco', "Il picco"),
+                                     (lv.get('valle'), 'valle', "La valle")):
+        if not conc or conc <= 0:
+            continue
+        fin = models.concentrazione_attesa(cl, v, dose_die, tau, tinf, continua, momento)
+        if not fin:
+            continue
+        if conc > fin[1] or (conc < fin[0] and not solo_alto):
+            avvisi.append(f"{etichetta} misurata, {ui.n(conc, 2)} mg/L, sta fuori da quanto questa dose "
+                          f"può dare: con la clearance e il volume della scheda tecnica, fatti variare "
+                          f"di {ui.n(models.FATTORE_CL, 0)} volte, l'intervallo possibile è "
+                          + (f"fino a {ui.n(fin[1], 1)} mg/L" if solo_alto else
+                             f"{ui.n(fin[0], 2)}-{ui.n(fin[1], 1)} mg/L")
+                          + ". Controllare dose, orari, sede del prelievo e valore del laboratorio")
+    return avvisi, riga
 
 
 def _avvisa_coerenza(lv):
@@ -972,6 +1032,10 @@ def _componi_referto(nome, etich, sede, patogeno, azione, regola, lv, modalita, 
         righe.append(f"- {v['oltre_tetto']}")
     for a in (lv.get('coerenza') or []):
         righe.append(f"- Livelli incoerenti fra loro: {a}")
+    if lv.get('pk_attesa'):
+        righe.append(f"- {lv['pk_attesa']}")
+    for a in (lv.get('plausibilita') or []):
+        righe.append(f"- Livello fuori da quanto la dose può dare: {a}")
     if assunto:
         righe.append(f"- Valore assunto: {assunto}")
     if tim_assunto:

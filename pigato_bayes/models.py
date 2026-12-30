@@ -1066,6 +1066,168 @@ def prior_ceftriaxone(sesso, gg, peso, altezza, crea, crrt, Sc, Qef, egfr=None, 
                 errore='lineare', t_inf=0.5, nome=nome, note=note, fuori_range=fuori)
 
 
+
+# ----------------------------------------------------------------------------------------------
+# Clearance e volume attesi dei farmaci del referto di consulenza
+#
+# Servono a dire se una concentrazione misurata possa venire da quella dose: il referto non ha un
+# modello di popolazione, quindi senza questi numeri può solo controllare la coerenza fra due livelli.
+# Ogni voce viene dalla scheda tecnica del farmaco (SmPC eMC o USPI DailyMed), con la sezione citata.
+# Le trascrizioni verbatim stanno in docs/fonti/pk-attesa-referto.md.
+#
+#   cl      clearance tipica dell'adulto, L/h/kg (su 70 kg dove la scheda dà il valore assoluto)
+#   v       volume di distribuzione tipico, L/kg
+#   cl_ped  clearance pediatrica pubblicata, L/h/kg; assente dove la scheda non la dà, e allora si
+#           scala quella dell'adulto con l'allometria
+#   fonte   scheda e sezione
+#   calcolo cosa è stato ricavato invece che letto (per la dichiarazione nel referto)
+#
+# Il componente a cui i numeri si riferiscono è quello su cui è dosata l'associazione, lo stesso del
+# tetto di dose (TETTI_COMPONENTE).
+PK_ATTESA = {
+    'meropenem': {'cl': 0.21, 'v': 0.25, 'cl_ped': 0.35,
+                  'fe': 0.7, 'fonte': "SmPC meropenem 1 g (eMC 5067) § 5.2"},
+    'meropenem-vaborbactam': {'cl': 0.21, 'v': 0.38, 'cl_ped': 0.35,
+                              'fe': 0.7, 'fonte': "USPI VABOMERE (DailyMed e237fd0f) § 12.3, tab. 4",
+                              'calcolo': "volume ricavato da clearance ed emivita"},
+    'piperacillin-tazobactam': {'cl': 0.24, 'v': 0.243, 'cl_ped': 0.338,
+                                'fe': 0.68, 'fonte': "SmPC piperacillina-tazobactam (eMC 8757) § 5.2",
+                                'calcolo': "clearance dell'adulto ricavata da volume ed emivita"},
+    'ceftazidime': {'cl': 0.099, 'v': 0.27,
+                    'fe': 0.85, 'fonte': "USPI ceftazidime (DailyMed 112c5457) § Clinical Pharmacology",
+                    'calcolo': "volume ricavato da clearance ed emivita"},
+    'avibactam-ceftazidime': {'cl': 0.098, 'v': 0.25,
+                              'fe': 0.85, 'fonte': "USPI AVYCAZ (DailyMed d9c2803f) § 12.3, tab. 14"},
+    'cefepime': {'cl': 0.103, 'v': 0.26,
+                 'fe': 0.85, 'fonte': "USPI cefepime (DailyMed de477f37) § 12.3, tab. 7"},
+    'cefazolin': {'cl': 0.051, 'v': 0.13,
+                  'fe': 0.75, 'fonte': "USPI cefazolin (DailyMed 197d5702) § Clinical Pharmacology",
+                  'calcolo': "clearance dalla Css in infusione costante, volume da clearance ed emivita"},
+    'ceftaroline': {'cl': 0.137, 'v': 0.29,
+                    'fonte': "USPI Teflaro (DailyMed 3ecde48b) § 12.3, tab. 8"},
+    'ceftobiprole': {'cl': 0.071, 'v': 0.257,
+                     'fe': 0.83, 'fonte': "USPI ZEVTERA (DailyMed 2bd685df) § 12.3, tab. 11"},
+    'ceftolozane-tazobactam': {'cl': 0.077, 'v': 0.19,
+                               'fonte': "USPI ZERBAXA (DailyMed 70ac1d90) § 12.3, tab. 10",
+                               'calcolo': "clearance ricavata dall'AUC allo stato stazionario"},
+    'cefiderocol': {'cl': 0.074, 'v': 0.257,
+                    'fe': 0.91, 'fonte': "USPI FETROJA (DailyMed 75c0c785) § 12.3, tab. 6"},
+    'avibactam-aztreonam': {'cl': 0.146, 'v': 0.306,
+                            'fe': 0.7, 'fonte': "USPI EMBLAVEO (DailyMed be1a6c99) § 12.3, tab. 6"},
+    'ampicillin': {'cl': 0.15, 'v': 0.22,
+                   'fe': 0.8, 'fonte': "USPI UNASYN (DailyMed 155c7ec0) § Clinical Pharmacology",
+                   'calcolo': "clearance e volume ricavati da picco ed emivita"},
+    'ampicillin-sulbactam': {'cl': 0.15, 'v': 0.22,
+                             'fe': 0.8, 'fonte': "USPI UNASYN (DailyMed 155c7ec0) § Clinical Pharmacology",
+                             'calcolo': "clearance e volume ricavati da picco ed emivita"},
+    'oxacillin': {'cl': 0.23, 'v': 0.17,
+                  'fonte': "USPI oxacillin (DailyMed 4972ec74) § Clinical Pharmacology",
+                  'calcolo': "clearance e volume ricavati da picco ed emivita"},
+    'vancomycin': {'cl': 0.058, 'v': 0.36,
+                   'fe': 0.75, 'fonte': "USPI vancomycin (DailyMed 7125a7f5) § Clinical Pharmacology"},
+    'teicoplanin': {'cl': 0.0053, 'v': 1.0,
+                    'fe': 0.8, 'fonte': "SmPC teicoplanina 200 mg (eMC 102415) § 5.2",
+                    'calcolo': "clearance ricavata da volume ed emivita"},
+    'linezolid': {'cl': 0.105, 'v': 0.64,
+                  'fonte': "USPI linezolid (DailyMed 870c9600) § 12.3, tab. 8"},
+    'levofloxacin': {'cl': 0.15, 'v': 1.33,
+                     'fonte': "USPI levofloxacin (DailyMed 067e260c) § 12.3, tab. 8"},
+    'fosfomycin': {'cl': 0.104, 'v': 0.30,
+                   'fe': 0.85, 'fonte': "SmPC Fomicyt 40 mg/ml (eMC 100356) § 5.2",
+                   'calcolo': "clearance ricavata da volume ed emivita"},
+    'fluconazole': {'cl': 0.016, 'v': 0.6,
+                    'fonte': "USPI fluconazole (DailyMed 62bd55be) § Pharmacokinetics, tab. 1",
+                    'calcolo': "clearance ricavata dall'AUC"},
+    'voriconazole': {'cl': None, 'v': 4.6,
+                     'fonte': "USPI voriconazole (DailyMed 4cbac6ad) § 12.3, tab. 12",
+                     'calcolo': "clearance non definibile: cinetica non lineare per saturazione del "
+                                "metabolismo, l'AUC sale 2,5 volte passando da 3 a 4 mg/kg"},
+    'posaconazole': {'cl': 0.097, 'v': 3.3,
+                     'fonte': "USPI posaconazole injection (DailyMed 52d9d29e) § 12.3, tab. 19",
+                     'calcolo': "volume ricavato da clearance ed emivita"},
+    'isavuconazole': {'cl': 0.029, 'v': 6.4,
+                      'fonte': "USPI CRESEMBA (DailyMed 8f7f73b8) § 12.3",
+                      'calcolo': "clearance ricavata dall'AUC"},
+    'ganciclovir-ganciclovir': {'cl': 0.211, 'v': 0.74,
+                                'fe': 0.91, 'fonte': "USPI ganciclovir (DailyMed 87afd103) § 12.3"},
+    'aciclovir': {'cl': 0.306, 'v': 1.10, 'cl_ped': 0.6,
+                  'fe': 0.76, 'fonte': "USPI acyclovir sodium (DailyMed 23a7cf9e) § Pharmacokinetics, tab. 2-3",
+                  'calcolo': "volume ricavato da clearance ed emivita; clearance pediatrica dedotta "
+                             "dalle concentrazioni equivalenti a dose doppia"},
+    'sulfamethoxazole-trimethoprim': {'cl': 0.11, 'v': 1.43,
+                                      'fonte': "USPI sulfamethoxazole-trimethoprim (DailyMed ede74118) "
+                                               "§ Clinical Pharmacology",
+                                      'calcolo': "clearance e volume del trimetoprim ricavati dalla Css"},
+    # Colistimetato: profarmaco, e il livello misurato è la colistina formata. La scheda del preparato
+    # endovenoso non pubblica la conversione, quindi non c'è un valore atteso difendibile e il
+    # controllo non si applica.
+    'colistin': {'cl': None, 'v': None,
+                 'fonte': "SmPC Colobreathe (eMC 15872) § 5.2, che riguarda la via inalatoria",
+                 'calcolo': "nessun valore atteso: profarmaco, conversione in colistina non pubblicata"},
+}
+
+# Quanto la concentrazione misurata può allontanarsi da quella attesa prima dell'avviso. Scelta del
+# servizio: nelle popPK degli antibiotici la variabilità fra individui della clearance ha CV 30-60%;
+# con CV 50% su scala logaritmica tre deviazioni standard valgono un fattore 4, come la soglia a 3
+# omega della TDM bayesiana. Per il volume, CV 35% dà un fattore 3.
+FATTORE_CL = 4.0
+FATTORE_V = 3.0
+
+
+def pk_attesa(fid, peso, eta_anni=None, egfr=None, egfr_atteso=None, rrt=False):
+    """
+    Clearance (L/h) e volume (L) attesi per quel farmaco e quel paziente, con la fonte.
+    Restituisce (cl, v, fonte, calcolo); cl o v valgono None dove la scheda non permette un valore.
+    Sotto i 18 anni si usa la clearance pediatrica pubblicata, dove c'è, altrimenti si scala quella
+    dell'adulto con l'allometria (esponente 0,75), assunzione dichiarata nel referto.
+    La quota eliminata per via renale, dove la scheda la dichiara, segue il filtrato: senza questa
+    correzione la concentrazione di un paziente anurico sembrerebbe impossibile. Con una depurazione
+    extrarenale in corso la clearance non è prevedibile e la funzione non dà alcun valore.
+    """
+    d = PK_ATTESA.get(fid)
+    if not d or not peso or rrt:
+        return None, None, "", ""
+    cl, calcolo = d.get('cl'), d.get('calcolo', "")
+    if cl is not None and eta_anni is not None and eta_anni < 18:
+        if d.get('cl_ped'):
+            cl = d['cl_ped']
+        else:
+            cl = cl * (peso / 70.0) ** -0.25
+            calcolo = (calcolo + "; " if calcolo else "") +                 "clearance pediatrica scalata da quella dell'adulto con l'allometria"
+    if cl is not None and d.get('fe') and egfr and (egfr_atteso or 0) > 0:
+        cl = cl * (1 - d['fe'] + d['fe'] * min(max(egfr / egfr_atteso, 0.0), 1.0))
+    return (cl * peso if cl is not None else None,
+            d['v'] * peso if d.get('v') is not None else None,
+            d.get('fonte', ""), calcolo)
+
+
+def concentrazione_attesa(cl, v, dose_die, tau, tinf, continua, momento='valle'):
+    """
+    Intervallo (bassa, alta) in cui può stare la concentrazione misurata, allo stato stazionario,
+    con un compartimento e la clearance e il volume attesi, fatti variare dei fattori qui sopra.
+    momento: 'valle' (fine intervallo), 'picco' (fine infusione) o 'css' (infusione continua).
+    Restituisce None dove manca un dato.
+    """
+    import math as _m
+    if cl is None or not dose_die or dose_die <= 0:
+        return None
+    if continua or momento == 'css':
+        q = [dose_die / (c * 24.0) for c in (cl / FATTORE_CL, cl * FATTORE_CL)]
+        return min(q), max(q)
+    if v is None or not tau or tau <= 0:
+        return None
+    dose = dose_die * tau / 24.0
+    ti = max(tinf or 0.0, 1e-6)
+    fuori = []
+    for c in (cl / FATTORE_CL, cl, cl * FATTORE_CL):
+        for vv in (v / FATTORE_V, v, v * FATTORE_V):
+            ke = c / vv
+            if ke * ti > 100:
+                continue
+            cmax = (dose / (ti * c)) * (1 - _m.exp(-ke * ti)) / (1 - _m.exp(-ke * tau))
+            fuori.append(cmax if momento == 'picco' else cmax * _m.exp(-ke * (tau - ti)))
+    return (min(fuori), max(fuori)) if fuori else None
+
 VERIFICA = """
 Fonti e scelte dei modelli di popolazione
 Ogni modello è confrontato voce per voce con l'articolo originale (parametri, unità, covariate,
@@ -1184,6 +1346,21 @@ VALORI ASSUNTI, PERCHÉ LA FONTE NON LI DÀ
   con il valore vero e non ne pubblica i coefficienti.
 - Alhadab 2018: errore residuo 25% + 0,5 mg/L. L'articolo stampa 2,28% CV, probabile refuso di
   22,8%.
+
+LIVELLI FUORI DA QUANTO LA DOSE PUÒ DARE (REFERTO DI CONSULENZA)
+- Per ogni farmaco del referto la clearance e il volume tipici vengono dalla scheda tecnica
+  (models.PK_ATTESA, documento docs/fonti/pk-attesa-referto.md). Con quelli l'app calcola a un
+  compartimento la concentrazione che quella dose dà, e la fa variare: la clearance di 4 volte, il
+  volume di 3. Una concentrazione fuori da quell'intervallo fa scattare l'avviso.
+- Il fattore 4 è una scelta del servizio, la stessa soglia a 3 deviazioni standard della TDM
+  bayesiana. Sono valori tipici di popolazione, senza variabilità individuale: riconoscono un errore
+  di un ordine di grandezza, non stimano la dose.
+- Il controllo non si fa con una depurazione extrarenale in corso, e con un'emivita attesa oltre le
+  12 ore resta il solo limite superiore, perché prima dello stato stazionario una concentrazione
+  bassa è normale. Voriconazolo (cinetica non lineare) e colistimetato (profarmaco) restano senza
+  valore atteso, dichiarato nel referto.
+- La quota renale dichiarata dalla scheda segue il filtrato stimato, così un paziente anurico non
+  risulta impossibile. Sotto i 18 anni vale la clearance pediatrica pubblicata, o l'allometria.
 
 LIVELLI INCOERENTI FRA LORO (REFERTO DI CONSULENZA)
 - Dove il referto usa una coppia picco-valle, controlla che i due numeri possano venire dallo stesso
