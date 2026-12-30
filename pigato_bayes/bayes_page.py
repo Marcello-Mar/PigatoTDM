@@ -535,26 +535,23 @@ def _mostra_risultati(R, sto):
          's': f"a regime {ui.n(R['auc24_ss'], 0)}" if R.get('auc24_ss') else None},
     ])
 
-    soglie = []
-    if farmaco == 'Daptomicina':
-        soglie = [(models.PD_DAPTO['Cmin_tox'], "Cmin 24,3 mg/L (CPK, Bhavnani 2010)", charts.DANGER)]
-    elif farmaco == 'Ceftriaxone':
-        # la curva è la concentrazione totale: la soglia di Le Turnier è sulla totale
-        soglie = [(rules.REGOLE['ceftriaxone']['tox'], "Valle totale 100 mg/L (Le Turnier 2019)", charts.DANGER)]
-    fig = charts.profilo(farmaco, storia, livelli, par, pr['par'], pr['t_inf'], R['t_ult_storico'], soglie)
-    st.plotly_chart(fig, width="stretch", theme=None)
-
+    # Il grafico sta qui, ma si disegna dopo il pannello: soglie e regime proposto li decide il
+    # pannello, e con un avviso non ancora spuntato la proposta non si vede nemmeno in curva.
+    posto_grafico = st.container()
+    grafico = {'soglie': [], 'fascia': None, 'proposta': None}
     blocco = ""
     if farmaco == 'Daptomicina':
-        blocco = _pannello_dapto(R, cima)
+        blocco = _pannello_dapto(R, cima, grafico)
     elif farmaco == 'Ciprofloxacina':
-        blocco = _pannello_cipro(R, cima)
+        blocco = _pannello_cipro(R, cima, grafico)
     elif farmaco == 'Ceftriaxone':
-        blocco = _pannello_ceftriaxone(R, cima)
+        blocco = _pannello_ceftriaxone(R, cima, grafico)
     elif farmaco == 'Dalbavancina':
-        blocco = _pannello_dalba(R, t0, cima)
+        blocco = _pannello_dalba(R, t0, cima, grafico)
     else:
-        blocco = _pannello_amino(R, t0, cima)
+        blocco = _pannello_amino(R, t0, cima, grafico)
+    with posto_grafico:
+        _grafico(R, grafico)
 
     eg_txt = (f"{ui.n(R['egfr_valore'], 0)} mL/min/1,73 m² ({R['egfr_formula']})"
               if R.get('egfr_valore') else "N/D")
@@ -614,6 +611,25 @@ def _mostra_risultati(R, sto):
             st.rerun()
 
 
+def _grafico(R, g):
+    """Profilo delle concentrazioni con i comandi di scala, soglie e proposta."""
+    with st.container(horizontal=True, horizontal_alignment="right", gap="medium"):
+        log = st.toggle("Scala log", key=f"{P}_gr_log")
+        soglie = st.toggle("Soglie", value=True, key=f"{P}_gr_soglie",
+                           disabled=not (g['soglie'] or g['fascia']))
+        proposta = st.toggle("Proposta", value=True, key=f"{P}_gr_proposta", disabled=not g['proposta'])
+    fig = charts.profilo(R['farmaco'], R['storia'], R['livelli'], R['par'], R['prior']['par'], R['prior']['t_inf'],
+                         R['t_ult_storico'], g['soglie'] if soglie else None, log=log,
+                         fascia=g['fascia'] if soglie else None, proposta=g['proposta'] if proposta else None,
+                         tau_att=g.get('tau_att') or R['tau_med'] or 24.0)
+    st.plotly_chart(fig, width="stretch", theme=None, key=f"{P}_gr_profilo")
+
+
+def _curva_proposta(R, dose, tau, inizio=None):
+    return {'dose': dose, 'tau': tau, 'inizio': R['storia'][-1]['ore'] + tau if inizio is None else inizio,
+            'testo': f"{ui.n(dose, 0)} mg ogni {ui.n(tau, 0)} h"}
+
+
 def _tetto(R, tau=24.0):
     """Dose massima proponibile (mg per somministrazione) e riga da scrivere nel referto."""
     # il modello di Hennig è quello della fibrosi cistica: sceglierlo vale come dichiararla
@@ -663,13 +679,15 @@ def _oltre_il_tetto(dose_proposta, tetto, peso=None):
               "Procedere è una scelta del clinico")
 
 
-def _pannello_dapto(R, cima=None):
+def _pannello_dapto(R, cima=None, grafico=None):
     # decisione sui valori a regime; quelli con le dosi già somministrate restano come riferimento
     mic = R['mic']
     auc, cmin = R.get('auc24_ss', R['auc24']), R.get('cmin_ss', R['cmin24'])
     ratio = auc / mic
     pd_ = models.PD_DAPTO
     tox = cmin >= pd_['Cmin_tox']
+    grafico = {} if grafico is None else grafico
+    grafico['soglie'] = [(pd_['Cmin_tox'], "Valle 24,3 mg/L (CPK, Bhavnani 2010)", charts.DANGER)]
     ok_s = ratio >= pd_['AUC_MIC_staph']
     ok_e = ratio >= pd_['AUC_MIC_entero']
     ui.schede([
@@ -710,6 +728,7 @@ def _pannello_dapto(R, cima=None):
              f"(a regime AUC24 {ui.n(auc * f, 0)} mg·h/L, Cmin {ui.n(cmin * f, 1)} mg/L){nota_banda}")
     if not _conferma(R, [AVVISO_LIVELLI if dubbio else "", nota_tetto], 'dapto'):
         return BLOCCATO
+    grafico['proposta'] = _curva_proposta(R, dose_new, tau)
     pct = f" {'+' if f > 1 else '−'}{ui.n(abs(f - 1) * 100, 0)}%" if azione != "MANTIENI" else ""
     ui.proposta(
         azione + pct,
@@ -743,12 +762,14 @@ def _pannello_dapto(R, cima=None):
 CIPRO_CMIN_TOX = 2.0
 
 
-def _pannello_cipro(R, cima=None):
+def _pannello_cipro(R, cima=None, grafico=None):
     mic = R['mic']
     auc, cmax, cmin = (R.get('auc24_ss', R['auc24']), R.get('cmax_ss', R['cmax24']), R.get('cmin_ss', R['cmin24']))
     ratio = auc / mic
     ok = ratio >= models.PD_CIPRO['AUC_MIC_target']
     valle_alta = cmin >= CIPRO_CMIN_TOX
+    grafico = {} if grafico is None else grafico
+    grafico['soglie'] = [(CIPRO_CMIN_TOX, f"Valle {ui.n(CIPRO_CMIN_TOX, 0)} mg/L", charts.DANGER)]
     ui.schede([
         {'k': "AUC24/MIC a regime (≥ 125)", 'v': ui.n(ratio, 0), 's': "target raggiunto" if ok else "sotto target",
          'stato': 'ok' if ok else 'ko'},
@@ -772,6 +793,7 @@ def _pannello_cipro(R, cima=None):
              f"(AUC24/MIC a regime {ui.n(ratio * f, 0)})")
     if not _conferma(R, [AVVISO_LIVELLI if dubbio else "", nota_tetto], 'cipro'):
         return BLOCCATO
+    grafico['proposta'] = _curva_proposta(R, dose * f, tau)
     ui.proposta(
         azione + (f" {'+' if f > 1 else '−'}{ui.n(abs(f - 1) * 100, 0)}%" if azione != "MANTIENI" else ""),
         f"{ui.n(dose * f, 0)} mg ({ui.n(dose * f / R['peso'], 1)} mg/kg) ogni {ui.n(tau, 0)} h",
@@ -793,7 +815,7 @@ def _pannello_cipro(R, cima=None):
             + f"Proposta: {testo}\n")
 
 
-def _pannello_ceftriaxone(R, cima=None):
+def _pannello_ceftriaxone(R, cima=None, grafico=None):
     """
     Il modello stima la concentrazione totale, che è quella dosata in laboratorio. La libera si
     ricava dalla totale con l'equazione di legame saturabile dell'app, la stessa del referto.
@@ -809,6 +831,10 @@ def _pannello_ceftriaxone(R, cima=None):
     cmin = R.get('cmin_ss', R['cmin24'])          # valle TOTALE a regime
     cmax = R.get('cmax_ss', R['cmax24'])
     alb_gl = R['alb'] * 10.0 if R.get('alb') else None
+    grafico = {} if grafico is None else grafico
+    # la curva è la concentrazione totale: la soglia di Le Turnier è sulla totale
+    tox = rules.REGOLE['ceftriaxone']['tox']
+    grafico['soglie'] = [(tox, f"Valle totale {ui.n(tox, 0)} mg/L (Le Turnier 2019)", charts.DANGER)]
     if alb_gl is None:
         st.warning("Inserisci l'albumina: senza di essa la valle libera del ceftriaxone non si ricava "
                    "dalla totale. Il legame è saturabile, quindi la frazione libera dipende "
@@ -818,6 +844,9 @@ def _pannello_ceftriaxone(R, cima=None):
     cu, fu, alb_usata, _ = rules.concentrazione_libera(cmin, alb_gl, 'ceftriaxone')
     bersaglio = 4.0 * mic
     ok = cu >= bersaglio
+    ct_min = rules.totale_per_libera(bersaglio, alb_gl, 'ceftriaxone')
+    if ct_min < tox:
+        grafico['fascia'] = (ct_min, tox, f"Fascia della valle: libera ≥ 4 × MIC (totale {ui.n(ct_min, 1)}–{ui.n(tox, 0)} mg/L)")
     tossico = cmin > rules.REGOLE['ceftriaxone']['tox']
     ui.schede([
         {'k': "Valle libera a regime (≥ 4 × MIC)", 'v': ui.n(cu, 2), 'u': "mg/L",
@@ -851,6 +880,7 @@ def _pannello_ceftriaxone(R, cima=None):
                       "fattore è calcolato invertendo l'equazione di legame, non dal rapporto fra le libere.")
     if not _conferma(R, [AVVISO_LIVELLI if dubbio else "", nota_tetto], 'ceftriaxone'):
         return BLOCCATO
+    grafico['proposta'] = _curva_proposta(R, dose * f, tau)
     ui.proposta(
         azione + (f" {'+' if f > 1 else '−'}{ui.n(abs(f - 1) * 100, 0)}%" if azione != "MANTIENI" else ""),
         f"{ui.n(dose * f, 0)} mg ({ui.n(dose * f / R['peso'], 1)} mg/kg) ogni {ui.n(tau, 0)} h",
@@ -870,9 +900,10 @@ def _pannello_ceftriaxone(R, cima=None):
             + f"Proposta: {testo}\n")
 
 
-def _pannello_dalba(R, t0, cima=None):
+def _pannello_dalba(R, t0, cima=None, grafico=None):
     pr, par, storia, livelli = R['prior'], R['par'], R['storia'], R['livelli']
     tetto, riga_tetto = _tetto(R, 24.0)
+    grafico = {} if grafico is None else grafico
     with st.container(border=True):
         st.markdown("#### Forecast — prossima dose")
         if riga_tetto:
@@ -889,6 +920,7 @@ def _pannello_dalba(R, t0, cima=None):
         else:
             soglia = models.dalba_soglia_auc(models.DALBA_TARGET_FAUC_MIC, mic_fc, fu)
         st.info(f"Soglia di concentrazione totale: {ui.n(soglia, 2)} mg/L (MIC {ui.n(mic_fc, 4)}, fu {ui.n(fu, 2)}).")
+        grafico['soglie'] = [(soglia, f"Soglia {ui.n(soglia, 2)} mg/L", charts.DANGER)]
         t_val = max(livelli[-1]['ore'], storia[-1]['ore'])
         c_att = float(conc(par, storia, t_val, pr['t_inf'])[0])
         t_x = tempo_sotto_soglia(par, storia, soglia, t_val, t_val + 2400, passo=2.0, t_inf=pr['t_inf'])
@@ -952,11 +984,12 @@ def _arrotonda_amino(mg, farmaco, verso='vicino'):
     return max(passo, n * passo)
 
 
-def _pannello_amino(R, t0, cima=None):
+def _pannello_amino(R, t0, cima=None, grafico=None):
     farmaco, par, storia = R['farmaco'], R['par'], R['storia']
     soglie = models.AMINO_SOGLIE[farmaco]
     mic = R['mic']
     tinf = storia[-1].get('tinf', 0.5)
+    grafico = {} if grafico is None else grafico
     with st.container(border=True):
         st.markdown("#### Previsioni e proposta di regime")
         a, b, c = st.columns(3, vertical_alignment="bottom")
@@ -976,6 +1009,9 @@ def _pannello_amino(R, t0, cima=None):
         hi_eff = max(p_hi, lo_eff)
         st.caption(f"Picco obiettivo: {ui.n(lo_eff, 1)}–{ui.n(hi_eff, 1)} mg/L (il più alto tra picco minimo e "
                    f"{ui.n(obiettivo, 0)}×MIC).")
+        grafico.update(tau_att=tau_att, soglie=[(valle_max, f"Valle {ui.n(valle_max, 1)} mg/L", charts.DANGER)],
+                       fascia=(lo_eff, hi_eff, f"Picco obiettivo {ui.n(lo_eff, 1)}–{ui.n(hi_eff, 1)} mg/L, "
+                                               "30 min dopo l'infusione"))
         t_last = storia[-1]['ore']
         t_lib = tempo_sotto_soglia(par, storia, valle_max, t_last + tinf, t_last + 240, 0.1, tinf)
         dose_att = storia[-1]['dose']
@@ -1002,10 +1038,11 @@ def _pannello_amino(R, t0, cima=None):
             mid = (lo_eff + hi_eff) / 2 if hi_eff > lo_eff else lo_eff * 1.1
             dose_obj = _arrotonda_amino(dose_att * mid / max(pk_att[0], 1e-6), farmaco)
         nota_tetto = _oltre_il_tetto(dose_obj, tetto, R['peso'])
+        t_ripresa = t_last + max(tau_att, (t_lib - t_last) if t_lib else tau_att)
         righe, scelta = [], None
         for tau in (24, 36, 48, 72):
             for dose in sorted({dose_att, dose_obj}, key=lambda x: (x != dose_obj, x)):
-                pk = _simula_regime(par, storia, dose, tau, tinf, t_last + max(tau_att, (t_lib - t_last) if t_lib else tau_att))
+                pk = _simula_regime(par, storia, dose, tau, tinf, t_ripresa)
                 ok = pk[1] < valle_max and lo_eff * 0.95 <= pk[0] <= hi_eff * 1.05
                 righe.append({"Dose (mg)": dose, "mg/kg": round(dose / R['peso'], 1), "Ogni (h)": tau,
                               "Picco": round(pk[0], 1), "Picco/MIC": round(pk[0] / mic, 1),
@@ -1024,6 +1061,7 @@ def _pannello_amino(R, t0, cima=None):
             return BLOCCATO
         if scelta:
             d_s, t_s = scelta['Dose (mg)'], scelta['Ogni (h)']
+            grafico['proposta'] = _curva_proposta(R, d_s, t_s, t_ripresa)
             if d_s == dose_att and t_s == tau_att:
                 az = "MANTIENI"
             elif d_s != dose_att:

@@ -9,21 +9,48 @@
   {{FONT}}
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@stlite/browser@{{STLITE}}/build/stlite.css">
   <style>
-    html,body{margin:0;background:#F2F5FA;color:#0E2C52;font-family:system-ui,sans-serif}
-    #avvio{max-width:520px;margin:18vh auto 0;padding:0 16px}
-    #avvio h1{font-family:Georgia,serif;font-weight:600;letter-spacing:.06em;margin:0 0 8px}
-    #avvio p{line-height:1.5;color:#41607F;margin:0}
+    html,body{margin:0;background:#F2F5FA;color:#0E2C52;font-family:"IBM Plex Sans",system-ui,sans-serif}
+    /* sta fuori da #root, che stlite svuota subito; sotto le notifiche di stlite (z-index 9999) */
+    #avvio{--pg-ink:#0E2C52;--pg-wine:#8A6318;position:fixed;inset:0;z-index:1000;display:grid;place-items:center;
+           padding:16px;background:#F2F5FA}
+    #avvio[hidden]{display:none}
+    .av-card{box-sizing:border-box;width:100%;max-width:380px;padding:28px;text-align:center;background:#FFF;
+             border:1px solid #D3DEED;border-radius:12px}
+    .av-card svg{width:72px;height:72px}
+    .av-card h1{font-size:28px;font-weight:700;letter-spacing:.06em;line-height:1;margin:12px 0 10px}
+    .av-card p{font-size:14px;line-height:1.5;color:#41607F;margin:0}
+    .av-barra{height:4px;margin:22px 0 14px;overflow:hidden;border-radius:2px;background:#E7EFF9}
+    .av-barra i{display:block;width:35%;height:100%;border-radius:2px;background:#0E2C52;
+                animation:av 1.6s ease-in-out infinite}
+    @keyframes av{from{transform:translateX(-100%)}to{transform:translateX(290%)}}
+    @media (prefers-reduced-motion:reduce){.av-barra i{width:100%;animation:none;opacity:.5}}
   </style>
 </head>
 <body>
-  <div id="root">
-    <div id="avvio">
+  <div id="root"></div>
+  <div id="avvio" role="status">
+    <div class="av-card">
+      {{EMBLEMA}}
       <h1>PIGATO</h1>
-      <p>Avvio del motore di calcolo nel browser. Il primo caricamento scarica Python e le librerie
-         (alcune decine di MB) e richiede circa un minuto; i successivi sono più rapidi.
-         I dati inseriti restano su questo computer.</p>
+      <p>IRCCS Istituto Giannina Gaslini – Genova<br>UOC Malattie Infettive</p>
+      <div class="av-barra"><i></i></div>
+      <p>Calcolo locale nel browser</p>
+      <p>Primo avvio: circa un minuto</p>
     </div>
   </div>
+  <script>
+    // La schermata resta finché l'app non ha disegnato l'intestazione. Se l'avvio si ferma,
+    // dopo 3 minuti si toglie comunque e lascia vedere quello che stlite ha scritto sotto.
+    (function () {
+      var avvio = document.getElementById("avvio");
+      var oss = new MutationObserver(function () {
+        if (document.querySelector('#root .pg-head, #root [data-testid="stException"]')) chiudi();
+      });
+      var scadenza = setTimeout(chiudi, 180000);
+      function chiudi() { oss.disconnect(); clearTimeout(scadenza); avvio.hidden = true; }
+      oss.observe(document.getElementById("root"), { childList: true, subtree: true });
+    })();
+  </script>
   <script type="module">
     import { mount } from "https://cdn.jsdelivr.net/npm/@stlite/browser@{{STLITE}}/build/stlite.js";
     mount({{OPZIONI}}, document.getElementById("root"));

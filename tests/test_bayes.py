@@ -421,3 +421,72 @@ def test_valle_della_ciprofloxacina_ha_una_sola_soglia():
     # anche i testi leggono la costante: la soglia stampata non può allontanarsi da quella usata
     assert "< 2)" not in fonte and "≥ 2 mg/L" not in fonte
     assert fonte.count("valle_alta") == 5
+
+
+# ------------------------------------------------------------------
+# Grafico del profilo
+
+def _curve(at):
+    import json
+    spec = json.loads(at.get('plotly_chart')[0].proto.spec)
+    return spec['layout'], {t['name'].split(':')[0]: t for t in spec['data']}
+
+
+def _avvia(nome):
+    from streamlit.testing.v1 import AppTest
+    at = AppTest.from_function(_harness, args=(str(RADICE), *CASI[nome]), default_timeout=120)
+    return at.run()
+
+
+def test_grafico_nasconde_la_proposta_finche_l_avviso_non_e_spuntato():
+    at = _avvia('tobra_crrt')
+    assert [c for c in at.checkbox if c.label.startswith("Ho letto l'avviso")]
+    assert 'Proposta' not in _curve(at)[1]
+    assert at.toggle(key='b_gr_proposta').disabled
+
+
+@pytest.mark.parametrize("nome", ['dapto_bambino', 'cipro_hirt', 'cef_bambino_critico', 'tobra_fc'])
+def test_grafico_comandi(nome):
+    at = _avvia(nome)
+    _sblocca(at)
+    referto = at.code[0].value
+    layout, curve = _curve(at)
+    assert {'Popolazione', 'Paziente (MAP)', 'Proposta', 'Livelli misurati'} <= set(curve)
+    assert layout['hovermode'] == 'x unified' and layout['yaxis'].get('type') != 'log'
+    # la dose in legenda è quella della proposta nel referto
+    import re
+    mg = re.search(r'Proposta: ([\d,]+) mg', curve['Proposta']['name']).group(1)
+    assert re.search(rf'Proposta: .*?\b{mg} mg', referto), (mg, referto)
+    assert any('Valle' in a['text'] for a in layout['annotations'])
+    at.toggle(key='b_gr_log').set_value(True)
+    at.toggle(key='b_gr_soglie').set_value(False)
+    at.toggle(key='b_gr_proposta').set_value(False)
+    at.run()
+    assert not at.exception
+    layout, curve = _curve(at)
+    assert layout['yaxis']['type'] == 'log' and 'Proposta' not in curve
+    assert not any('Valle' in a['text'] for a in layout.get('annotations', []))
+    assert at.code[0].value == referto        # i comandi non toccano il referto
+
+
+def test_curva_proposta_e_quella_del_motore():
+    """Prosegue le dosi date con il regime proposto; la MAP prosegue con quello in atto."""
+    import numpy as np
+    from pigato_bayes import charts
+    par, pop = {'CL': 1.0, 'V1': 10.0}, {'CL': 1.5, 'V1': 12.0}
+    storia = [{'ore': 0.0, 'dose': 300.0, 'tinf': 0.5}, {'ore': 24.0, 'dose': 300.0, 'tinf': 0.5}]
+    for log in (False, True):
+        fig = charts.profilo('X', storia, [{'ore': 47.0, 'conc': 3.0}], par, pop, 0.5, log=log, tau_att=24.0,
+                             proposta={'dose': 200.0, 'tau': 12.0, 'inizio': 36.0, 'testo': '200 mg ogni 12 h'})
+        c = {t.name: t for t in fig.data}
+        x, y = np.array(c['Proposta: 200 mg ogni 12 h'].x), np.array(c['Proposta: 200 mg ogni 12 h'].y, float)
+        # il regime nuovo non può cominciare prima dell'ultimo livello misurato
+        nuove = [{'ore': 47.0 + 12 * i, 'dose': 200.0, 'tinf': 0.5} for i in range(5)]
+        ok = ~np.isnan(y)
+        assert ok.sum() > 100
+        assert np.allclose(y[ok], pk.conc(par, storia + nuove, x[ok], 0.5))
+        x, y = np.array(c['Paziente (MAP)'].x), np.array(c['Paziente (MAP)'].y, float)
+        ok = ~np.isnan(y)
+        assert x[-1] >= 47 + 48
+        attuali = [{'ore': 48.0 + 24 * i, 'dose': 300.0, 'tinf': 0.5} for i in range(3)]
+        assert np.allclose(y[ok], pk.conc(par, storia + attuali, x[ok], 0.5))
